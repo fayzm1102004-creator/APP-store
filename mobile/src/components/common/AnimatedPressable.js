@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useState } from 'react';
 import { Animated, Pressable, StyleSheet } from 'react-native';
 
 /**
@@ -10,6 +10,7 @@ import { Animated, Pressable, StyleSheet } from 'react-native';
 export default function AnimatedPressable({
   children,
   style,
+  containerStyle,
   onPress,
   onPressIn,
   onPressOut,
@@ -20,8 +21,8 @@ export default function AnimatedPressable({
   activeOpacity = 0.92,
   ...restProps
 }) {
-  const scaleAnim = useRef(new Animated.Value(1)).current;
-  const opacityAnim = useRef(new Animated.Value(1)).current;
+  const [scaleAnim] = useState(() => new Animated.Value(1));
+  const [opacityAnim] = useState(() => new Animated.Value(1));
 
   const handlePressIn = (e) => {
     if (!disabled) {
@@ -67,6 +68,7 @@ export default function AnimatedPressable({
       onPress={onPress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
+      style={containerStyle}
       {...restProps}
     >
       <Animated.View

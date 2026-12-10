@@ -79,7 +79,10 @@ export default function SellerStoreScreen({ route, navigation }) {
   );
 
   useEffect(() => {
-    fetchStore();
+    const id = setTimeout(() => {
+      fetchStore();
+    }, 0);
+    return () => clearTimeout(id);
   }, [sellerId, selectedCategoryId, sortBy]);
 
   const handlePullToRefresh = () => {
@@ -396,7 +399,7 @@ export default function SellerStoreScreen({ route, navigation }) {
           },
         ]}
       >
-        <TouchableOpacity accessible={true} accessibilityRole="button"
+        <TouchableOpacity accessible={true}
           onPress={() => navigation.goBack()}
           style={tw`p-1 mr-2`}
           accessibilityRole="button"

@@ -690,7 +690,19 @@
     "egyptianPhonePlaceholder": "010XXXXXXXX or 011XXXXXXXX",
     "alreadyHaveAccount": "Already have an account?",
     "verificationCodeResent": "Verification code has been resent successfully",
-    "passwordTooShort": "Password must be at least 6 characters"
+    "passwordTooShort": "Password must be at least 6 characters",
+    "fullNameRequired": "Full name is required",
+    "invalidEmail": "Please enter a valid email address",
+    "passwordRequired": "Password is required",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "dataSafeNotice": "Your data is safe and protected with us",
+    "registrationSuccessRedirect": "Account created! Redirecting to verification...",
+    "strengthIdle": "Use at least 6 characters",
+    "strengthWeak": "Weak",
+    "strengthFair": "Fair",
+    "strengthGood": "Good",
+    "strengthStrong": "Strong"
   },
   "seller": {
     "dashboard": "Seller Dashboard",

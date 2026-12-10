@@ -35,7 +35,10 @@ export const WishlistProvider = ({ children }) => {
   }, [userId]);
 
   useEffect(() => {
-    refreshWishlist();
+    const id = setTimeout(() => {
+      refreshWishlist();
+    }, 0);
+    return () => clearTimeout(id);
   }, [refreshWishlist, userId]);
 
   const isWishlisted = useCallback(

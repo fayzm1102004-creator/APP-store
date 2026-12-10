@@ -91,7 +91,10 @@ export default function SellerWalletScreen({ navigation }) {
   }, []);
 
   useEffect(() => {
-    loadData();
+    const id = setTimeout(() => {
+      loadData();
+    }, 0);
+    return () => clearTimeout(id);
   }, [loadData]);
 
   const onRefresh = () => {

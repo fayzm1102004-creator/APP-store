@@ -42,7 +42,7 @@
     "lint": "expo lint",
     "i18n:check": "node scripts/check-i18n.js",
     "test:biometrics": "node tests/test_biometric_lock_state_machine_mock.js && node tests/test_biometric_cold_start_and_use_password_mock.js",
-    "test:auth": "node tests/test_auth_flows_mock.js && node tests/test_feature_gating_mock.js && node tests/test_single_flight_refresh_mock.js",
+    "test:auth": "node tests/test_auth_flows_mock.js && node tests/test_feature_gating_mock.js && node tests/test_single_flight_refresh_mock.js && node tests/test_register_screen_redesign.js",
     "test:search": "node tests/test_mobile_smart_search.js",
     "test:profile": "node tests/test_profile_dashboard_redesign.js",
     "test:csrf": "node tests/test_mobile_csrf_and_login.js",

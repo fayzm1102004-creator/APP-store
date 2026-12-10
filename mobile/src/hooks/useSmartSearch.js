@@ -118,8 +118,10 @@ export function useSmartSearch(initialQuery = '') {
         abortControllerRef.current.abort();
         abortControllerRef.current = null;
       }
-      clearSuggestions();
-      return;
+      const id = setTimeout(() => {
+        clearSuggestions();
+      }, 0);
+      return () => clearTimeout(id);
     }
 
     if (debounceTimerRef.current) {

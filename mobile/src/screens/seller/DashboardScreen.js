@@ -116,7 +116,10 @@ export default function DashboardScreen({ navigation }) {
 
   useEffect(() => {
     if (isFocused) {
-      fetchDashboardData();
+      const id = setTimeout(() => {
+        fetchDashboardData();
+      }, 0);
+      return () => clearTimeout(id);
     }
   }, [isFocused, fetchDashboardData]);
 

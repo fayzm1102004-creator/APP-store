@@ -64,7 +64,10 @@ export default function AdminCategoriesScreen({ navigation }) {
   }, []);
 
   useEffect(() => {
-    fetchCategories();
+    const id = setTimeout(() => {
+      fetchCategories();
+    }, 0);
+    return () => clearTimeout(id);
   }, [fetchCategories]);
 
   const onRefresh = () => {

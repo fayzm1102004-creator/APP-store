@@ -33,10 +33,13 @@ export default function ReturnRequestModal({
 
   useEffect(() => {
     if (visible && item) {
-      setQuantity(1);
-      setCategory('Standard14Day');
-      setReason('');
-      setDefectImage('');
+      const id = setTimeout(() => {
+        setQuantity(1);
+        setCategory('Standard14Day');
+        setReason('');
+        setDefectImage('');
+      }, 0);
+      return () => clearTimeout(id);
     }
   }, [visible, item]);
 

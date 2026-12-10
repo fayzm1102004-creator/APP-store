@@ -1,10 +1,8 @@
-import React, { useState, useContext, useEffect } from 'react';
+import React, { useState, useContext, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
-  Alert,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
@@ -12,16 +10,17 @@ import {
   Animated,
   StyleSheet,
   StatusBar,
-  I18nManager,
+  AccessibilityInfo,
+  useWindowDimensions,
+  Keyboard,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import Constants from 'expo-constants';
 import * as WebBrowser from 'expo-web-browser';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthContext } from '../../context/AuthContext';
-import { colors } from '../../theme/colors';
-import { shadows } from '../../theme/shadows';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
 import { useGoogleAuth } from '../../utils/googleAuth';
 import GoogleSignInButton from '../../components/GoogleSignInButton';
@@ -29,40 +28,19 @@ import BrandLogo from '../../components/common/BrandLogo';
 import { getAppConfig } from '../../api/configApi';
 import { fetchCsrfToken } from '../../api/client';
 import { isValidEgyptianPhone, normalizeEgyptianPhone } from '../../utils/egyptianPhone';
+import { AUTH_PALETTE } from '../../components/auth/authTheme';
+import RegisterRoleSelector from '../../components/auth/RegisterRoleSelector';
+import RegisterMethodSwitch from '../../components/auth/RegisterMethodSwitch';
+import RegisterFormInput from '../../components/auth/RegisterFormInput';
 
-const RoleCard = ({ roleKey, icon, isSelected, onSelect, t }) => (
-  <AnimatedPressable
-    onPress={() => onSelect(roleKey)}
-    scaleTo={0.95}
-    style={[styles.roleCard, isSelected && styles.roleCardSelected]}
-    accessibilityRole="button"
-    accessibilityLabel={t(`auth.role${roleKey}`)}
-  >
-    <View style={[styles.roleIconWrap, isSelected && styles.roleIconWrapSelected]}>
-      <Ionicons
-        name={icon}
-        size={24}
-        color={isSelected ? colors.primary : colors.textSecondary}
-      />
-    </View>
-    <Text style={[styles.roleTitle, isSelected && styles.roleTitleSelected]}>
-      {t(`auth.role${roleKey}`)}
-    </Text>
-    <Text style={[styles.roleSub, isSelected && styles.roleSubSelected]}>
-      {t(`auth.roleSub${roleKey}`)}
-    </Text>
-    {isSelected && (
-      <View style={styles.roleCheck}>
-        <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
-      </View>
-    )}
-  </AnimatedPressable>
-);
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const RegisterScreen = ({ navigation }) => {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
-  const isRTL = i18n.language === 'ar';
+  const { width: windowWidth } = useWindowDimensions();
+  const isCompact = windowWidth <= 375;
+  const isRTL = i18n.language?.startsWith('ar');
   const { register } = useContext(AuthContext);
 
   const [signupMethod, setSignupMethod] = useState('email'); // 'email' | 'phone'
@@ -77,8 +55,23 @@ const RegisterScreen = ({ navigation }) => {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [registrationSuccess, setRegistrationSuccess] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [focusedField, setFocusedField] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [formError, setFormError] = useState(null);
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+
+  const scrollViewRef = useRef(null);
+  const fieldPositionsRef = useRef({});
+  const nameInputRef = useRef(null);
+  const emailInputRef = useRef(null);
+  const phoneInputRef = useRef(null);
+  const passwordInputRef = useRef(null);
+  const isSubmittingRef = useRef(false);
+  const mountedRef = useRef(true);
+  const redirectTimerRef = useRef(null);
 
   const { signIn: signInWithGoogle, isLoading: googleLoading } = useGoogleAuth({
     role,
@@ -86,23 +79,58 @@ const RegisterScreen = ({ navigation }) => {
     marketingConsent,
   });
 
-  const handleGoogleRegister = async () => {
-    if (!acceptedTerms) {
-      Alert.alert(t('common.error'), t('auth.mustAgreeTerms'));
-      return;
-    }
-    await signInWithGoogle();
-  };
+  // Entrance & Stagger Animations
+  const [heroFadeAnim] = useState(() => new Animated.Value(0));
+  const [heroSlideAnim] = useState(() => new Animated.Value(-14));
+  const [cardFadeAnim] = useState(() => new Animated.Value(0));
+  const [cardSlideAnim] = useState(() => new Animated.Value(32));
+  const [badgeScaleAnim] = useState(() => new Animated.Value(0.85));
+  const [staggerAnims] = useState(() => [
+    new Animated.Value(0),
+    new Animated.Value(0),
+    new Animated.Value(0),
+    new Animated.Value(0),
+    new Animated.Value(0),
+  ]);
+  const [successAnim] = useState(() => new Animated.Value(0));
 
-  // Animations
-  const [fadeAnim] = useState(() => new Animated.Value(0));
-  const [slideAnim] = useState(() => new Animated.Value(30));
-  const [logoScale] = useState(() => new Animated.Value(0.8));
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
+  // Reset success transition if user navigates back from Verify screen
+  useEffect(() => {
+    const unsubscribe = navigation?.addListener?.('focus', () => {
+      setRegistrationSuccess(false);
+      successAnim.setValue(0);
+    });
+    return unsubscribe;
+  }, [navigation, successAnim]);
+
+  // Track keyboard state for safe bottom spacing
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, () => setKeyboardVisible(true));
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardVisible(false));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  // Bootstrap CSRF, feature flags, and reduced-motion-aware animations
   useEffect(() => {
     fetchCsrfToken().catch(() => {});
     getAppConfig()
       .then((res) => {
+        if (!mountedRef.current) return;
         if (res?.data?.phoneSignupEnabled != null) {
           setPhoneSignupEnabled(Boolean(res.data.phoneSignupEnabled));
         }
@@ -111,64 +139,198 @@ const RegisterScreen = ({ navigation }) => {
         }
       })
       .catch(() => {
+        if (!mountedRef.current) return;
         setPhoneSignupEnabled(false);
         setGoogleEnabled(false);
       });
 
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 600,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 600,
-        useNativeDriver: true,
-      }),
-      Animated.spring(logoScale, {
-        toValue: 1,
-        friction: 5,
-        tension: 80,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [fadeAnim, slideAnim, logoScale]);
+    let motionSub;
+    const startEntranceAnimations = (isReduced) => {
+      if (isReduced) {
+        heroFadeAnim.setValue(1);
+        heroSlideAnim.setValue(0);
+        cardFadeAnim.setValue(1);
+        cardSlideAnim.setValue(0);
+        badgeScaleAnim.setValue(1);
+        staggerAnims.forEach((anim) => anim.setValue(1));
+        return;
+      }
 
-  const handleRegister = async () => {
-    // Prevent duplicate submissions from rapid double taps
-    if (loading) return;
+      Animated.parallel([
+        Animated.timing(heroFadeAnim, {
+          toValue: 1,
+          duration: 360,
+          useNativeDriver: true,
+        }),
+        Animated.timing(heroSlideAnim, {
+          toValue: 0,
+          duration: 360,
+          useNativeDriver: true,
+        }),
+        Animated.timing(cardFadeAnim, {
+          toValue: 1,
+          duration: 340,
+          useNativeDriver: true,
+        }),
+        Animated.spring(cardSlideAnim, {
+          toValue: 0,
+          friction: 8,
+          tension: 62,
+          useNativeDriver: true,
+        }),
+        Animated.spring(badgeScaleAnim, {
+          toValue: 1,
+          friction: 6,
+          tension: 90,
+          useNativeDriver: true,
+        }),
+        Animated.stagger(
+          50,
+          staggerAnims.map((anim) =>
+            Animated.timing(anim, {
+              toValue: 1,
+              duration: 280,
+              useNativeDriver: true,
+            })
+          )
+        ),
+      ]).start();
+    };
+
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((enabled) => {
+        if (!mountedRef.current) return;
+        const reduced = Boolean(enabled);
+        setReduceMotion(reduced);
+        startEntranceAnimations(reduced);
+      })
+      .catch(() => {
+        startEntranceAnimations(false);
+      });
+
+    motionSub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', (enabled) => {
+      setReduceMotion(Boolean(enabled));
+    });
+
+    return () => {
+      motionSub?.remove?.();
+    };
+  }, [heroFadeAnim, heroSlideAnim, cardFadeAnim, cardSlideAnim, badgeScaleAnim, staggerAnims]);
+
+  const scrollToField = useCallback(
+    (fieldKey) => {
+      const y = fieldPositionsRef.current[fieldKey];
+      if (typeof y === 'number' && scrollViewRef.current) {
+        setTimeout(() => {
+          scrollViewRef.current?.scrollTo({
+            y: Math.max(0, y - 16),
+            animated: !reduceMotion,
+          });
+        }, 90);
+      }
+    },
+    [reduceMotion]
+  );
+
+  const handleFieldFocus = useCallback(
+    (fieldKey) => {
+      setFocusedField(fieldKey);
+      scrollToField(fieldKey);
+    },
+    [scrollToField]
+  );
+
+  const clearFieldError = useCallback((fieldKey) => {
+    setFormError(null);
+    setFieldErrors((prev) => {
+      if (!prev[fieldKey]) return prev;
+      const next = { ...prev };
+      delete next[fieldKey];
+      return next;
+    });
+  }, []);
+
+  const handleMethodChange = useCallback((nextMethod) => {
+    setSignupMethod(nextMethod);
+    setFormError(null);
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.email;
+      delete next.phone;
+      return next;
+    });
+  }, []);
+
+  const handleGoogleRegister = async () => {
+    if (loading || googleLoading || registrationSuccess) return;
+    if (!acceptedTerms) {
+      setFieldErrors((prev) => ({ ...prev, terms: t('auth.mustAgreeTerms') }));
+      setFormError(t('auth.mustAgreeTerms'));
+      return;
+    }
+    setFormError(null);
+    await signInWithGoogle();
+  };
+
+  const validateForm = () => {
+    const errors = {};
     const rawName = name.trim();
     const rawEmail = email.trim();
     const rawPhone = phone.trim();
 
-    if (!rawName || !password) {
-      Alert.alert(t('common.error'), t('common.fillAllFields'));
-      return;
+    if (!rawName) {
+      errors.name = t('auth.fullNameRequired');
     }
 
-    if (signupMethod === 'email' && !rawEmail) {
-      Alert.alert(t('common.error'), t('auth.emailRequired'));
-      return;
-    }
-
-    if (signupMethod === 'phone') {
+    if (signupMethod === 'email') {
+      if (!rawEmail) {
+        errors.email = t('auth.emailRequired');
+      } else if (!EMAIL_PATTERN.test(rawEmail)) {
+        errors.email = t('auth.invalidEmail');
+      }
+      if (rawPhone && !isValidEgyptianPhone(rawPhone)) {
+        errors.phone = t('auth.invalidEgyptianPhone');
+      }
+    } else {
       if (!rawPhone) {
-        Alert.alert(t('common.error'), t('auth.phoneRequired'));
-        return;
+        errors.phone = t('auth.phoneRequired');
+      } else if (!isValidEgyptianPhone(rawPhone)) {
+        errors.phone = t('auth.invalidEgyptianPhone');
       }
-      if (!isValidEgyptianPhone(rawPhone)) {
-        Alert.alert(t('common.error'), t('auth.invalidEgyptianPhone'));
-        return;
-      }
+    }
+
+    if (!password) {
+      errors.password = t('auth.passwordRequired');
+    } else if (password.length < 6) {
+      errors.password = t('auth.passwordMinLength');
     }
 
     if (!acceptedTerms) {
-      Alert.alert(t('common.error'), t('auth.mustAgreeTerms'));
+      errors.terms = t('auth.mustAgreeTerms');
+    }
+
+    return { errors, rawName, rawEmail, rawPhone };
+  };
+
+  const handleRegister = async () => {
+    if (isSubmittingRef.current || loading || registrationSuccess) return;
+
+    const { errors, rawName, rawEmail, rawPhone } = validateForm();
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      const firstKey = Object.keys(errors)[0];
+      setFormError(errors[firstKey]);
+      if (firstKey !== 'terms') {
+        scrollToField(firstKey);
+      }
       return;
     }
 
+    setFieldErrors({});
+    setFormError(null);
+    isSubmittingRef.current = true;
     setLoading(true);
+
     try {
       const payload = {
         name: rawName,
@@ -189,380 +351,646 @@ const RegisterScreen = ({ navigation }) => {
 
       const res = await register(payload);
 
-      const targetIdentifier = signupMethod === 'phone'
-        ? normalizeEgyptianPhone(rawPhone)
-        : rawEmail.toLowerCase();
+      const targetIdentifier =
+        signupMethod === 'phone'
+          ? normalizeEgyptianPhone(rawPhone)
+          : rawEmail.toLowerCase();
 
-      navigation.navigate('Verify', {
+      const verifyParams = {
         target: targetIdentifier,
         maskedTarget: res?.target || targetIdentifier,
         purpose: 'Verify',
         initialCountdown: 60,
-      });
+      };
+
+      // Success transition ONLY after actual backend confirmation
+      setRegistrationSuccess(true);
+      if (reduceMotion) {
+        successAnim.setValue(1);
+        navigation.navigate('Verify', verifyParams);
+      } else {
+        Animated.spring(successAnim, {
+          toValue: 1,
+          friction: 7,
+          tension: 95,
+          useNativeDriver: true,
+        }).start();
+        redirectTimerRef.current = setTimeout(() => {
+          if (mountedRef.current) {
+            navigation.navigate('Verify', verifyParams);
+          }
+        }, 420);
+      }
     } catch (err) {
-      // Surface the first concrete validation message (ASP.NET ProblemDetails) instead of the generic title
+      // Surface the first concrete validation message (ASP.NET ProblemDetails) instead of generic title
       const data = err.response?.data;
       const firstValidationMsg = data?.errors
         ? Object.values(data.errors).flat().find(Boolean)
         : null;
-      Alert.alert(t('common.error'), data?.error || firstValidationMsg || data?.title || err.message);
+      const errorMessage = data?.error || firstValidationMsg || data?.title || err.message || t('common.error');
+      setFormError(errorMessage);
     } finally {
-      setLoading(false);
+      if (mountedRef.current) {
+        setLoading(false);
+      }
+      isSubmittingRef.current = false;
     }
   };
 
+  const getStaggerStyle = (index) => {
+    const anim = staggerAnims[index];
+    if (!anim) return undefined;
+    return {
+      opacity: anim,
+      transform: [
+        {
+          translateY: anim.interpolate({
+            inputRange: [0, 1],
+            outputRange: [12, 0],
+          }),
+        },
+      ],
+    };
+  };
+
+  const showPhoneInput = signupMethod === 'phone' || phoneSignupEnabled;
+  const headerTopPadding = Math.max(insets.top, Platform.OS === 'android' ? 12 : 16) + 6;
+  const scrollBottomPadding = Math.max(insets.bottom, 16) + (keyboardVisible ? 28 : 24);
+  const horizontalCardMargin = isCompact ? 12 : 16;
+
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={colors.secondary} />
+    <View style={[styles.container, { direction: isRTL ? 'rtl' : 'ltr' }]}>
+      <StatusBar barStyle="light-content" backgroundColor={AUTH_PALETTE.darkSlate} />
 
-      {/* Top Header matching Web AuthHeader */}
-      <View style={styles.headerArea}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-        >
-          <Ionicons name={isRTL ? 'arrow-forward' : 'arrow-back'} size={24} color="#fff" />
-        </TouchableOpacity>
+      {/* Compact Dark Branded Hero Header */}
+      <LinearGradient
+        colors={[AUTH_PALETTE.darkSlate, '#171116', '#2C0811']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.headerArea, { paddingTop: headerTopPadding }]}
+      >
+        {/* Subtle Crimson & Gold Ambient Orbs */}
+        <View pointerEvents="none" style={styles.decorGlowCrimson} />
+        <View pointerEvents="none" style={styles.decorGlowGold} />
 
-        <View style={styles.decorCircle1} />
-        <View style={styles.decorCircle2} />
+        {/* Subtle Shopping Decorative Accents (compact, non-intrusive) */}
+        <View pointerEvents="none" style={[styles.decorChip, styles.decorChipStart]}>
+          <Ionicons name="bag-handle-outline" size={20} color="rgba(214, 163, 58, 0.45)" />
+        </View>
+        <View pointerEvents="none" style={[styles.decorChip, styles.decorChipEnd]}>
+          <Ionicons name="cart-outline" size={20} color="rgba(255, 255, 255, 0.35)" />
+        </View>
 
+        {/* Top Bar: Back Button + Egypt Shop Logo */}
+        <View style={[styles.topNavRow, { direction: isRTL ? 'rtl' : 'ltr' }]}>
+          <AnimatedPressable
+            onPress={() => navigation.goBack()}
+            scaleTo={reduceMotion ? 1 : 0.92}
+            style={styles.backButton}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.back')}
+          >
+            <Ionicons
+              name={isRTL ? 'arrow-forward' : 'arrow-back'}
+              size={20}
+              color={AUTH_PALETTE.warmOffWhite}
+            />
+          </AnimatedPressable>
+
+          <View style={styles.brandCenterWrap}>
+            <BrandLogo variant="dark" size="sm" showSubtitle={false} alignCenter={true} />
+          </View>
+
+          <View style={styles.topNavSpacer} />
+        </View>
+
+        {/* Hero Headline & Subtitle */}
         <Animated.View
           style={[
-            styles.headerContent,
+            styles.heroCopyWrap,
             {
-              opacity: fadeAnim,
-              transform: [{ scale: logoScale }],
+              opacity: heroFadeAnim,
+              transform: [{ translateY: heroSlideAnim }],
             },
           ]}
         >
-          <BrandLogo variant="dark" size="sm" showSubtitle={true} alignCenter={true} />
+          <Text
+            style={[
+              styles.heroTitle,
+              isCompact && styles.heroTitleCompact,
+              { writingDirection: isRTL ? 'rtl' : 'ltr' },
+            ]}
+          >
+            {t('auth.registerTitle')}
+          </Text>
+          <View style={styles.heroGoldAccentBar} />
+          <Text
+            style={[
+              styles.heroSubtitle,
+              isCompact && styles.heroSubtitleCompact,
+              { writingDirection: isRTL ? 'rtl' : 'ltr' },
+            ]}
+          >
+            {t('auth.registerSubtitle')}
+          </Text>
         </Animated.View>
-      </View>
 
-      {/* Form card */}
+        <View pointerEvents="none" style={styles.heroBottomBorder} />
+      </LinearGradient>
+
+      {/* Overlapping Form Container */}
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 12}
         style={styles.formWrapper}
       >
         <ScrollView
-          contentContainerStyle={styles.scrollContent}
+          ref={scrollViewRef}
+          contentContainerStyle={[
+            styles.scrollContent,
+            {
+              paddingHorizontal: horizontalCardMargin,
+              paddingBottom: scrollBottomPadding,
+            },
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           <Animated.View
             style={[
-              styles.formCard,
+              styles.cardOuterWrap,
               {
-                opacity: fadeAnim,
-                transform: [{ translateY: slideAnim }],
+                opacity: cardFadeAnim,
+                transform: [{ translateY: cardSlideAnim }],
               },
             ]}
           >
-            <Text style={styles.title}>{t('auth.registerTitle')}</Text>
-            <Text style={styles.subtitle}>{t('auth.registerSubtitle')}</Text>
-
-            {/* Role selector */}
-            <Text style={styles.sectionLabel}>{t('auth.selectRole')}</Text>
-            <View style={styles.roleRow}>
-              <RoleCard
-                roleKey="Buyer"
-                icon="cart-outline"
-                isSelected={role === 'Buyer'}
-                onSelect={setRole}
-                t={t}
-              />
-              <RoleCard
-                roleKey="Seller"
-                icon="storefront-outline"
-                isSelected={role === 'Seller'}
-                onSelect={setRole}
-                t={t}
-              />
-            </View>
-
-            {/* Signup Method Toggle (only if phone signup enabled) */}
-            {phoneSignupEnabled && (
-              <View style={styles.methodToggleContainer}>
-                <Text style={styles.sectionLabel}>{t('auth.signupMethod')}</Text>
-                <View style={styles.toggleRow}>
-                  <TouchableOpacity
-                    style={[styles.toggleButton, signupMethod === 'email' && styles.toggleButtonActive]}
-                    onPress={() => setSignupMethod('email')}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons
-                      name="mail-outline"
-                      size={16}
-                      color={signupMethod === 'email' ? colors.white : colors.textSecondary}
-                      style={{ marginEnd: 6 }}
-                    />
-                    <Text
-                      style={[
-                        styles.toggleButtonText,
-                        signupMethod === 'email' && styles.toggleButtonTextActive,
-                      ]}
-                    >
-                      {t('auth.email')}
-                    </Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[styles.toggleButton, signupMethod === 'phone' && styles.toggleButtonActive]}
-                    onPress={() => setSignupMethod('phone')}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons
-                      name="call-outline"
-                      size={16}
-                      color={signupMethod === 'phone' ? colors.white : colors.textSecondary}
-                      style={{ marginEnd: 6 }}
-                    />
-                    <Text
-                      style={[
-                        styles.toggleButtonText,
-                        signupMethod === 'phone' && styles.toggleButtonTextActive,
-                      ]}
-                    >
-                      {t('auth.phone')}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            )}
-
-            {/* Name input */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>{t('auth.fullName')}</Text>
-              <View
-                style={[
-                  styles.inputContainer,
-                  focusedField === 'name' && styles.inputFocused,
-                ]}
+            {/* Overlapping Crimson Emblem Badge */}
+            <Animated.View
+              style={[
+                styles.floatingEmblemRing,
+                { transform: [{ scale: badgeScaleAnim }] },
+              ]}
+            >
+              <LinearGradient
+                colors={
+                  registrationSuccess
+                    ? [AUTH_PALETTE.success, '#15803D']
+                    : [AUTH_PALETTE.crimson, AUTH_PALETTE.deepCrimson]
+                }
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.floatingEmblem}
               >
                 <Ionicons
-                  name="person-outline"
-                  size={20}
-                  color={focusedField === 'name' ? colors.primary : colors.textSecondary}
-                  style={styles.inputIcon}
+                  name={registrationSuccess ? 'checkmark' : 'person-add'}
+                  size={23}
+                  color={AUTH_PALETTE.white}
                 />
-                <TextInput
-                  style={styles.input}
-                  placeholder={t('auth.fullNamePlaceholder')}
-                  placeholderTextColor={colors.oldPrice}
-                  value={name}
-                  onChangeText={setName}
-                  onFocus={() => setFocusedField('name')}
-                  onBlur={() => setFocusedField(null)}
-                  accessibilityLabel={t('auth.fullName')}
-                />
-              </View>
-            </View>
+              </LinearGradient>
+            </Animated.View>
 
-            {/* Email input (when method is email) */}
-            {signupMethod === 'email' && (
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>{t('auth.email')}</Text>
-                <View
-                  style={[
-                    styles.inputContainer,
-                    focusedField === 'email' && styles.inputFocused,
-                  ]}
-                >
-                  <Ionicons
-                    name="mail-outline"
-                    size={20}
-                    color={focusedField === 'email' ? colors.primary : colors.textSecondary}
-                    style={styles.inputIcon}
+            {/* Premium White Registration Card */}
+            <View style={[styles.formCard, isCompact && styles.formCardCompact]}>
+              {/* Stagger Group 0: Buyer / Seller Selector */}
+              <Animated.View style={getStaggerStyle(0)}>
+                <RegisterRoleSelector
+                  selectedRole={role}
+                  onSelectRole={setRole}
+                  isRTL={isRTL}
+                  isCompact={isCompact}
+                  reduceMotion={reduceMotion}
+                  t={t}
+                />
+              </Animated.View>
+
+              {/* Stagger Group 1: Email / Phone Segmented Control (Feature Flag Gated) */}
+              {phoneSignupEnabled && (
+                <Animated.View style={getStaggerStyle(1)}>
+                  <RegisterMethodSwitch
+                    signupMethod={signupMethod}
+                    onSelectMethod={handleMethodChange}
+                    isRTL={isRTL}
+                    reduceMotion={reduceMotion}
+                    t={t}
                   />
-                  <TextInput
-                    style={styles.input}
+                </Animated.View>
+              )}
+
+              {/* Stagger Group 2: Identity Inputs (Name, Email, Egyptian Phone) */}
+              <Animated.View style={getStaggerStyle(2)}>
+                <RegisterFormInput
+                  ref={nameInputRef}
+                  label={t('auth.fullName')}
+                  labelIcon="person-outline"
+                  icon="person-outline"
+                  placeholder={t('auth.fullNamePlaceholder')}
+                  value={name}
+                  onChangeText={(text) => {
+                    setName(text);
+                    clearFieldError('name');
+                  }}
+                  isFocused={focusedField === 'name'}
+                  onFocus={() => handleFieldFocus('name')}
+                  onBlur={() => setFocusedField(null)}
+                  error={fieldErrors.name}
+                  isRTL={isRTL}
+                  reduceMotion={reduceMotion}
+                  autoComplete="name"
+                  textContentType="name"
+                  returnKeyType="next"
+                  onSubmitEditing={() => {
+                    if (signupMethod === 'email') {
+                      emailInputRef.current?.focus();
+                    } else if (showPhoneInput) {
+                      phoneInputRef.current?.focus();
+                    } else {
+                      passwordInputRef.current?.focus();
+                    }
+                  }}
+                  onLayoutContainer={(y) => {
+                    fieldPositionsRef.current.name = y;
+                  }}
+                  t={t}
+                />
+
+                {signupMethod === 'email' && (
+                  <RegisterFormInput
+                    ref={emailInputRef}
+                    label={t('auth.email')}
+                    labelIcon="mail-outline"
+                    icon="mail-outline"
                     placeholder={t('auth.emailPlaceholder')}
-                    placeholderTextColor={colors.oldPrice}
+                    value={email}
+                    onChangeText={(text) => {
+                      setEmail(text);
+                      clearFieldError('email');
+                    }}
+                    isFocused={focusedField === 'email'}
+                    onFocus={() => handleFieldFocus('email')}
+                    onBlur={() => setFocusedField(null)}
+                    error={fieldErrors.email}
+                    isRTL={isRTL}
+                    reduceMotion={reduceMotion}
+                    forceLtrText={Boolean(email)}
                     keyboardType="email-address"
                     autoCapitalize="none"
-                    value={email}
-                    onChangeText={setEmail}
-                    onFocus={() => setFocusedField('email')}
-                    onBlur={() => setFocusedField(null)}
-                    accessibilityLabel={t('auth.email')}
+                    autoCorrect={false}
+                    autoComplete="email"
+                    textContentType="emailAddress"
+                    returnKeyType="next"
+                    onSubmitEditing={() => {
+                      if (showPhoneInput) {
+                        phoneInputRef.current?.focus();
+                      } else {
+                        passwordInputRef.current?.focus();
+                      }
+                    }}
+                    onLayoutContainer={(y) => {
+                      fieldPositionsRef.current.email = y;
+                    }}
+                    t={t}
                   />
-                </View>
-              </View>
-            )}
+                )}
 
-            {/* Phone input (when method is phone, OR optional for email) */}
-            {(signupMethod === 'phone' || phoneSignupEnabled) && (
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>
-                  {signupMethod === 'phone' ? t('auth.phone') : t('auth.phoneOptional')}
-                </Text>
+                {showPhoneInput && (
+                  <RegisterFormInput
+                    ref={phoneInputRef}
+                    label={signupMethod === 'phone' ? t('auth.phone') : t('auth.phoneOptional')}
+                    labelIcon="call-outline"
+                    icon="call-outline"
+                    placeholder={t('auth.egyptianPhonePlaceholder')}
+                    value={phone}
+                    onChangeText={(text) => {
+                      setPhone(text);
+                      clearFieldError('phone');
+                    }}
+                    isFocused={focusedField === 'phone'}
+                    onFocus={() => handleFieldFocus('phone')}
+                    onBlur={() => setFocusedField(null)}
+                    error={fieldErrors.phone}
+                    isRTL={isRTL}
+                    reduceMotion={reduceMotion}
+                    isPhone={true}
+                    keyboardType="phone-pad"
+                    autoComplete="tel"
+                    textContentType="telephoneNumber"
+                    returnKeyType="next"
+                    onSubmitEditing={() => passwordInputRef.current?.focus()}
+                    onLayoutContainer={(y) => {
+                      fieldPositionsRef.current.phone = y;
+                    }}
+                    t={t}
+                  />
+                )}
+              </Animated.View>
+
+              {/* Stagger Group 3: Password + PDPL Consent Card */}
+              <Animated.View style={getStaggerStyle(3)}>
+                <RegisterFormInput
+                  ref={passwordInputRef}
+                  label={t('auth.password')}
+                  labelIcon="lock-closed-outline"
+                  icon="lock-closed-outline"
+                  placeholder={t('auth.passwordPlaceholder')}
+                  value={password}
+                  onChangeText={(text) => {
+                    setPassword(text);
+                    clearFieldError('password');
+                  }}
+                  isFocused={focusedField === 'password'}
+                  onFocus={() => handleFieldFocus('password')}
+                  onBlur={() => setFocusedField(null)}
+                  error={fieldErrors.password}
+                  isRTL={isRTL}
+                  reduceMotion={reduceMotion}
+                  isPassword={true}
+                  showPassword={showPassword}
+                  onTogglePassword={() => setShowPassword((prev) => !prev)}
+                  showStrengthMeter={true}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="new-password"
+                  textContentType="newPassword"
+                  returnKeyType="done"
+                  onSubmitEditing={handleRegister}
+                  onLayoutContainer={(y) => {
+                    fieldPositionsRef.current.password = y;
+                  }}
+                  t={t}
+                />
+
+                {/* Consent Card (Terms & Privacy + Optional Marketing) */}
                 <View
                   style={[
-                    styles.inputContainer,
-                    styles.phoneInputContainer,
-                    focusedField === 'phone' && styles.inputFocused,
+                    styles.consentCard,
+                    fieldErrors.terms && styles.consentCardError,
                   ]}
                 >
-                  <View style={styles.countryPrefixBadge}>
-                    <Text style={styles.countryPrefixText}>+20</Text>
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    style={[styles.checkboxRow, { direction: isRTL ? 'rtl' : 'ltr' }]}
+                    onPress={() => {
+                      setAcceptedTerms((prev) => !prev);
+                      clearFieldError('terms');
+                    }}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: acceptedTerms }}
+                    accessibilityLabel={t('auth.termsCheckbox')}
+                  >
+                    <View style={[styles.checkboxBox, acceptedTerms && styles.checkboxBoxChecked]}>
+                      {acceptedTerms ? (
+                        <Ionicons name="checkmark" size={14} color={AUTH_PALETTE.white} />
+                      ) : null}
+                    </View>
+                    <Text
+                      style={[
+                        styles.checkboxLabel,
+                        {
+                          textAlign: isRTL ? 'right' : 'left',
+                          writingDirection: isRTL ? 'rtl' : 'ltr',
+                        },
+                      ]}
+                    >
+                      {t('auth.termsCheckbox')}{' '}
+                      <Text style={styles.requiredAsterisk}>*</Text>
+                    </Text>
+                  </TouchableOpacity>
+
+                  {fieldErrors.terms ? (
+                    <View
+                      style={[styles.termsErrorRow, { direction: isRTL ? 'rtl' : 'ltr' }]}
+                      accessibilityLiveRegion="polite"
+                    >
+                      <Ionicons
+                        name="alert-circle"
+                        size={14}
+                        color={AUTH_PALETTE.crimson}
+                        style={styles.termsErrorIcon}
+                      />
+                      <Text
+                        style={[
+                          styles.termsErrorText,
+                          { textAlign: isRTL ? 'right' : 'left' },
+                        ]}
+                      >
+                        {fieldErrors.terms}
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  <View style={styles.consentDivider} />
+
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    style={[styles.checkboxRow, { direction: isRTL ? 'rtl' : 'ltr' }]}
+                    onPress={() => setMarketingConsent((prev) => !prev)}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: marketingConsent }}
+                    accessibilityLabel={t('auth.marketingCheckbox')}
+                  >
+                    <View style={[styles.checkboxBox, marketingConsent && styles.checkboxBoxChecked]}>
+                      {marketingConsent ? (
+                        <Ionicons name="checkmark" size={14} color={AUTH_PALETTE.white} />
+                      ) : null}
+                    </View>
+                    <Text
+                      style={[
+                        styles.checkboxLabelMuted,
+                        {
+                          textAlign: isRTL ? 'right' : 'left',
+                          writingDirection: isRTL ? 'rtl' : 'ltr',
+                        },
+                      ]}
+                    >
+                      {t('auth.marketingCheckbox')}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </Animated.View>
+
+              {/* Stagger Group 4: Inline Feedback, Gradient CTA, Social & Links */}
+              <Animated.View style={getStaggerStyle(4)}>
+                {formError && !registrationSuccess ? (
+                  <View
+                    style={[styles.errorBanner, { direction: isRTL ? 'rtl' : 'ltr' }]}
+                    accessibilityLiveRegion="polite"
+                    accessibilityRole="alert"
+                  >
+                    <Ionicons
+                      name="alert-circle"
+                      size={18}
+                      color={AUTH_PALETTE.crimson}
+                      style={styles.bannerIcon}
+                    />
+                    <Text
+                      style={[
+                        styles.errorBannerText,
+                        {
+                          textAlign: isRTL ? 'right' : 'left',
+                          writingDirection: isRTL ? 'rtl' : 'ltr',
+                        },
+                      ]}
+                    >
+                      {formError}
+                    </Text>
                   </View>
-                  <TextInput
-                    style={[styles.input, styles.phoneInputLtr]}
-                    placeholder={t('auth.egyptianPhonePlaceholder')}
-                    placeholderTextColor={colors.oldPrice}
-                    keyboardType="phone-pad"
-                    value={phone}
-                    onChangeText={setPhone}
-                    onFocus={() => setFocusedField('phone')}
-                    onBlur={() => setFocusedField(null)}
-                    accessibilityLabel={t('auth.phone')}
-                  />
-                </View>
-              </View>
-            )}
+                ) : null}
 
-            {/* Password input */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>{t('auth.password')}</Text>
-              <View
-                style={[
-                  styles.inputContainer,
-                  focusedField === 'password' && styles.inputFocused,
-                ]}
-              >
-                <Ionicons
-                  name="lock-closed-outline"
-                  size={20}
-                  color={focusedField === 'password' ? colors.primary : colors.textSecondary}
-                  style={styles.inputIcon}
-                />
-                <TextInput
-                  style={styles.input}
-                  placeholder={t('auth.passwordPlaceholder')}
-                  placeholderTextColor={colors.oldPrice}
-                  secureTextEntry={!showPassword}
-                  value={password}
-                  onChangeText={setPassword}
-                  onFocus={() => setFocusedField('password')}
-                  onBlur={() => setFocusedField(null)}
-                  accessibilityLabel={t('auth.password')}
-                />
-                <TouchableOpacity
-                  onPress={() => setShowPassword(!showPassword)}
-                  style={styles.eyeButton}
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                {registrationSuccess ? (
+                  <Animated.View
+                    style={[
+                      styles.successBanner,
+                      { direction: isRTL ? 'rtl' : 'ltr' },
+                      {
+                        opacity: successAnim,
+                        transform: [
+                          {
+                            scale: successAnim.interpolate({
+                              inputRange: [0, 1],
+                              outputRange: [0.95, 1],
+                            }),
+                          },
+                        ],
+                      },
+                    ]}
+                    accessibilityLiveRegion="polite"
+                  >
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={20}
+                      color={AUTH_PALETTE.success}
+                      style={styles.bannerIcon}
+                    />
+                    <Text
+                      style={[
+                        styles.successBannerText,
+                        {
+                          textAlign: isRTL ? 'right' : 'left',
+                          writingDirection: isRTL ? 'rtl' : 'ltr',
+                        },
+                      ]}
+                    >
+                      {t('auth.registrationSuccessRedirect')}
+                    </Text>
+                  </Animated.View>
+                ) : null}
+
+                {/* Primary Full-Width Crimson Gradient CTA */}
+                <AnimatedPressable
+                  onPress={handleRegister}
+                  disabled={loading || registrationSuccess}
+                  scaleTo={reduceMotion ? 1 : 0.97}
+                  style={[
+                    styles.primaryButtonOuter,
+                    (loading || registrationSuccess) && styles.primaryButtonDisabled,
+                  ]}
                   accessibilityRole="button"
-                  accessibilityLabel={showPassword ? t('common.close') : t('common.viewAll')}
+                  accessibilityState={{ disabled: loading || registrationSuccess, busy: loading }}
+                  accessibilityLabel={t('auth.register')}
                 >
-                  <Ionicons
-                    name={showPassword ? 'eye-outline' : 'eye-off-outline'}
-                    size={20}
-                    color={colors.textSecondary}
-                  />
-                </TouchableOpacity>
-              </View>
-            </View>
+                  <LinearGradient
+                    colors={
+                      registrationSuccess
+                        ? [AUTH_PALETTE.success, '#15803D']
+                        : [AUTH_PALETTE.crimson, AUTH_PALETTE.deepCrimson]
+                    }
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.primaryButtonGradient}
+                  >
+                    <View pointerEvents="none" style={styles.ctaTopSheen} />
+                    {loading ? (
+                      <View style={styles.ctaContentRow}>
+                        <ActivityIndicator color={AUTH_PALETTE.white} size="small" />
+                        <Text style={[styles.primaryButtonText, styles.ctaTextWithSpinner]}>
+                          {t('auth.creatingAccount')}
+                        </Text>
+                      </View>
+                    ) : registrationSuccess ? (
+                      <View style={styles.ctaContentRow}>
+                        <Ionicons name="checkmark-circle" size={20} color={AUTH_PALETTE.white} />
+                        <Text style={[styles.primaryButtonText, styles.ctaTextWithSpinner]}>
+                          {t('common.success')}
+                        </Text>
+                      </View>
+                    ) : (
+                      <View style={[styles.ctaContentRow, { direction: isRTL ? 'rtl' : 'ltr' }]}>
+                        <Text style={styles.primaryButtonText}>{t('auth.register')}</Text>
+                        <View style={styles.ctaArrowCircle}>
+                          <Ionicons
+                            name={isRTL ? 'arrow-back' : 'arrow-forward'}
+                            size={16}
+                            color={AUTH_PALETTE.crimson}
+                          />
+                        </View>
+                      </View>
+                    )}
+                  </LinearGradient>
+                </AnimatedPressable>
 
-            {/* Required Terms Checkbox */}
-            <TouchableOpacity
-              activeOpacity={0.8}
-              style={styles.checkboxRow}
-              onPress={() => setAcceptedTerms(!acceptedTerms)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: acceptedTerms }}
-            >
-              <View style={[styles.checkboxBox, acceptedTerms && styles.checkboxBoxChecked]}>
-                {acceptedTerms && <Ionicons name="checkmark" size={15} color="#fff" />}
-              </View>
-              <Text style={styles.checkboxLabel}>
-                {t('auth.termsCheckbox')}{' '}
-                <Text style={styles.requiredAsterisk}>*</Text>
-              </Text>
-            </TouchableOpacity>
+                {/* Google Sign-Up Option (Feature Flag Gated) */}
+                {googleEnabled && (
+                  <>
+                    <View style={styles.divider}>
+                      <View style={styles.dividerLine} />
+                      <Text style={styles.dividerText}>{t('auth.orContinueWith')}</Text>
+                      <View style={styles.dividerLine} />
+                    </View>
 
-            {/* Optional Marketing Consent Checkbox */}
-            <TouchableOpacity
-              activeOpacity={0.8}
-              style={[styles.checkboxRow, { marginBottom: 14 }]}
-              onPress={() => setMarketingConsent(!marketingConsent)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: marketingConsent }}
-            >
-              <View style={[styles.checkboxBox, marketingConsent && styles.checkboxBoxChecked]}>
-                {marketingConsent && <Ionicons name="checkmark" size={15} color="#fff" />}
-              </View>
-              <Text style={styles.checkboxLabel}>
-                {t('auth.marketingCheckbox')}
-              </Text>
-            </TouchableOpacity>
+                    <GoogleSignInButton
+                      onPress={handleGoogleRegister}
+                      loading={googleLoading}
+                      disabled={loading || registrationSuccess}
+                      style={styles.googleButton}
+                    />
+                  </>
+                )}
 
-            {/* Register button */}
-            <AnimatedPressable
-              onPress={handleRegister}
-              disabled={loading}
-              scaleTo={0.96}
-              style={[styles.primaryButton, loading && styles.disabledButton]}
-              accessibilityRole="button"
-              accessibilityLabel={t('auth.register')}
-            >
-              {loading ? (
-                <ActivityIndicator color="#fff" size="small" />
-              ) : (
-                <>
-                  <Text style={styles.primaryButtonText}>{t('auth.register')}</Text>
-                  <Ionicons
-                    name={isRTL ? 'arrow-back' : 'arrow-forward'}
-                    size={19}
-                    color="#fff"
-                    style={{ marginStart: 8 }}
-                  />
-                </>
-              )}
-            </AnimatedPressable>
-
-            {/* Google Register button */}
-            {googleEnabled && (
-              <>
-                <View style={styles.divider}>
-                  <View style={styles.dividerLine} />
-                  <Text style={styles.dividerText}>{t('auth.orContinueWith')}</Text>
-                  <View style={styles.dividerLine} />
+                {/* Security / Data Protection Notice */}
+                <View style={[styles.trustFooterRow, { direction: isRTL ? 'rtl' : 'ltr' }]}>
+                  <View style={styles.trustLine} />
+                  <View style={styles.trustBadge}>
+                    <Ionicons
+                      name="lock-closed"
+                      size={12}
+                      color={AUTH_PALETTE.darkSlate}
+                      style={styles.trustLockIcon}
+                    />
+                    <Text style={styles.trustText}>{t('auth.dataSafeNotice')}</Text>
+                  </View>
+                  <View style={styles.trustLine} />
                 </View>
 
-                <GoogleSignInButton
-                  onPress={handleGoogleRegister}
-                  loading={googleLoading}
-                  style={{ marginBottom: 4 }}
-                />
-              </>
-            )}
+                {/* Terms & Privacy Browser Link */}
+                <TouchableOpacity
+                  style={styles.termsLinkBtn}
+                  accessibilityRole="link"
+                  accessibilityLabel={t('auth.agreeTerms')}
+                  onPress={() => {
+                    const url =
+                      Constants.expoConfig?.extra?.privacyPolicyUrl ||
+                      'https://egyptianmarketplace.eg/privacy';
+                    WebBrowser.openBrowserAsync(url).catch((err) => console.warn(err));
+                  }}
+                >
+                  <Text style={styles.termsText}>{t('auth.agreeTerms')}</Text>
+                </TouchableOpacity>
 
-            {/* Terms link */}
-            <TouchableOpacity
-              accessibilityRole="link"
-              accessibilityLabel={t('auth.agreeTerms')}
-              onPress={() => {
-                const url = Constants.expoConfig?.extra?.privacyPolicyUrl || 'https://egyptianmarketplace.eg/privacy';
-                WebBrowser.openBrowserAsync(url).catch((err) => console.warn(err));
-              }}
-            >
-              <Text style={styles.termsText}>{t('auth.agreeTerms')}</Text>
-            </TouchableOpacity>
-
-            {/* Login link */}
-            <View style={styles.bottomLink}>
-              <Text style={styles.bottomLinkText}>{t('auth.alreadyHaveAccount')} </Text>
-              <TouchableOpacity
-                onPress={() => navigation.navigate('Login')}
-                accessibilityRole="button"
-                accessibilityLabel={t('auth.login')}
-              >
-                <Text style={styles.bottomLinkAction}>{t('auth.login')}</Text>
-              </TouchableOpacity>
+                {/* Sign In Switch */}
+                <View style={[styles.bottomLink, { direction: isRTL ? 'rtl' : 'ltr' }]}>
+                  <Text style={styles.bottomLinkText}>{t('auth.alreadyHaveAccount')} </Text>
+                  <TouchableOpacity
+                    onPress={() => navigation.navigate('Login')}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('auth.login')}
+                  >
+                    <Text style={styles.bottomLinkAction}>{t('auth.login')}</Text>
+                  </TouchableOpacity>
+                </View>
+              </Animated.View>
             </View>
           </Animated.View>
         </ScrollView>
@@ -574,332 +1002,415 @@ const RegisterScreen = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.screenBg,
+    backgroundColor: AUTH_PALETTE.warmOffWhite,
   },
   headerArea: {
-    backgroundColor: colors.secondary,
-    paddingTop: Platform.OS === 'ios' ? 56 : 44,
-    paddingBottom: 44,
-    alignItems: 'center',
+    paddingBottom: 38,
+    paddingHorizontal: 16,
     overflow: 'hidden',
-    borderBottomWidth: 1,
-    borderBottomColor: '#2D323B',
     position: 'relative',
   },
-  backButton: {
+  decorGlowCrimson: {
     position: 'absolute',
-    top: Platform.OS === 'ios' ? 54 : 42,
-    left: 16,
-    zIndex: 10,
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    top: -45,
+    end: -35,
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: 'rgba(200, 16, 46, 0.26)',
+  },
+  decorGlowGold: {
+    position: 'absolute',
+    bottom: -35,
+    start: -40,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: 'rgba(214, 163, 58, 0.14)',
+  },
+  decorChip: {
+    position: 'absolute',
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderWidth: 1,
+    borderColor: 'rgba(214, 163, 58, 0.18)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  decorCircle1: {
-    position: 'absolute',
-    top: -40,
-    right: -40,
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    backgroundColor: 'rgba(200, 16, 46, 0.18)',
+  decorChipStart: {
+    bottom: 24,
+    start: 18,
+    transform: [{ rotate: '-10deg' }],
   },
-  decorCircle2: {
-    position: 'absolute',
-    bottom: -20,
-    left: -30,
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: 'rgba(214, 163, 58, 0.12)',
+  decorChipEnd: {
+    bottom: 30,
+    end: 18,
+    transform: [{ rotate: '12deg' }],
   },
-  headerContent: {
+  topNavRow: {
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+    zIndex: 4,
+  },
+  backButton: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(214, 163, 58, 0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandCenterWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  topNavSpacer: {
+    width: 42,
+    height: 42,
+  },
+  heroCopyWrap: {
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    zIndex: 3,
+  },
+  heroTitle: {
+    fontSize: 21,
+    fontWeight: '900',
+    color: AUTH_PALETTE.warmOffWhite,
+    textAlign: 'center',
+  },
+  heroTitleCompact: {
+    fontSize: 19,
+  },
+  heroGoldAccentBar: {
+    width: 44,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: AUTH_PALETTE.gold,
+    marginVertical: 7,
+  },
+  heroSubtitle: {
+    fontSize: 12.5,
+    color: AUTH_PALETTE.softNeutral,
+    textAlign: 'center',
+    lineHeight: 18,
+    fontWeight: '500',
+  },
+  heroSubtitleCompact: {
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  heroBottomBorder: {
+    position: 'absolute',
+    start: 0,
+    end: 0,
+    bottom: 0,
+    height: 1,
+    backgroundColor: 'rgba(214, 163, 58, 0.25)',
   },
   formWrapper: {
     flex: 1,
-    marginTop: -26,
+    marginTop: -22,
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: 28,
+    paddingTop: 2,
+  },
+  cardOuterWrap: {
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
+  },
+  floatingEmblemRing: {
+    alignSelf: 'center',
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: AUTH_PALETTE.white,
+    padding: 3.5,
+    marginBottom: -27,
+    zIndex: 10,
+    shadowColor: AUTH_PALETTE.deepCrimson,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.24,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  floatingEmblem: {
+    flex: 1,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   formCard: {
-    backgroundColor: colors.cardBg,
-    marginHorizontal: 16,
-    borderRadius: 24,
-    paddingHorizontal: 22,
-    paddingVertical: 26,
+    backgroundColor: AUTH_PALETTE.white,
+    borderRadius: 26,
+    paddingTop: 36,
+    paddingBottom: 22,
+    paddingHorizontal: 20,
     borderWidth: 1,
-    borderColor: 'rgba(236, 233, 230, 0.95)',
-    ...shadows.cardElevated,
+    borderColor: AUTH_PALETTE.softNeutral,
+    shadowColor: AUTH_PALETTE.darkSlate,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    elevation: 5,
   },
-  title: {
-    fontSize: 24,
-    fontWeight: '900',
-    color: colors.textPrimary,
-    marginBottom: 4,
+  formCardCompact: {
+    paddingHorizontal: 15,
+    borderRadius: 22,
   },
-  subtitle: {
-    fontSize: 13,
-    color: colors.textSecondary,
-    marginBottom: 20,
-    lineHeight: 18,
-  },
-  sectionLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    marginBottom: 8,
-  },
-  roleRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: 16,
-  },
-  roleCard: {
-    flex: 1,
+  consentCard: {
+    backgroundColor: AUTH_PALETTE.warmOffWhite,
     borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.screenBg,
-    paddingVertical: 14,
+    borderWidth: 1,
+    borderColor: AUTH_PALETTE.softNeutral,
     paddingHorizontal: 12,
-    alignItems: 'center',
-    position: 'relative',
-  },
-  roleCardSelected: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primarySoft,
-  },
-  roleIconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: colors.cardBg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  roleIconWrapSelected: {
-    backgroundColor: colors.white,
-    borderColor: colors.primaryBorder,
-  },
-  roleTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: colors.textPrimary,
-    marginBottom: 2,
-  },
-  roleTitleSelected: {
-    color: colors.primary,
-  },
-  roleSub: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    textAlign: 'center',
-  },
-  roleSubSelected: {
-    color: colors.primary,
-    fontWeight: '600',
-  },
-  roleCheck: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-  },
-  methodToggleContainer: {
-    marginBottom: 16,
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    backgroundColor: colors.screenBg,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 3,
-    gap: 4,
-  },
-  toggleButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 8,
-    borderRadius: 10,
-  },
-  toggleButtonActive: {
-    backgroundColor: colors.primary,
-  },
-  toggleButtonText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textSecondary,
-  },
-  toggleButtonTextActive: {
-    color: colors.white,
-  },
-  inputGroup: {
+    paddingVertical: 11,
+    marginTop: 2,
     marginBottom: 14,
   },
-  inputLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    marginBottom: 6,
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.screenBg,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    paddingHorizontal: 12,
-    height: 48,
-  },
-  inputFocused: {
-    borderColor: colors.primary,
-    backgroundColor: colors.white,
-  },
-  inputIcon: {
-    marginEnd: 8,
-  },
-  phoneInputContainer: {
-    direction: 'ltr',
-    paddingHorizontal: 0,
-    overflow: 'hidden',
-  },
-  countryPrefixBadge: {
-    height: '100%',
-    paddingHorizontal: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderEndWidth: 1,
-    borderEndColor: colors.border,
-    backgroundColor: colors.cardBg,
-  },
-  countryPrefixText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  phoneInputLtr: {
-    paddingHorizontal: 12,
-    textAlign: 'left',
-    writingDirection: 'ltr',
-  },
-  input: {
-    flex: 1,
-    fontSize: 14,
-    color: colors.textPrimary,
-    height: '100%',
-  },
-  eyeButton: {
-    padding: 4,
-  },
-  primaryButton: {
-    height: 50,
-    borderRadius: 16,
-    backgroundColor: colors.primary,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: 4,
-    borderBottomWidth: 3,
-    borderBottomColor: '#960B21',
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.28)',
-    ...shadows.tactilePrimary,
-  },
-  disabledButton: {
-    backgroundColor: colors.disabledBg,
-    borderBottomWidth: 0,
-    borderTopWidth: 0,
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  primaryButtonText: {
-    color: colors.white,
-    fontSize: 15,
-    fontWeight: '800',
-    letterSpacing: 0.3,
-  },
-  termsText: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    marginTop: 14,
-    marginBottom: 14,
-    lineHeight: 16,
-  },
-  bottomLink: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  bottomLinkText: {
-    fontSize: 13,
-    color: colors.textSecondary,
-  },
-  bottomLinkAction: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: colors.primary,
+  consentCardError: {
+    borderColor: AUTH_PALETTE.crimson,
+    backgroundColor: AUTH_PALETTE.crimsonSoft,
   },
   checkboxRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    marginVertical: 4,
-    paddingHorizontal: 2,
+    minHeight: 32,
+    paddingVertical: 3,
   },
   checkboxBox: {
-    width: 20,
-    height: 20,
-    borderRadius: 6,
+    width: 21,
+    height: 21,
+    borderRadius: 7,
     borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.cardBg,
+    borderColor: '#C5BFB5',
+    backgroundColor: AUTH_PALETTE.white,
     alignItems: 'center',
     justifyContent: 'center',
-    marginEnd: 8,
+    marginEnd: 9,
     marginTop: 1,
+    flexShrink: 0,
   },
   checkboxBoxChecked: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
+    backgroundColor: AUTH_PALETTE.crimson,
+    borderColor: AUTH_PALETTE.crimson,
   },
   checkboxLabel: {
     flex: 1,
     fontSize: 12,
     lineHeight: 17,
-    color: colors.textSecondary,
-    textAlign: I18nManager.isRTL ? 'right' : 'left',
+    fontWeight: '600',
+    color: AUTH_PALETTE.darkSlate,
+  },
+  checkboxLabelMuted: {
+    flex: 1,
+    fontSize: 11.5,
+    lineHeight: 16.5,
+    color: AUTH_PALETTE.textMuted,
   },
   requiredAsterisk: {
-    color: colors.primary,
+    color: AUTH_PALETTE.crimson,
     fontWeight: '800',
+  },
+  consentDivider: {
+    height: 1,
+    backgroundColor: AUTH_PALETTE.softNeutral,
+    marginVertical: 8,
+  },
+  termsErrorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+    marginBottom: 2,
+  },
+  termsErrorIcon: {
+    marginEnd: 5,
+    flexShrink: 0,
+  },
+  termsErrorText: {
+    flex: 1,
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: AUTH_PALETTE.deepCrimson,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: AUTH_PALETTE.crimsonSoft,
+    borderWidth: 1,
+    borderColor: AUTH_PALETTE.crimsonBorder,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 12,
+  },
+  successBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: AUTH_PALETTE.successSoft,
+    borderWidth: 1,
+    borderColor: AUTH_PALETTE.successBorder,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 12,
+  },
+  bannerIcon: {
+    marginEnd: 8,
+    flexShrink: 0,
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: AUTH_PALETTE.deepCrimson,
+    lineHeight: 17,
+  },
+  successBannerText: {
+    flex: 1,
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#15803D',
+    lineHeight: 17,
+  },
+  primaryButtonOuter: {
+    borderRadius: 16,
+    overflow: 'hidden',
+    borderBottomWidth: 3,
+    borderBottomColor: AUTH_PALETTE.crimsonDarkLip,
+    shadowColor: AUTH_PALETTE.crimson,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.28,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  primaryButtonDisabled: {
+    opacity: 0.72,
+    elevation: 1,
+    shadowOpacity: 0.1,
+  },
+  primaryButtonGradient: {
+    minHeight: 52,
+    paddingHorizontal: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+    position: 'relative',
+  },
+  ctaTopSheen: {
+    position: 'absolute',
+    top: 0,
+    start: 16,
+    end: 16,
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.32)',
+  },
+  ctaContentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryButtonText: {
+    color: AUTH_PALETTE.white,
+    fontSize: 15.5,
+    fontWeight: '900',
+    letterSpacing: 0.2,
+  },
+  ctaTextWithSpinner: {
+    marginStart: 8,
+  },
+  ctaArrowCircle: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: AUTH_PALETTE.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginStart: 10,
   },
   divider: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 16,
+    marginVertical: 14,
   },
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: colors.border,
+    backgroundColor: AUTH_PALETTE.softNeutral,
   },
   dividerText: {
-    marginHorizontal: 12,
+    marginHorizontal: 10,
+    fontSize: 11.5,
+    color: AUTH_PALETTE.textMuted,
+    fontWeight: '700',
+  },
+  googleButton: {
+    borderColor: AUTH_PALETTE.softNeutral,
+    backgroundColor: AUTH_PALETTE.warmOffWhite,
+    marginBottom: 4,
+  },
+  trustFooterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 14,
+    gap: 8,
+  },
+  trustLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: AUTH_PALETTE.softNeutral,
+  },
+  trustBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  trustLockIcon: {
+    marginEnd: 5,
+  },
+  trustText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: AUTH_PALETTE.textMuted,
+  },
+  termsLinkBtn: {
+    minHeight: 36,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 6,
+  },
+  termsText: {
     fontSize: 11,
-    color: colors.textSecondary,
+    color: AUTH_PALETTE.textMuted,
+    textAlign: 'center',
+    lineHeight: 16,
+    textDecorationLine: 'underline',
+  },
+  bottomLink: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 6,
+    minHeight: 36,
+  },
+  bottomLinkText: {
+    fontSize: 13,
+    color: AUTH_PALETTE.textMuted,
     fontWeight: '600',
+  },
+  bottomLinkAction: {
+    fontSize: 13.5,
+    fontWeight: '900',
+    color: AUTH_PALETTE.crimson,
   },
 });
 

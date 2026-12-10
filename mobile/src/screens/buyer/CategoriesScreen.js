@@ -60,7 +60,10 @@ export default function CategoriesScreen({ navigation }) {
   }, []);
 
   useEffect(() => {
-    loadCategories(false);
+    const id = setTimeout(() => {
+      loadCategories(false);
+    }, 0);
+    return () => clearTimeout(id);
   }, [loadCategories]);
 
   const handleSelectCategory = (categoryKey) => {

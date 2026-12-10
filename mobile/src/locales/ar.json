@@ -690,7 +690,19 @@
     "egyptianPhonePlaceholder": "010XXXXXXXX أو 011XXXXXXXX",
     "alreadyHaveAccount": "لديك حساب بالفعل؟",
     "verificationCodeResent": "تمت إعادة إرسال رمز التحقق بنجاح",
-    "passwordTooShort": "يجب ألا تقل كلمة المرور عن 6 أحرف"
+    "passwordTooShort": "يجب ألا تقل كلمة المرور عن 6 أحرف",
+    "fullNameRequired": "الاسم بالكامل مطلوب",
+    "invalidEmail": "يرجى إدخال بريد إلكتروني صحيح",
+    "passwordRequired": "كلمة المرور مطلوبة",
+    "showPassword": "إظهار كلمة المرور",
+    "hidePassword": "إخفاء كلمة المرور",
+    "dataSafeNotice": "بياناتك آمنة ومحمية معنا",
+    "registrationSuccessRedirect": "تم إنشاء حسابك بنجاح! جاري التحويل لتأكيد الحساب...",
+    "strengthIdle": "استخدم 6 أحرف على الأقل",
+    "strengthWeak": "ضعيفة",
+    "strengthFair": "متوسطة",
+    "strengthGood": "جيدة",
+    "strengthStrong": "قوية"
   },
   "seller": {
     "dashboard": "لوحة التاجر",

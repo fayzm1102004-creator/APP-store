@@ -37,6 +37,7 @@ import {
 } from '../../api/usersApi';
 import { getMyProducts } from '../../api/productsApi';
 import { getAppConfig } from '../../api/configApi';
+import client from '../../api/client';
 import { changeAppLanguage } from '../../locales/i18n';
 import { linkGoogle } from '../../api/authApi';
 import { useGoogleAuth } from '../../utils/googleAuth';

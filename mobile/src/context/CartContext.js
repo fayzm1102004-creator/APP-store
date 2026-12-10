@@ -37,9 +37,9 @@ export const CartProvider = ({ children }) => {
 
   useEffect(() => {
     let isMounted = true;
-    setIsLoaded(false);
 
     const loadSavedCart = async () => {
+      setIsLoaded(false);
       try {
         // 1. Migrate legacy guest cart key if found
         let guestRaw = await AsyncStorage.getItem(GUEST_CART_KEY);

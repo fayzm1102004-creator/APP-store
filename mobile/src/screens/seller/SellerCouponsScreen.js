@@ -49,6 +49,7 @@ export default function SellerCouponsScreen({ navigation }) {
   const [daysValid, setDaysValid] = useState('30');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const loadData = useCallback(async () => {
     try {
@@ -63,6 +64,7 @@ export default function SellerCouponsScreen({ navigation }) {
       const res = await getMyCoupons();
       if (Array.isArray(res?.data)) {
         setCoupons(res.data);
+        setNowMs(Date.now());
       }
     } catch (err) {
       console.warn('Failed to load seller coupons', err);
@@ -73,7 +75,10 @@ export default function SellerCouponsScreen({ navigation }) {
   }, []);
 
   useEffect(() => {
-    loadData();
+    const id = setTimeout(() => {
+      loadData();
+    }, 0);
+    return () => clearTimeout(id);
   }, [loadData]);
 
   const onRefresh = () => {
@@ -248,7 +253,7 @@ export default function SellerCouponsScreen({ navigation }) {
           ) : (
             <View style={tw`space-y-3`}>
               {coupons.map((coupon) => {
-                const isExpired = new Date(coupon.expiresAt).getTime() < Date.now();
+                const isExpired = new Date(coupon.expiresAt).getTime() < nowMs;
                 const isPercentage = coupon.discountType === 'Percentage';
                 const expiryStr = coupon.expiresAt
                   ? new Date(coupon.expiresAt).toLocaleDateString(isRTL ? 'ar-EG' : 'en-US', {

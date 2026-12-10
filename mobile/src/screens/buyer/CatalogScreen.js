@@ -141,18 +141,21 @@ export default function CatalogScreen({ route, navigation }) {
 
   // Sync when navigated to with route params or tab reset
   useEffect(() => {
-    if (route?.params?.resetHomeTimestamp) {
-      setSelectedCategoryKey('all');
-      setOnlyDiscounted(false);
-    } else {
-      if (route?.params?.categoryKey !== undefined) {
-        const incomingKey = route.params.categoryKey || 'all';
-        setSelectedCategoryKey(incomingKey);
+    const id = setTimeout(() => {
+      if (route?.params?.resetHomeTimestamp) {
+        setSelectedCategoryKey('all');
+        setOnlyDiscounted(false);
+      } else {
+        if (route?.params?.categoryKey !== undefined) {
+          const incomingKey = route.params.categoryKey || 'all';
+          setSelectedCategoryKey(incomingKey);
+        }
+        if (route?.params?.onlyDiscounted !== undefined) {
+          setOnlyDiscounted(Boolean(route.params.onlyDiscounted));
+        }
       }
-      if (route?.params?.onlyDiscounted !== undefined) {
-        setOnlyDiscounted(Boolean(route.params.onlyDiscounted));
-      }
-    }
+    }, 0);
+    return () => clearTimeout(id);
   }, [route?.params?.categoryKey, route?.params?.onlyDiscounted, route?.params?.resetHomeTimestamp]);
 
   const fetchCategoriesList = useCallback(async () => {
@@ -179,8 +182,11 @@ export default function CatalogScreen({ route, navigation }) {
   }, []);
 
   useEffect(() => {
-    fetchCategoriesList();
-    fetchNewArrivalsList();
+    const id = setTimeout(() => {
+      fetchCategoriesList();
+      fetchNewArrivalsList();
+    }, 0);
+    return () => clearTimeout(id);
   }, [fetchCategoriesList, fetchNewArrivalsList]);
 
   const fetchProductsList = useCallback(
@@ -235,7 +241,10 @@ export default function CatalogScreen({ route, navigation }) {
   );
 
   useEffect(() => {
-    fetchProductsList(false);
+    const id = setTimeout(() => {
+      fetchProductsList(false);
+    }, 0);
+    return () => clearTimeout(id);
   }, [fetchProductsList]);
 
   const handlePullToRefresh = async () => {

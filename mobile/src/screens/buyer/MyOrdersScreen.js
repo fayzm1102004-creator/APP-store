@@ -89,7 +89,10 @@ export default function MyOrdersScreen({ route, navigation }) {
 
   useEffect(() => {
     if (route?.params?.filterStatus) {
-      setActiveFilter(route.params.filterStatus);
+      const id = setTimeout(() => {
+        setActiveFilter(route.params.filterStatus);
+      }, 0);
+      return () => clearTimeout(id);
     }
   }, [route?.params?.filterStatus]);
 
@@ -106,7 +109,10 @@ export default function MyOrdersScreen({ route, navigation }) {
     const existing = orders.find((o) => o.id === numId);
 
     if (existing) {
-      setInvoiceOrder(existing);
+      const id = setTimeout(() => {
+        setInvoiceOrder(existing);
+      }, 0);
+      return () => clearTimeout(id);
     } else if (!loading) {
       getOrderById(numId)
         .then((res) => {

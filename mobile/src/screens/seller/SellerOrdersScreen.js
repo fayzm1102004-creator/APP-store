@@ -62,7 +62,10 @@ export default function SellerOrdersScreen({ route }) {
 
   useEffect(() => {
     if (route?.params?.initialFilter) {
-      setActiveFilter(route.params.initialFilter);
+      const id = setTimeout(() => {
+        setActiveFilter(route.params.initialFilter);
+      }, 0);
+      return () => clearTimeout(id);
     }
   }, [route?.params?.initialFilter]);
 
@@ -94,7 +97,12 @@ export default function SellerOrdersScreen({ route }) {
   }, [t]);
 
   useEffect(() => {
-    if (isFocused) fetchShipments();
+    if (isFocused) {
+      const id = setTimeout(() => {
+        fetchShipments();
+      }, 0);
+      return () => clearTimeout(id);
+    }
   }, [isFocused, fetchShipments]);
 
   const handleResolveReturn = async (returnId, status) => {

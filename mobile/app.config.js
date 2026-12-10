@@ -56,6 +56,7 @@ module.exports = {
       fallbackToCacheTimeout: 0,
     },
     ios: {
+      bundleIdentifier: 'com.egyptianmarketplace.app',
       supportsTablet: true,
       infoPlist: {
         NSFaceIDUsageDescription: FACE_ID_PERMISSION_TEXT,

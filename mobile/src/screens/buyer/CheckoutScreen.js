@@ -133,6 +133,22 @@ export default function CheckoutScreen({ route, navigation }) {
     return checkoutItems.reduce((acc, it) => acc + (Number(it?.quantity) || 1), 0);
   }, [checkoutItems]);
 
+  const loadPickupPoints = useCallback(async (cityName) => {
+    try {
+      const res = await getPickupPoints(cityName);
+      if (Array.isArray(res?.data)) {
+        setPickupPoints(res.data);
+        if (res.data.length > 0) {
+          setSelectedPickupPointId(res.data[0].id);
+        } else {
+          setSelectedPickupPointId('');
+        }
+      }
+    } catch (e) {
+      console.warn('Failed to load pickup points:', e);
+    }
+  }, []);
+
   // Load addresses, delivery cities, and buyer wallet on mount
   useEffect(() => {
     const initData = async () => {
@@ -183,23 +199,7 @@ export default function CheckoutScreen({ route, navigation }) {
     };
 
     initData();
-  }, []);
-
-  const loadPickupPoints = async (cityName) => {
-    try {
-      const res = await getPickupPoints(cityName);
-      if (Array.isArray(res?.data)) {
-        setPickupPoints(res.data);
-        if (res.data.length > 0) {
-          setSelectedPickupPointId(res.data[0].id);
-        } else {
-          setSelectedPickupPointId('');
-        }
-      }
-    } catch (e) {
-      console.warn('Failed to load pickup points:', e);
-    }
-  };
+  }, [loadPickupPoints]);
 
   // Fetch Delivery Quote whenever destination or items change
   const fetchQuote = useCallback(async () => {
@@ -235,7 +235,10 @@ export default function CheckoutScreen({ route, navigation }) {
   }, [checkoutItems, deliveryMethod, governorate, city, pickupCity, selectedPickupPointId]);
 
   useEffect(() => {
-    fetchQuote();
+    const id = setTimeout(() => {
+      fetchQuote();
+    }, 0);
+    return () => clearTimeout(id);
   }, [fetchQuote]);
 
   // Handle Coupon Validation

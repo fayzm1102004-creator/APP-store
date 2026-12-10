@@ -28,11 +28,17 @@ const DATA_EXTRACTION_RULES_XML = `<?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
     <cloud-backup>
         <!-- Explicitly disallow cloud backup of all files and shared preferences -->
-        <exclude path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
     </cloud-backup>
     <device-transfer>
         <!-- Explicitly disallow device-to-device migration/transfer of all files and shared preferences -->
-        <exclude path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
     </device-transfer>
 </data-extraction-rules>
 `;

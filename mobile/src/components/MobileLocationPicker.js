@@ -123,8 +123,8 @@ export default function MobileLocationPicker({
   const lastGeocodedCoordsRef = useRef({ lat: 0, lng: 0 });
 
   // Pin bounce animation states
-  const pinTranslateY = useRef(new Animated.Value(0)).current;
-  const shadowScale = useRef(new Animated.Value(1)).current;
+  const [pinTranslateY] = useState(() => new Animated.Value(0));
+  const [shadowScale] = useState(() => new Animated.Value(1));
 
   const [currentCoords, setCurrentCoords] = useState({
     latitude: passedInitial?.latitude || DEFAULT_COORDS.latitude,
@@ -139,50 +139,6 @@ export default function MobileLocationPicker({
   const [addressDetails, setAddressDetails] = useState(null);
   const [shippingResult, setShippingResult] = useState(null);
   const [shippingError, setShippingError] = useState(null);
-
-  /**
-   * Request Foreground Location Permission cleanly on mount
-   */
-  useEffect(() => {
-    let isMounted = true;
-
-    async function requestLocationPermission() {
-      try {
-        const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status === 'granted') {
-          // If no initial location was provided, auto-center on current user GPS
-          if (!passedInitial) {
-            handleLocateMe();
-          } else {
-            triggerGeocodeAndShipping(currentCoords.latitude, currentCoords.longitude);
-          }
-        } else {
-          Alert.alert(
-            t('map.permissionTitle', 'السماح بالوصول إلى الموقع'),
-            t(
-              'map.permissionDenied',
-              'تم رفض إذن الوصول إلى الموقع. يمكنك تحريك الخريطة يدوياً لتحديد موقعك.'
-            )
-          );
-          triggerGeocodeAndShipping(currentCoords.latitude, currentCoords.longitude);
-        }
-      } catch (err) {
-        console.warn('Location permission request error:', err);
-        if (isMounted) {
-          triggerGeocodeAndShipping(currentCoords.latitude, currentCoords.longitude);
-        }
-      }
-    }
-
-    requestLocationPermission();
-
-    return () => {
-      isMounted = false;
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current);
-      }
-    };
-  }, []);
 
   /**
    * Zero-Cost Native Reverse Geocoding via expo-location
@@ -291,6 +247,50 @@ export default function MobileLocationPicker({
       setIsLocating(false);
     }
   }, [t, triggerGeocodeAndShipping]);
+
+  /**
+   * Request Foreground Location Permission cleanly on mount
+   */
+  useEffect(() => {
+    let isMounted = true;
+
+    async function requestLocationPermission() {
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === 'granted') {
+          // If no initial location was provided, auto-center on current user GPS
+          if (!passedInitial) {
+            handleLocateMe();
+          } else {
+            triggerGeocodeAndShipping(currentCoords.latitude, currentCoords.longitude);
+          }
+        } else {
+          Alert.alert(
+            t('map.permissionTitle', 'السماح بالوصول إلى الموقع'),
+            t(
+              'map.permissionDenied',
+              'تم رفض إذن الوصول إلى الموقع. يمكنك تحريك الخريطة يدوياً لتحديد موقعك.'
+            )
+          );
+          triggerGeocodeAndShipping(currentCoords.latitude, currentCoords.longitude);
+        }
+      } catch (err) {
+        console.warn('Location permission request error:', err);
+        if (isMounted) {
+          triggerGeocodeAndShipping(currentCoords.latitude, currentCoords.longitude);
+        }
+      }
+    }
+
+    requestLocationPermission();
+
+    return () => {
+      isMounted = false;
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
 
   /**
    * Region change event handlers for Uber/Talabat pin animation

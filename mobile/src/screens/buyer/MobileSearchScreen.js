@@ -246,7 +246,10 @@ export default function MobileSearchScreen({ route, navigation }) {
   // If initial query was passed with autoSubmit, trigger search immediately
   useEffect(() => {
     if (route?.params?.autoSubmit && route?.params?.initialQuery) {
-      executeSearch(route.params.initialQuery, 1);
+      const id = setTimeout(() => {
+        executeSearch(route.params.initialQuery, 1);
+      }, 0);
+      return () => clearTimeout(id);
     }
   }, [route?.params?.autoSubmit, route?.params?.initialQuery]);
 
@@ -909,7 +912,7 @@ export default function MobileSearchScreen({ route, navigation }) {
                       style={tw`mt-0.5`}
                     >
                       <Text style={[tw`text-[11px] text-amber-900 underline`]}>
-                        {t('search.searchInsteadFor')} "{results.originalQuery}"
+                        {t('search.searchInsteadFor')} &ldquo;{results.originalQuery}&rdquo;
                       </Text>
                     </TouchableOpacity>
                   )}

@@ -77,12 +77,14 @@ export default function BrandLogo({
       {/* Typography Column */}
       <View style={[styles.textColumn, alignCenter && styles.centerTextColumn]}>
         <Text
+          numberOfLines={1}
           style={[
             styles.titleText,
             {
               fontSize: dimensions.title,
               color: titleColor,
               textAlign: isRTL ? 'right' : 'left',
+              letterSpacing: isRTL ? 0 : -0.5,
             },
           ]}
         >
