@@ -31,7 +31,7 @@ jobs:
         run: New-Item -ItemType Directory -Force -Path ./publish/wwwroot/uploads | Out-Null
 
       - name: Deploy to MonsterASP.NET via WebDeploy
-        uses: rasmusbuchholdt/simply-web-deploy@v2.2.0
+        uses: rasmusbuchholdt/simply-web-deploy@2.2.0
         with:
           website-name: ${{ secrets.MONSTER_WEBSITE_NAME }}
           server-computer-name: ${{ secrets.MONSTER_SERVER_URL }}
