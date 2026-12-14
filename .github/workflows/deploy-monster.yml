@@ -65,6 +65,10 @@ jobs:
             "-dest:contentPath=$site,computerName=$serverUrl,userName=$user,password=$pass,authType=Basic" `
             "-enableRule:AppOffline" `
             "-skip:objectName=dirPath,absolutePath=.*\\uploads" `
+            "-skip:objectName=dirPath,absolutePath=.*\\.well-known" `
+            "-skip:objectName=filePath,absolutePath=.*\\.well-known.*" `
+            "-skip:objectName=dirPath,absolutePath=.*\\logs" `
+            "-skip:objectName=filePath,absolutePath=.*\\logs\\.*" `
             "-skip:objectName=filePath,absolutePath=.*\\web\.config" `
             "-allowUntrusted"
 
