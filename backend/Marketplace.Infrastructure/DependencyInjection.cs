@@ -83,7 +83,14 @@ public static class DependencyInjection
         }
         else
         {
-            services.AddHttpClient<IEmailSender, ResendEmailSender>();
+            if (string.Equals(emailProvider, "Smtp", StringComparison.OrdinalIgnoreCase))
+            {
+                services.AddTransient<IEmailSender, SmtpEmailSender>();
+            }
+            else
+            {
+                services.AddHttpClient<IEmailSender, ResendEmailSender>();
+            }
             var smsProvider = configuration["Sms:Provider"] ?? "NotConfigured";
             if (string.Equals(smsProvider, "HttpGateway", StringComparison.OrdinalIgnoreCase))
             {
