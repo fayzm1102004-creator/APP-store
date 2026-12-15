@@ -177,7 +177,6 @@ export default function Footer() {
             {isRTL ? 'الخصوصية والأمان' : 'Privacy & Security'}
           </h5>
           <ul className="space-y-2 text-xs">
-            <li><Link to="/profile" className="hover:text-[#113932] transition-colors">{t('profile.exportData')}</Link></li>
             <li><Link to="/profile" className="hover:text-[#113932] transition-colors">{t('profile.deleteAccount')}</Link></li>
             <li><span className="text-[#858C88]">{isRTL ? 'ترخيص سجل تجاري وبطاقة ضريبية' : 'Commercial Registry & Tax ID Registered'}</span></li>
           </ul>

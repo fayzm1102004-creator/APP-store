@@ -10,7 +10,6 @@ import {
   HelpCircle,
   LogOut,
   Trash2,
-  Download,
   Wallet,
   Coins,
   Package,
@@ -365,31 +364,6 @@ export default function AccountSettingsSection({
               <ArrowIcon className="w-4 h-4 text-[#525855] group-hover:translate-x-0.5 transition-transform" />
             </button>
           )}
-
-          {/* PDPL 151/2020 Data Export */}
-          <button
-            type="button"
-            onClick={onExportData}
-            disabled={exportingData}
-            className="flex items-center justify-between p-3.5 rounded-2xl bg-[#F6F4EF] hover:bg-[#DCE7E3]/60 border border-[#E4E1D8] transition-all group text-start"
-          >
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                <Download className="w-4 h-4" />
-              </div>
-              <div>
-                <span className="text-xs font-bold text-[#181A18] block">
-                  {exportingData
-                    ? t('profile.exporting', 'جاري تجهيز البيانات...')
-                    : t('profile.exportData', 'تصدير بياناتي الشخصية (JSON)')}
-                </span>
-                <span className="text-[11px] text-[#525855] block">
-                  {t('profile.exportJsonSub', 'حق نقل البيانات والحصول على نسخة كاملة')}
-                </span>
-              </div>
-            </div>
-            <ArrowIcon className="w-4 h-4 text-[#525855] group-hover:translate-x-0.5 transition-transform" />
-          </button>
         </div>
       </div>
 
