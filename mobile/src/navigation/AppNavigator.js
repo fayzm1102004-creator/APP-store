@@ -1,10 +1,11 @@
 import React, { useContext, useEffect } from 'react';
 import { View, ActivityIndicator, Alert } from 'react-native';
-import { NavigationContainer, DefaultTheme, useNavigationContainerRef } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme, DarkTheme, useNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 
 import { AuthContext } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import LoginScreen from '../screens/auth/LoginScreen';
 import RegisterScreen from '../screens/auth/RegisterScreen';
 import VerifyScreen from '../screens/auth/VerifyScreen';
@@ -36,6 +37,7 @@ export default function AppNavigator({
   onPendingNavigationConsumed,
 } = {}) {
   const authContext = useContext(AuthContext);
+  const { isDark, colors: themeColors } = useTheme();
   const userRole = propUserRole !== undefined ? propUserRole : authContext?.userRole;
   const isLoading = authContext?.isLoading;
   const { t } = useTranslation();
@@ -79,17 +81,18 @@ export default function AppNavigator({
     );
   }
 
+  const baseNavTheme = isDark ? DarkTheme : DefaultTheme;
   const navigationTheme = {
-    ...DefaultTheme,
-    dark: false,
+    ...baseNavTheme,
+    dark: isDark,
     colors: {
-      ...DefaultTheme.colors,
-      primary: colors.primary,
-      background: colors.screenBg,
-      card: colors.cardBg,
-      text: colors.textPrimary,
-      border: colors.border,
-      notification: colors.discount,
+      ...baseNavTheme.colors,
+      primary: themeColors.primary,
+      background: themeColors.screenBg,
+      card: themeColors.cardBg,
+      text: themeColors.textPrimary,
+      border: themeColors.border,
+      notification: themeColors.discount,
     },
   };
 

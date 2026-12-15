@@ -11,11 +11,13 @@ import FloatingTabBar from './FloatingTabBar';
 import { CartContext } from '../context/CartContext';
 import { AuthContext } from '../context/AuthContext';
 import { colors } from '../theme/colors';
+import { useTheme } from '../context/ThemeContext';
 
 const Tab = createBottomTabNavigator();
 
 export default function BuyerTabs() {
   const { t } = useTranslation();
+  const { colors: themeColors } = useTheme();
   const { totalCount } = useContext(CartContext);
   const { userId } = useContext(AuthContext);
 
@@ -24,9 +26,9 @@ export default function BuyerTabs() {
       tabBar={(props) => <FloatingTabBar {...props} prominentRouteName="Cart" />}
       screenOptions={{
         headerStyle: {
-          backgroundColor: colors.secondary,
+          backgroundColor: themeColors.secondary,
         },
-        headerTintColor: colors.white,
+        headerTintColor: themeColors.white,
         headerTitleStyle: {
           fontWeight: '800',
           fontSize: 18,

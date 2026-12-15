@@ -17,7 +17,7 @@ import { useWishlist } from '../context/WishlistContext';
 import { getCategoryIconName } from '../utils/categoryIcons';
 import { CartContext } from '../context/CartContext';
 import { AuthContext } from '../context/AuthContext';
-import { colors } from '../theme/colors';
+import { colors, createThemedStyles } from '../theme/colors';
 import { shadows } from '../theme/shadows';
 import AnimatedPressable from './common/AnimatedPressable';
 
@@ -408,7 +408,7 @@ export default function ProductCard({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   cardContainer: {
     backgroundColor: colors.cardBg,
     borderRadius: 18,
@@ -685,7 +685,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     borderBottomWidth: 2.5,
-    borderBottomColor: '#960B21',
+    borderBottomColor: '#0C2924',
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.28)',
     ...shadows.tactilePrimary,
@@ -701,7 +701,7 @@ const styles = StyleSheet.create({
     borderColor: colors.primaryBorder,
     borderWidth: 1,
     borderBottomWidth: 2.5,
-    borderBottomColor: '#F8CAD1',
+    borderBottomColor: '#B6CEC6',
     height: 40,
     borderRadius: 12,
     flexDirection: 'row',
@@ -758,4 +758,4 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
-});
+}));

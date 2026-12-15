@@ -16,7 +16,7 @@ import { useNavigation } from '@react-navigation/native';
 import { getActiveCampaigns } from '../../api/campaignsApi';
 import AnimatedPressable from '../common/AnimatedPressable';
 import PremiumButton from '../common/PremiumButton';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -314,12 +314,12 @@ export default function HeroCampaignBanner({ onNavigateTarget }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrapper: {
     width: SCREEN_WIDTH,
     height: BANNER_HEIGHT,
     position: 'relative',
-    backgroundColor: '#14171B',
+    backgroundColor: '#212523',
     overflow: 'hidden',
   },
   slideContainer: {
@@ -443,4 +443,4 @@ const styles = StyleSheet.create({
     width: 6,
     backgroundColor: 'rgba(255, 255, 255, 0.35)',
   },
-});
+}));

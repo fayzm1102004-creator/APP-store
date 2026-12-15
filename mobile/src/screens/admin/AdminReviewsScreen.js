@@ -22,7 +22,7 @@ import tw from 'twrnc';
 
 import { getReportedReviews, hideReview, unhideReview } from '../../api/adminApi';
 import { getImageUrl } from '../../utils/imageUrl';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
 import {
@@ -456,7 +456,7 @@ export default function AdminReviewsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   listContent: {
     padding: 16,
     paddingBottom: 32,
@@ -544,7 +544,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.screenBg,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 7,
@@ -558,7 +558,7 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   reportsListWrap: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.screenBg,
     borderRadius: 10,
     padding: 8,
     marginTop: 4,
@@ -568,7 +568,7 @@ const styles = StyleSheet.create({
   reportRow: {
     paddingVertical: 5,
     borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
+    borderBottomColor: colors.border,
   },
   reporterName: {
     fontSize: 11,
@@ -663,4 +663,4 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '80%',
   },
-});
+}));

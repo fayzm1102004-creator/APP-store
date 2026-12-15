@@ -43,6 +43,8 @@
     "actions": "Actions",
     "status": "Status",
     "date": "Date",
+    "darkMode": "Dark Mode",
+    "lightMode": "Light Mode",
     "amount": "Amount",
     "notes": "Notes",
     "items_zero": "No items",

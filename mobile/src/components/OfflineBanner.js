@@ -10,7 +10,7 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
-import { colors } from '../theme/colors';
+import { colors, createThemedStyles } from '../theme/colors';
 
 export default function OfflineBanner() {
   const { isOffline, checking, refresh } = useNetworkStatus();
@@ -63,7 +63,7 @@ export default function OfflineBanner() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: {
     backgroundColor: colors.error,
     paddingHorizontal: 16,
@@ -110,4 +110,4 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
-});
+}));

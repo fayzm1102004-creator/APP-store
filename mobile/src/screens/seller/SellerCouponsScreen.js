@@ -171,7 +171,7 @@ export default function SellerCouponsScreen({ navigation }) {
     return (
       <View style={[tw`flex-1 justify-center items-center px-6`, { backgroundColor: colors.screenBg }]}>
         <MaterialCommunityIcons name="ticket-percent-outline" size={64} color="#94A3B8" />
-        <Text style={[tw`text-base font-bold text-[#1F2329] mt-4 text-center`]}>
+        <Text style={[tw`text-base font-bold text-[#181A18] mt-4 text-center`]}>
           {t('coupons.disabledNotice')}
         </Text>
       </View>
@@ -186,7 +186,7 @@ export default function SellerCouponsScreen({ navigation }) {
       >
         {/* Top Header */}
         <LinearGradient
-          colors={['#14171B', '#1F2329']}
+          colors={['#212523', '#181A18']}
           style={tw`pt-12 pb-6 px-4 rounded-b-3xl`}
         >
           <View style={tw`flex-row items-center justify-between mb-4`}>
@@ -221,7 +221,7 @@ export default function SellerCouponsScreen({ navigation }) {
                 {
                   backgroundColor: colors.primary,
                   borderBottomWidth: 3,
-                  borderBottomColor: '#960B21',
+                  borderBottomColor: '#0C2924',
                   borderTopWidth: 1,
                   borderTopColor: 'rgba(255, 255, 255, 0.28)',
                   ...shadows.tactilePrimary,
@@ -310,11 +310,11 @@ export default function SellerCouponsScreen({ navigation }) {
                       </Text>
                       <View style={tw`flex-row flex-wrap gap-x-3 gap-y-1 mt-1 text-xs text-slate-500`}>
                         <Text style={tw`text-[11px] text-slate-500`}>
-                          {isRTL ? 'الحد الأدنى:' : 'Min Order:'} <Text style={tw`font-bold text-[#1F2329]`}>{formatCurrency(coupon.minOrderSubtotal)}</Text>
+                          {isRTL ? 'الحد الأدنى:' : 'Min Order:'} <Text style={tw`font-bold text-[#181A18]`}>{formatCurrency(coupon.minOrderSubtotal)}</Text>
                         </Text>
                         {coupon.maxDiscountAmount ? (
                           <Text style={tw`text-[11px] text-slate-500`}>
-                            {isRTL ? 'أقصى خصم:' : 'Max Discount:'} <Text style={tw`font-bold text-[#1F2329]`}>{formatCurrency(coupon.maxDiscountAmount)}</Text>
+                            {isRTL ? 'أقصى خصم:' : 'Max Discount:'} <Text style={tw`font-bold text-[#181A18]`}>{formatCurrency(coupon.maxDiscountAmount)}</Text>
                           </Text>
                         ) : null}
                       </View>
@@ -375,7 +375,7 @@ export default function SellerCouponsScreen({ navigation }) {
 
               {/* Code */}
               <View style={tw`mb-4`}>
-                <Text style={tw`text-xs font-bold text-[#1F2329] mb-1.5`}>{t('coupons.code')} *</Text>
+                <Text style={tw`text-xs font-bold text-[#181A18] mb-1.5`}>{t('coupons.code')} *</Text>
                 <TextInput accessibilityLabel="Input" accessible={true}
                   value={code}
                   onChangeText={(val) => setCode(val.toUpperCase())}
@@ -391,7 +391,7 @@ export default function SellerCouponsScreen({ navigation }) {
 
               {/* Discount Type */}
               <View style={tw`mb-4`}>
-                <Text style={tw`text-xs font-bold text-[#1F2329] mb-2`}>{t('coupons.discountType')} *</Text>
+                <Text style={tw`text-xs font-bold text-[#181A18] mb-2`}>{t('coupons.discountType')} *</Text>
                 <View style={tw`flex-row gap-2`}>
                   {[
                     { key: 'Percentage', label: t('coupons.percentage'), icon: 'percent' },
@@ -418,7 +418,7 @@ export default function SellerCouponsScreen({ navigation }) {
                         <Text
                           style={[
                             tw`text-xs font-bold`,
-                            isSelected ? tw`text-white` : tw`text-[#1F2329]`,
+                            isSelected ? tw`text-white` : tw`text-[#181A18]`,
                           ]}
                         >
                           {m.label}
@@ -431,7 +431,7 @@ export default function SellerCouponsScreen({ navigation }) {
 
               {/* Discount Value */}
               <View style={tw`mb-4`}>
-                <Text style={tw`text-xs font-bold text-[#1F2329] mb-1.5`}>
+                <Text style={tw`text-xs font-bold text-[#181A18] mb-1.5`}>
                   {t('coupons.discountValue')} ({discountType === 'Percentage' ? '%' : 'EGP'}) *
                 </Text>
                 <TextInput
@@ -449,7 +449,7 @@ export default function SellerCouponsScreen({ navigation }) {
 
               {/* Min Order Subtotal */}
               <View style={tw`mb-4`}>
-                <Text style={tw`text-xs font-bold text-[#1F2329] mb-1.5`}>
+                <Text style={tw`text-xs font-bold text-[#181A18] mb-1.5`}>
                   {t('coupons.minOrderSubtotal')}
                 </Text>
                 <TextInput
@@ -468,7 +468,7 @@ export default function SellerCouponsScreen({ navigation }) {
               {/* Max Discount (if Percentage) */}
               {discountType === 'Percentage' ? (
                 <View style={tw`mb-4`}>
-                  <Text style={tw`text-xs font-bold text-[#1F2329] mb-1.5`}>
+                  <Text style={tw`text-xs font-bold text-[#181A18] mb-1.5`}>
                     {t('coupons.maxDiscountAmount')}
                   </Text>
                   <TextInput
@@ -488,7 +488,7 @@ export default function SellerCouponsScreen({ navigation }) {
               {/* Limits and Validity Row */}
               <View style={tw`flex-row gap-3 mb-6`}>
                 <View style={tw`flex-1`}>
-                  <Text style={tw`text-xs font-bold text-[#1F2329] mb-1.5`}>
+                  <Text style={tw`text-xs font-bold text-[#181A18] mb-1.5`}>
                     {t('coupons.maxUsage')}
                   </Text>
                   <TextInput
@@ -505,7 +505,7 @@ export default function SellerCouponsScreen({ navigation }) {
                 </View>
 
                 <View style={tw`flex-1`}>
-                  <Text style={tw`text-xs font-bold text-[#1F2329] mb-1.5`}>
+                  <Text style={tw`text-xs font-bold text-[#181A18] mb-1.5`}>
                     {t('coupons.daysValid')}
                   </Text>
                   <TextInput

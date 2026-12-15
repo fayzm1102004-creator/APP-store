@@ -12,11 +12,13 @@ import ProfileScreen from '../screens/common/ProfileScreen';
 import FloatingTabBar from './FloatingTabBar';
 import { getAppConfig } from '../api/configApi';
 import { colors } from '../theme/colors';
+import { useTheme } from '../context/ThemeContext';
 
 const Tab = createBottomTabNavigator();
 
 export default function AdminTabs() {
   const { t } = useTranslation();
+  const { colors: themeColors } = useTheme();
   const [payoutsEnabled, setPayoutsEnabled] = useState(false);
 
   useEffect(() => {
@@ -36,9 +38,9 @@ export default function AdminTabs() {
       tabBar={(props) => <FloatingTabBar {...props} prominentRouteName="" />}
       screenOptions={{
         headerStyle: {
-          backgroundColor: colors.secondary,
+          backgroundColor: themeColors.secondary,
         },
-        headerTintColor: colors.white,
+        headerTintColor: themeColors.white,
         headerTitleStyle: {
           fontWeight: '800',
           fontSize: 18,

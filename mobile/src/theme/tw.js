@@ -4,79 +4,79 @@ import { create } from 'twrnc';
  * Centralized twrnc instance synchronized 1:1 with admin-web/src/index.css.
  *
  * Brand Palette:
- * - Primary Deep Egyptian Red: #C8102E (replaces legacy orange-500/600)
- * - Secondary Dark Charcoal:   #1F2329 (replaces legacy slate-900)
- * - Warm Surface Background:   #FAF8F5 (replaces legacy slate-50)
- * - Calm Gold Accent:          #D6A33A (replaces legacy amber-500)
- * - Warm Neutral Borders:      #ECE9E6 / #D8D4CF (replaces legacy slate-200/300)
+ * - Primary Deep Egyptian Red: #113932 (replaces legacy orange-500/600)
+ * - Secondary Dark Charcoal:   #181A18 (replaces legacy slate-900)
+ * - Warm Surface Background:   #F6F4EF (replaces legacy slate-50)
+ * - Calm Gold Accent:          #D95D39 (replaces legacy amber-500)
+ * - Warm Neutral Borders:      #DCE7E3 / #E4E1D8 (replaces legacy slate-200/300)
  */
 const tw = create({
   theme: {
     extend: {
       colors: {
         primary: {
-          DEFAULT: '#C8102E',
-          hover: '#A80D26',
-          soft: '#FDF2F4',
-          border: '#F8CAD1',
+          DEFAULT: '#113932',
+          hover: '#0C2924',
+          soft: '#DCE7E3',
+          border: '#B6CEC6',
         },
         secondary: {
-          DEFAULT: '#1F2329',
-          hover: '#14171B',
-          light: '#2D323B',
-          border: '#3A3F4A',
+          DEFAULT: '#181A18',
+          hover: '#212523',
+          light: '#2E3532',
+          border: '#2E3532',
         },
-        'brand-bg': '#FAF8F5',
+        'brand-bg': '#F6F4EF',
         'brand-card': '#FFFFFF',
         accent: {
-          DEFAULT: '#D6A33A',
-          hover: '#C08F2D',
-          soft: '#FBF6EC',
-          border: '#EBD6A7',
-          text: '#8A5A00',
+          DEFAULT: '#D95D39',
+          hover: '#BF4B29',
+          soft: '#FBEAE4',
+          border: '#F3C9BA',
+          text: '#A83E1E',
         },
         neutral: {
-          DEFAULT: '#ECE9E6',
-          dark: '#D8D4CF',
-          text: '#595F69',
+          DEFAULT: '#DCE7E3',
+          dark: '#E4E1D8',
+          text: '#525855',
         },
         orange: {
-          50: '#FDF2F4',
-          100: '#FBE4E8',
-          200: '#F8CAD1',
+          50: '#DCE7E3',
+          100: '#DCE7E3',
+          200: '#B6CEC6',
           300: '#F099A7',
           400: '#E24863',
-          500: '#C8102E',
-          600: '#A80D26',
+          500: '#113932',
+          600: '#0C2924',
           700: '#8D0A1F',
           800: '#750A1B',
           900: '#620A17',
           950: '#3B030D',
         },
         amber: {
-          50: '#FBF6EC',
+          50: '#FBEAE4',
           100: '#F6EAD0',
-          200: '#EBD6A7',
+          200: '#F3C9BA',
           300: '#E5B44E',
           400: '#E5B44E',
-          500: '#D6A33A',
-          600: '#C08F2D',
-          700: '#8A5A00',
+          500: '#D95D39',
+          600: '#BF4B29',
+          700: '#A83E1E',
           800: '#714800',
           900: '#5C3A00',
         },
         slate: {
-          50: '#FAF8F5',
+          50: '#F6F4EF',
           100: '#F3F0EC',
-          200: '#ECE9E6',
-          300: '#D8D4CF',
+          200: '#DCE7E3',
+          300: '#E4E1D8',
           400: '#8C929B',
-          500: '#595F69',
+          500: '#525855',
           600: '#454B54',
-          700: '#2D323B',
+          700: '#2E3532',
           800: '#252A32',
-          900: '#1F2329',
-          950: '#14171B',
+          900: '#181A18',
+          950: '#212523',
         },
       },
     },

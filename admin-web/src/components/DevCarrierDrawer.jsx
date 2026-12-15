@@ -95,9 +95,9 @@ export default function DevCarrierDrawer({ onStatusUpdated }) {
       <div className="fixed bottom-5 start-5 z-50">
         <button
           onClick={() => setIsOpen((prev) => !prev)}
-          className="flex items-center gap-2 bg-[#1F2329] text-white px-3.5 py-2 rounded-full shadow-2xl border-2 border-[#C8102E] hover:scale-105 active:scale-95 transition-all text-xs font-bold"
+          className="flex items-center gap-2 bg-[#181A18] text-white px-3.5 py-2 rounded-full shadow-2xl border-2 border-[#113932] hover:scale-105 active:scale-95 transition-all text-xs font-bold"
         >
-          <Truck className="w-4 h-4 text-[#C8102E]" />
+          <Truck className="w-4 h-4 text-[#113932]" />
           <span>{isRTL ? 'محاكي شركة الشحن (Dev)' : 'Carrier Simulator (Dev)'}</span>
         </button>
       </div>
@@ -105,25 +105,25 @@ export default function DevCarrierDrawer({ onStatusUpdated }) {
       {/* Drawer Overlay Modal */}
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-[#ECE9E6] overflow-hidden">
+          <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-[#E4E1D8] overflow-hidden">
             {/* Header */}
-            <div className="bg-[#1F2329] text-white px-5 py-4 flex items-center justify-between">
+            <div className="bg-[#181A18] text-white px-5 py-4 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-[#C8102E] rounded-xl text-white">
+                <div className="p-2 bg-[#113932] rounded-xl text-white">
                   <Truck className="w-5 h-5" />
                 </div>
                 <div>
                   <h3 className="font-bold text-sm text-white">
                     {isRTL ? 'محاكي بوسطة للشحن (Dev Mode)' : 'Bosta Carrier Simulator (Dev Mode)'}
                   </h3>
-                  <p className="text-[11px] text-[#ECE9E6]/70">
+                  <p className="text-[11px] text-[#DCE7E3]/70">
                     {isRTL ? 'اختبار تحديثات الناقل ودورة حياة الشحنات' : 'Test carrier lifecycle status updates'}
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setIsOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-[#262B33]"
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-[#2A302D]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -132,7 +132,7 @@ export default function DevCarrierDrawer({ onStatusUpdated }) {
             {/* Body */}
             <div className="p-5 space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#1F2329] mb-1">
+                <label className="block text-xs font-bold text-[#181A18] mb-1">
                   {isRTL ? 'رقم الشحنة (Shipment ID) *' : 'Shipment ID *'}
                 </label>
                 <input
@@ -140,7 +140,7 @@ export default function DevCarrierDrawer({ onStatusUpdated }) {
                   placeholder={isRTL ? 'مثال: 1' : 'e.g. 1'}
                   value={shipmentId}
                   onChange={(e) => setShipmentId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#ECE9E6] focus:ring-2 focus:ring-[#C8102E]/20 focus:border-[#C8102E] text-sm outline-none font-semibold text-[#1F2329] bg-[#FAF8F5]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4E1D8] focus:ring-2 focus:ring-[#113932]/20 focus:border-[#113932] text-sm outline-none font-semibold text-[#181A18] bg-[#F6F4EF]"
                 />
               </div>
 
@@ -230,7 +230,7 @@ export default function DevCarrierDrawer({ onStatusUpdated }) {
             </div>
 
             {/* Footer note */}
-            <div className="bg-[#FAF8F5] px-5 py-3 border-t border-[#ECE9E6] text-[11px] text-[#595F69] text-center">
+            <div className="bg-[#F6F4EF] px-5 py-3 border-t border-[#E4E1D8] text-[11px] text-[#525855] text-center">
               {isRTL
                 ? 'يستخدم هيدر X-Carrier-Dev-Secret للاختبار الآمن أثناء التطوير فقط.'
                 : 'Uses X-Carrier-Dev-Secret header for secure dev testing.'}

@@ -44,7 +44,8 @@ import { useGoogleAuth } from '../../utils/googleAuth';
 import { isValidEgyptianPhone } from '../../utils/egyptianPhone';
 import { formatCurrency } from '../../utils/currency';
 import { openWhatsApp } from '../../utils/whatsapp';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
 import { shadows } from '../../theme/shadows';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -75,6 +76,7 @@ const formatDate = (dateStr) => {
 
 export default function ProfileScreen({ navigation }) {
   const { t, i18n } = useTranslation();
+  useTheme(); // Re-render ProfileScreen immediately when Light/Dark Mode toggles
   const insets = useSafeAreaInsets();
   const { logout, reloadUser, userId } = useContext(AuthContext);
   const scrollViewRef = useRef(null);
@@ -699,7 +701,7 @@ export default function ProfileScreen({ navigation }) {
   if (!userId) {
     return (
       <View style={[styles.root, { backgroundColor: colors.screenBg }]}>
-        <StatusBar barStyle="light-content" backgroundColor="#1F2329" />
+        <StatusBar barStyle="light-content" backgroundColor="#181A18" />
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ flexGrow: 1 }}
@@ -729,7 +731,7 @@ export default function ProfileScreen({ navigation }) {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.screenBg }]}>
-      <StatusBar barStyle="light-content" backgroundColor="#1F2329" />
+      <StatusBar barStyle="light-content" backgroundColor="#181A18" />
 
       <ScrollView
         ref={scrollViewRef}
@@ -1571,7 +1573,7 @@ export default function ProfileScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   root: {
     flex: 1,
   },
@@ -1602,7 +1604,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   fieldInput: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.screenBg,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 10,
@@ -1678,7 +1680,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 8,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.softSurface,
   },
   cancelBtnText: {
     fontSize: 12,
@@ -1735,7 +1737,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   faqCard: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.screenBg,
     borderRadius: 12,
     padding: 12,
     marginBottom: 10,
@@ -1810,7 +1812,7 @@ const styles = StyleSheet.create({
   txItemRow: {
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.screenBg,
     padding: 10,
     borderRadius: 10,
     borderWidth: 1,
@@ -1875,13 +1877,13 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 8,
     alignItems: 'center',
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.softSurface,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
   },
   authMethodBtnActive: {
-    backgroundColor: '#1F2329',
-    borderColor: '#1F2329',
+    backgroundColor: '#181A18',
+    borderColor: '#181A18',
   },
   authMethodBtnText: {
     fontSize: 11,
@@ -1907,4 +1909,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.primary,
   },
-});
+}));

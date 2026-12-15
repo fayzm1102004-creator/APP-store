@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 
 export default function ProfileSectionHeader({
   title = '',
@@ -44,7 +44,7 @@ export default function ProfileSectionHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   headerContainer: {
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -77,4 +77,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.primary,
   },
-});
+}));

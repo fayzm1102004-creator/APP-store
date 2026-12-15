@@ -514,7 +514,7 @@ export default function MyOrdersScreen({ route, navigation }) {
             style={[
               tw`px-1.5 py-0.2 rounded-full ml-1.5`,
               mainTab === 'orders'
-                ? { backgroundColor: '#A80D26' }
+                ? { backgroundColor: '#0C2924' }
                 : tw`bg-slate-200`,
             ]}
           >
@@ -752,7 +752,7 @@ export default function MyOrdersScreen({ route, navigation }) {
 
                   {ret.sellerNote ? (
                     <Text
-                      style={tw`text-xs text-[#C8102E] mt-1 pt-1 border-t border-slate-200`}
+                      style={tw`text-xs text-[#113932] mt-1 pt-1 border-t border-slate-200`}
                     >
                       <Text style={tw`font-bold`}>
                         {isRTL ? 'رد التاجر: ' : 'Seller Note: '}

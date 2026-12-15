@@ -22,16 +22,16 @@ import ProductCard from '../../components/ProductCard';
 import BrandLogo from '../../components/common/BrandLogo';
 import HeroCampaignBanner from '../../components/buyer/HeroCampaignBanner';
 import { useWishlist } from '../../context/WishlistContext';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 
 const CATEGORY_THEMES = {
   all: {
     icon: 'grid',
-    bg: '#FDF2F4',
-    border: '#F8CAD1',
-    iconBg: '#C8102E',
+    bg: '#DCE7E3',
+    border: '#B6CEC6',
+    iconBg: '#113932',
     iconColor: '#FFFFFF',
-    text: '#C8102E',
+    text: '#113932',
   },
   electronics: {
     icon: 'cellphone',
@@ -51,9 +51,9 @@ const CATEGORY_THEMES = {
   },
   shoes: {
     icon: 'shoe-sneaker',
-    bg: '#FBF6EC',
-    border: '#EBD6A7',
-    iconBg: '#D6A33A',
+    bg: '#FBEAE4',
+    border: '#F3C9BA',
+    iconBg: '#D95D39',
     iconColor: '#FFFFFF',
     text: '#92400E',
   },
@@ -99,11 +99,11 @@ const CATEGORY_THEMES = {
   },
   other: {
     icon: 'package-variant',
-    bg: '#FAF8F5',
-    border: '#ECE9E6',
-    iconBg: '#1F2329',
+    bg: '#F6F4EF',
+    border: '#DCE7E3',
+    iconBg: '#181A18',
     iconColor: '#FFFFFF',
-    text: '#595F69',
+    text: '#525855',
   },
 };
 
@@ -419,7 +419,7 @@ export default function CatalogScreen({ route, navigation }) {
       <StatusBar barStyle="light-content" backgroundColor={colors.secondary} />
 
       {/* =========================================================================
-          LEVEL 1: SLIM ANNOUNCEMENT BAR (Dark Charcoal #1F2329)
+          LEVEL 1: SLIM ANNOUNCEMENT BAR (Dark Charcoal #181A18)
           100% Visual Twin of Web Navbar Level 1
           ========================================================================= */}
       <View style={[styles.announcementBar, { paddingTop: Math.max(insets.top, 10) }]}>
@@ -445,7 +445,7 @@ export default function CatalogScreen({ route, navigation }) {
       </View>
 
       {/* =========================================================================
-          LEVEL 2: MAIN BRAND HEADER & SEARCH BAR (Warm White #FAF8F5)
+          LEVEL 2: MAIN BRAND HEADER & SEARCH BAR (Warm White #F6F4EF)
           100% Visual Twin of Web Navbar Level 2
           ========================================================================= */}
       <View style={styles.mainHeader}>
@@ -585,7 +585,7 @@ export default function CatalogScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   screen: {
     flex: 1,
     backgroundColor: colors.screenBg,
@@ -593,7 +593,7 @@ const styles = StyleSheet.create({
   announcementBar: {
     backgroundColor: colors.secondary,
     borderBottomWidth: 1,
-    borderBottomColor: '#2D323B',
+    borderBottomColor: '#2E3532',
     paddingBottom: 8,
     paddingHorizontal: 16,
   },
@@ -612,7 +612,7 @@ const styles = StyleSheet.create({
   announcementText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#ECE9E6',
+    color: '#DCE7E3',
     flexShrink: 1,
   },
   deliveryLocationGroup: {
@@ -731,7 +731,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.secondary,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#2D323B',
+    borderColor: '#2E3532',
     padding: 16,
     marginBottom: 16,
     position: 'relative',
@@ -794,7 +794,7 @@ const styles = StyleSheet.create({
   },
   heroSubtitle: {
     fontSize: 12,
-    color: '#D8D4CF',
+    color: '#E4E1D8',
     lineHeight: 18,
     marginBottom: 14,
   },
@@ -840,7 +840,7 @@ const styles = StyleSheet.create({
   trustBadgeText: {
     fontSize: 10,
     fontWeight: '600',
-    color: '#ECE9E6',
+    color: '#DCE7E3',
   },
   sectionHeaderRow: {
     flexDirection: 'row',
@@ -1040,4 +1040,4 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
   },
-});
+}));

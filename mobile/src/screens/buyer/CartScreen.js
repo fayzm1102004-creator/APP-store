@@ -23,7 +23,7 @@ import { getProductById } from '../../api/productsApi';
 import { formatCurrency } from '../../utils/currency';
 import { getImageUrl } from '../../utils/imageUrl';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 
 export default function CartScreen({ navigation }) {
@@ -699,7 +699,7 @@ export default function CartScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: {
     flex: 1,
     backgroundColor: colors.screenBg,
@@ -778,7 +778,7 @@ const styles = StyleSheet.create({
     ...shadows.cardElevated,
   },
   parcelHeader: {
-    backgroundColor: '#FAF8F5',
+    backgroundColor: colors.screenBg,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
     paddingHorizontal: 14,
@@ -822,7 +822,7 @@ const styles = StyleSheet.create({
   dispatchCityBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.cardBg,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 6,
@@ -856,7 +856,7 @@ const styles = StyleSheet.create({
     width: 82,
     height: 82,
     borderRadius: 16,
-    backgroundColor: '#FAF8F5',
+    backgroundColor: colors.screenBg,
     borderWidth: 1,
     borderColor: colors.border,
     padding: 4,
@@ -874,7 +874,7 @@ const styles = StyleSheet.create({
   },
   noImageText: {
     fontSize: 9,
-    color: '#94A3B8',
+    color: colors.textMuted,
     marginTop: 2,
   },
   itemDetailsCol: {
@@ -923,7 +923,7 @@ const styles = StyleSheet.create({
   },
   weightText: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: colors.textMuted,
   },
   lowStockBadge: {
     backgroundColor: colors.goldSoft,
@@ -947,7 +947,7 @@ const styles = StyleSheet.create({
   stepperContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.cardBg,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 12,
@@ -958,7 +958,7 @@ const styles = StyleSheet.create({
     height: 30,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FAF8F5',
+    backgroundColor: colors.screenBg,
   },
   stepperButtonDisabled: {
     opacity: 0.35,
@@ -987,7 +987,7 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   multiVendorCallout: {
-    backgroundColor: '#FAF8F5',
+    backgroundColor: colors.screenBg,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 16,
@@ -1091,7 +1091,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#FAF8F5',
+    backgroundColor: colors.screenBg,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 14,
@@ -1111,7 +1111,7 @@ const styles = StyleSheet.create({
   promoHintBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FAF8F5',
+    backgroundColor: colors.screenBg,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 12,
@@ -1182,7 +1182,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     gap: 8,
     borderBottomWidth: 3,
-    borderBottomColor: '#960B21',
+    borderBottomColor: '#0C2924',
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.28)',
     ...shadows.tactilePrimary,
@@ -1278,4 +1278,4 @@ const styles = StyleSheet.create({
   iconRTL: {
     marginLeft: 8,
   },
-});
+}));

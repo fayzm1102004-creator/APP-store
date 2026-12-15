@@ -71,15 +71,20 @@ function getContrast(hex1, hex2) {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
-const goldOnBg = getContrast('#8A5A00', '#FAF8F5');
-const goldOnWhite = getContrast('#8A5A00', '#FFFFFF');
+const primaryOnBg = getContrast('#113932', '#F6F4EF');
+const accentTextOnBg = getContrast('#A83E1E', '#F6F4EF');
+const accentTextOnWhite = getContrast('#A83E1E', '#FFFFFF');
 assert(
-  goldOnBg >= 4.5,
-  `Remediated accent gold (#8A5A00) on brand-bg (#FAF8F5) passes WCAG AA (${goldOnBg.toFixed(2)}:1 >= 4.5:1)`
+  primaryOnBg >= 4.5,
+  `Primary forest green (#113932) on warm ivory (#F6F4EF) passes WCAG AA (${primaryOnBg.toFixed(2)}:1 >= 4.5:1)`
 );
 assert(
-  goldOnWhite >= 4.5,
-  `Remediated accent gold (#8A5A00) on white card passes WCAG AA (${goldOnWhite.toFixed(2)}:1 >= 4.5:1)`
+  accentTextOnBg >= 4.5,
+  `Accessible terracotta text (#A83E1E) on warm ivory (#F6F4EF) passes WCAG AA (${accentTextOnBg.toFixed(2)}:1 >= 4.5:1)`
+);
+assert(
+  accentTextOnWhite >= 4.5,
+  `Accessible terracotta text (#A83E1E) on white card passes WCAG AA (${accentTextOnWhite.toFixed(2)}:1 >= 4.5:1)`
 );
 
 const checkoutContent = fs.readFileSync(path.join(srcDir, 'pages', 'CheckoutPage.jsx'), 'utf-8');

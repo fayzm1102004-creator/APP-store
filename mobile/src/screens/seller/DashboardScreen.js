@@ -27,7 +27,7 @@ import { fetchSafeAppConfig } from '../../api/configApi';
 import { quickUpdateProductStock } from '../../api/productsApi';
 import OrderStatusBadge from '../../components/OrderStatusBadge';
 import { formatCurrency } from '../../utils/currency';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -430,7 +430,7 @@ export default function DashboardScreen({ navigation }) {
             >
               <View style={tw`flex-row items-center justify-between`}>
                 <View style={tw`flex-row items-center flex-1`}>
-                  <View style={[styles.todoIconWrap, { backgroundColor: '#FDF2F4' }]}>
+                  <View style={[styles.todoIconWrap, { backgroundColor: '#DCE7E3' }]}>
                     <MaterialCommunityIcons name="package-variant-closed-remove" size={20} color={colors.primary} />
                   </View>
                   <View style={[isRTL ? tw`mr-3` : tw`ml-3`, tw`flex-1`]}>
@@ -906,7 +906,7 @@ export default function DashboardScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   headerContainer: {
     backgroundColor: colors.white,
     paddingHorizontal: 16,
@@ -919,9 +919,9 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 12,
-    backgroundColor: '#FDF2F4',
+    backgroundColor: colors.softSurface,
     borderWidth: 1,
-    borderColor: '#F8CAD1',
+    borderColor: '#B6CEC6',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -931,9 +931,9 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   verifiedBadge: {
-    backgroundColor: '#FBF6EC',
+    backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: '#EBD6A7',
+    borderColor: '#F3C9BA',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 10,
@@ -945,11 +945,11 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   originBadge: {
-    backgroundColor: '#F1F5F9',
-    borderColor: '#E2E8F0',
+    backgroundColor: colors.softSurface,
+    borderColor: colors.border,
   },
   originText: {
-    color: '#475569',
+    color: colors.textSecondary,
     fontSize: 10,
     fontWeight: '700',
   },
@@ -957,7 +957,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: '#FAF8F5',
+    backgroundColor: colors.screenBg,
     borderWidth: 1,
     borderColor: colors.border,
     justifyContent: 'center',
@@ -969,7 +969,7 @@ const styles = StyleSheet.create({
   },
   periodPillContainer: {
     flexDirection: 'row',
-    backgroundColor: '#FAF8F5',
+    backgroundColor: colors.screenBg,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 12,
@@ -1105,13 +1105,13 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 10,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.screenBg,
   },
   placeholderThumb: {
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
   },
   productTitle: {
     fontSize: 12,
@@ -1128,13 +1128,13 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   quickAddPill: {
-    backgroundColor: '#FDF2F4',
+    backgroundColor: colors.softSurface,
     paddingHorizontal: 9,
     paddingVertical: 5,
     borderRadius: 8,
     marginLeft: 5,
     borderWidth: 1,
-    borderColor: '#F8CAD1',
+    borderColor: '#B6CEC6',
   },
   quickAddText: {
     color: colors.primary,
@@ -1142,7 +1142,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   editPill: {
-    backgroundColor: '#FAF8F5',
+    backgroundColor: colors.screenBg,
     padding: 6,
     borderRadius: 8,
     marginLeft: 5,
@@ -1182,7 +1182,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FEF3C7',
   },
   rankBadgeSilver: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.softSurface,
   },
   rankBadgeBronze: {
     backgroundColor: '#FFEDD5',
@@ -1207,7 +1207,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     overflow: 'hidden',
     borderBottomWidth: 3,
-    borderBottomColor: '#960B21',
+    borderBottomColor: '#0C2924',
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.28)',
     ...shadows.tactilePrimary,
@@ -1280,7 +1280,7 @@ const styles = StyleSheet.create({
     marginBottom: 5,
   },
   textInput: {
-    backgroundColor: '#FAF8F5',
+    backgroundColor: colors.screenBg,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 10,
@@ -1302,4 +1302,4 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
   },
-});
+}));

@@ -33,7 +33,7 @@ export function AdminHeader({ title, subtitle, icon = 'shield-account' }) {
   const insets = useSafeAreaInsets();
   return (
     <LinearGradient
-      colors={['#0E1114', '#1A1E24', '#0E1114']}
+      colors={['#181A18', '#1A1E24', '#181A18']}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={{
@@ -89,9 +89,9 @@ export function FilterChip({ label, active, onPress }) {
         borderRadius: 20,
         marginEnd: 8,
         borderWidth: 1,
-        borderColor: active ? '#960B21' : 'rgba(236, 233, 230, 0.95)',
+        borderColor: active ? '#0C2924' : 'rgba(236, 233, 230, 0.95)',
         borderBottomWidth: active ? 2.5 : 1,
-        borderBottomColor: active ? '#960B21' : '#CBD5E1',
+        borderBottomColor: active ? '#0C2924' : '#CBD5E1',
         backgroundColor: active ? colors.primary : '#FFFFFF',
         ...(active ? shadows.tactilePrimary : shadows.tactile),
       }}
@@ -144,7 +144,7 @@ export function EmptyState({ icon = 'tray-remove', text }) {
           width: 72,
           height: 72,
           borderRadius: 24,
-          backgroundColor: '#FAF8F5',
+          backgroundColor: '#F6F4EF',
           borderWidth: 1,
           borderColor: 'rgba(236, 233, 230, 0.95)',
           alignItems: 'center',
@@ -177,7 +177,7 @@ export function ErrorState({ text, retryLabel, onRetry }) {
           alignItems: 'center',
           justifyContent: 'center',
           borderBottomWidth: 3,
-          borderBottomColor: '#960B21',
+          borderBottomColor: '#0C2924',
           ...shadows.tactilePrimary,
         }}
       >

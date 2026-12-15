@@ -49,7 +49,7 @@ function PageLoadingFallback() {
       aria-live="polite"
       className="min-h-[50vh] flex flex-col items-center justify-center gap-3 p-6 select-none"
     >
-      <div className="w-10 h-10 border-4 border-[#C8102E] border-t-transparent rounded-full animate-spin" />
+      <div className="w-10 h-10 border-4 border-[#113932] border-t-transparent rounded-full animate-spin" />
       <span className="text-xs font-bold text-slate-500 tracking-wide">
         جاري التحميل...
       </span>
@@ -77,7 +77,7 @@ export default function App() {
   return (
     <div
       className={`min-h-screen flex flex-col ${
-        isAuthPage ? 'luxury-stage-bg text-[#F8F7F4]' : 'bg-[#FAF8F5] text-[#1F2329]'
+        isAuthPage ? 'luxury-stage-bg text-[#F6F4EF]' : 'bg-[#F6F4EF] text-[#181A18]'
       }`}
     >
       {isAuthPage ? (

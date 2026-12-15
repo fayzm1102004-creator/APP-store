@@ -407,7 +407,7 @@ export default function CheckoutPage() {
   // Order Confirmed View
   if (createdOrder) {
     return (
-      <div className="max-w-3xl mx-auto my-12 bg-white rounded-3xl p-6 sm:p-10 border border-[#ECE9E6] shadow-xl text-center space-y-6">
+      <div className="max-w-3xl mx-auto my-12 bg-white rounded-3xl p-6 sm:p-10 border border-[#E4E1D8] shadow-xl text-center space-y-6">
         <div className="w-20 h-20 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto border border-emerald-200">
           <CheckCircle className="w-10 h-10 stroke-[2.5]" />
         </div>
@@ -417,10 +417,10 @@ export default function CheckoutPage() {
             <Check className="w-3.5 h-3.5" />
             <span>{isRTL ? 'تم تسجيل وتأكيد طلبك بنجاح' : 'Order Confirmed'}</span>
           </span>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#1F2329]">
+          <h1 className="text-2xl sm:text-3xl font-black text-[#181A18]">
             {t('checkout.orderSuccessTitle')}
           </h1>
-          <p className="text-sm text-[#595F69] max-w-md mx-auto leading-relaxed">
+          <p className="text-sm text-[#525855] max-w-md mx-auto leading-relaxed">
             {isRTL
               ? `رقم الطلب الخاص بك هو #${createdOrder.id}. يرجى تجهيز المبلغ المطلوب نقداً عند استلام ومعاينة الشحنة.`
               : `Your Order ID is #${createdOrder.id}. Please have the exact cash amount ready upon delivery inspection.`}
@@ -428,10 +428,10 @@ export default function CheckoutPage() {
         </div>
 
         {/* Financial Breakdown Summary */}
-        <div className="bg-[#FAF8F5] rounded-2xl p-5 border border-[#ECE9E6] text-start space-y-2.5 text-xs">
-          <div className="flex justify-between text-[#595F69]">
+        <div className="bg-[#F6F4EF] rounded-2xl p-5 border border-[#E4E1D8] text-start space-y-2.5 text-xs">
+          <div className="flex justify-between text-[#525855]">
             <span>{isRTL ? 'إجمالي المنتجات:' : 'Items Subtotal:'}</span>
-            <span className="font-bold text-[#1F2329]">{formatCurrency(createdOrder.itemsSubtotal || itemsSubtotal)}</span>
+            <span className="font-bold text-[#181A18]">{formatCurrency(createdOrder.itemsSubtotal || itemsSubtotal)}</span>
           </div>
 
           {createdOrder.discountAmount > 0 && (
@@ -441,9 +441,9 @@ export default function CheckoutPage() {
             </div>
           )}
 
-          <div className="flex justify-between text-[#595F69]">
+          <div className="flex justify-between text-[#525855]">
             <span>{isRTL ? 'مصاريف الشحن والتوصيل:' : 'Delivery Fee:'}</span>
-            <span className="font-bold text-[#1F2329]">{formatCurrency(createdOrder.deliveryCost || deliveryCostTotal)}</span>
+            <span className="font-bold text-[#181A18]">{formatCurrency(createdOrder.deliveryCost || deliveryCostTotal)}</span>
           </div>
 
           {createdOrder.walletAmountUsed > 0 && (
@@ -453,30 +453,30 @@ export default function CheckoutPage() {
             </div>
           )}
 
-          <div className="pt-2.5 border-t border-[#ECE9E6] flex justify-between text-sm sm:text-base font-black text-[#1F2329]">
+          <div className="pt-2.5 border-t border-[#E4E1D8] flex justify-between text-sm sm:text-base font-black text-[#181A18]">
             <span>{isRTL ? 'المبلغ المطلوب سداده نقداً عند الاستلام:' : 'Cash Due Upon Delivery (COD):'}</span>
-            <span className="text-[#C8102E] font-black">{formatCurrency(createdOrder.totalAmount)}</span>
+            <span className="text-[#113932] font-black">{formatCurrency(createdOrder.totalAmount)}</span>
           </div>
         </div>
 
         {/* Multi-Vendor Shipments Breakdown */}
         {createdOrder.shipments && createdOrder.shipments.length > 0 && (
-          <div className="bg-[#FAF8F5] rounded-2xl p-5 border border-[#ECE9E6] text-start space-y-3">
-            <h3 className="font-bold text-sm text-[#1F2329] flex items-center gap-2">
-              <Truck className="w-4 h-4 text-[#D6A33A]" />
+          <div className="bg-[#F6F4EF] rounded-2xl p-5 border border-[#E4E1D8] text-start space-y-3">
+            <h3 className="font-bold text-sm text-[#181A18] flex items-center gap-2">
+              <Truck className="w-4 h-4 text-[#D95D39]" />
               <span>{t('checkout.shipmentsBreakdown')} ({createdOrder.shipments.length}):</span>
             </h3>
             <div className="space-y-2">
               {createdOrder.shipments.map((s) => (
                 <div
                   key={s.id}
-                  className="bg-white p-3.5 rounded-xl border border-[#ECE9E6] flex flex-wrap items-center justify-between gap-2 text-xs"
+                  className="bg-white p-3.5 rounded-xl border border-[#E4E1D8] flex flex-wrap items-center justify-between gap-2 text-xs"
                 >
                   <div>
-                    <span className="font-bold text-[#1F2329]">
+                    <span className="font-bold text-[#181A18]">
                       {isRTL ? `شحنة #${s.id}` : `Shipment #${s.id}`} • {s.sellerName || (isRTL ? 'تاجر سوق مصر' : 'Seller')}
                     </span>
-                    <p className="text-[#595F69] text-[11px] mt-0.5">
+                    <p className="text-[#525855] text-[11px] mt-0.5">
                       {isRTL ? `تشحن من مستودع: ${s.dispatchCity}` : `From: ${s.dispatchCity}`}
                     </p>
                   </div>
@@ -484,7 +484,7 @@ export default function CheckoutPage() {
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-blue-50 text-blue-800 border border-blue-200">
                       {s.status}
                     </span>
-                    <p className="text-[11px] text-[#595F69] mt-0.5 font-semibold">
+                    <p className="text-[11px] text-[#525855] mt-0.5 font-semibold">
                       {isRTL ? `الشحن: ${formatCurrency(s.shippingFee)}` : `Delivery: ${formatCurrency(s.shippingFee)}`}
                     </p>
                   </div>
@@ -498,13 +498,13 @@ export default function CheckoutPage() {
         <div className="flex flex-col sm:flex-row gap-3 pt-2">
           <Link
             to="/orders"
-            className="flex-1 py-3.5 px-6 bg-[#1F2329] hover:bg-[#14171B] text-white font-bold text-sm rounded-xl transition-colors shadow-md text-center"
+            className="flex-1 py-3.5 px-6 bg-[#181A18] hover:bg-[#212523] text-white font-bold text-sm rounded-xl transition-colors shadow-md text-center"
           >
             {isRTL ? 'متابعة وتتبع الطلب في صفحة طلباتي' : 'Track Order in My Orders'}
           </Link>
           <Link
             to="/"
-            className="flex-1 py-3.5 px-6 bg-[#FAF8F5] hover:bg-slate-100 text-[#1F2329] border border-[#ECE9E6] font-bold text-sm rounded-xl transition-colors text-center"
+            className="flex-1 py-3.5 px-6 bg-[#F6F4EF] hover:bg-slate-100 text-[#181A18] border border-[#E4E1D8] font-bold text-sm rounded-xl transition-colors text-center"
           >
             {isRTL ? 'العودة للتسوق في المتجر' : 'Continue Shopping'}
           </Link>
@@ -516,15 +516,15 @@ export default function CheckoutPage() {
   return (
     <div className="w-full space-y-6 pb-20">
       {/* Title Bar */}
-      <div className="pb-2 border-b border-[#ECE9E6]">
-        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FDF2F4] border border-[#F8CAD1] text-[#C8102E] text-xs font-bold mb-1">
+      <div className="pb-2 border-b border-[#E4E1D8]">
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#DCE7E3] border border-[#B6CEC6] text-[#113932] text-xs font-bold mb-1">
           <ShieldCheck className="w-3.5 h-3.5" />
           <span>{isRTL ? 'بوابة إتمام الطلب الآمنة' : 'Secure Checkout'}</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-black text-[#1F2329] tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-black text-[#181A18] tracking-tight">
           {t('checkout.title')}
         </h1>
-        <p className="text-xs text-[#595F69] mt-0.5">
+        <p className="text-xs text-[#525855] mt-0.5">
           {isRTL
             ? 'أكمل بيانات التوصيل واختر طريقة الاستلام لتأكيد شحنتك بالدفع عند الاستلام'
             : 'Complete your delivery details to confirm your Cash on Delivery order'}
@@ -545,12 +545,12 @@ export default function CheckoutPage() {
               1. DELIVERY METHOD SELECTION
               Courier Home Delivery vs Bosta PVZ Branch Pickup
               ========================================================================= */}
-          <div className="bg-white rounded-2xl border border-[#ECE9E6] p-5 sm:p-6 shadow-sm space-y-4">
+          <div className="bg-white rounded-2xl border border-[#E4E1D8] p-5 sm:p-6 shadow-sm space-y-4">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#FAF8F5] border border-[#ECE9E6] flex items-center justify-center text-[#C8102E]">
+              <div className="w-8 h-8 rounded-lg bg-[#F6F4EF] border border-[#E4E1D8] flex items-center justify-center text-[#113932]">
                 <Truck className="w-4 h-4" />
               </div>
-              <h2 className="font-extrabold text-sm sm:text-base text-[#1F2329]">
+              <h2 className="font-extrabold text-sm sm:text-base text-[#181A18]">
                 {t('checkout.deliveryMethod')}
               </h2>
             </div>
@@ -560,8 +560,8 @@ export default function CheckoutPage() {
               <label
                 className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex items-start gap-3.5 ${
                   deliveryMethod === 'Courier'
-                    ? 'border-[#C8102E] bg-[#FDF2F4]/60 ring-2 ring-[#C8102E]/15 shadow-xs'
-                    : 'border-[#ECE9E6] bg-white hover:border-slate-300 hover:bg-[#FAF8F5]'
+                    ? 'border-[#113932] bg-[#DCE7E3]/60 ring-2 ring-[#113932]/15 shadow-xs'
+                    : 'border-[#E4E1D8] bg-white hover:border-slate-300 hover:bg-[#F6F4EF]'
                 }`}
               >
                 <input
@@ -570,16 +570,16 @@ export default function CheckoutPage() {
                   value="Courier"
                   checked={deliveryMethod === 'Courier'}
                   onChange={() => setDeliveryMethod('Courier')}
-                  className="mt-1 accent-[#C8102E] cursor-pointer"
+                  className="mt-1 accent-[#113932] cursor-pointer"
                 />
                 <div className="space-y-1">
                   <div className="flex items-center gap-1.5">
-                    <Truck className={`w-4 h-4 ${deliveryMethod === 'Courier' ? 'text-[#C8102E]' : 'text-slate-400'}`} />
-                    <span className="font-bold text-xs sm:text-sm text-[#1F2329]">
+                    <Truck className={`w-4 h-4 ${deliveryMethod === 'Courier' ? 'text-[#113932]' : 'text-slate-400'}`} />
+                    <span className="font-bold text-xs sm:text-sm text-[#181A18]">
                       {t('checkout.courierHomeDelivery')}
                     </span>
                   </div>
-                  <span className="text-xs text-[#595F69] block leading-relaxed">
+                  <span className="text-xs text-[#525855] block leading-relaxed">
                     {isRTL
                       ? 'توصيل لباب بيتك أو عنوان عملك في محافظتك عبر مندوب بوسطة'
                       : 'Doorstep delivery to your home or workplace via Bosta courier'}
@@ -591,8 +591,8 @@ export default function CheckoutPage() {
               <label
                 className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex items-start gap-3.5 ${
                   deliveryMethod === 'Pickup'
-                    ? 'border-[#C8102E] bg-[#FDF2F4]/60 ring-2 ring-[#C8102E]/15 shadow-xs'
-                    : 'border-[#ECE9E6] bg-white hover:border-slate-300 hover:bg-[#FAF8F5]'
+                    ? 'border-[#113932] bg-[#DCE7E3]/60 ring-2 ring-[#113932]/15 shadow-xs'
+                    : 'border-[#E4E1D8] bg-white hover:border-slate-300 hover:bg-[#F6F4EF]'
                 }`}
               >
                 <input
@@ -601,16 +601,16 @@ export default function CheckoutPage() {
                   value="Pickup"
                   checked={deliveryMethod === 'Pickup'}
                   onChange={() => setDeliveryMethod('Pickup')}
-                  className="mt-1 accent-[#C8102E] cursor-pointer"
+                  className="mt-1 accent-[#113932] cursor-pointer"
                 />
                 <div className="space-y-1">
                   <div className="flex items-center gap-1.5">
-                    <Building className={`w-4 h-4 ${deliveryMethod === 'Pickup' ? 'text-[#C8102E]' : 'text-slate-400'}`} />
-                    <span className="font-bold text-xs sm:text-sm text-[#1F2329]">
+                    <Building className={`w-4 h-4 ${deliveryMethod === 'Pickup' ? 'text-[#113932]' : 'text-slate-400'}`} />
+                    <span className="font-bold text-xs sm:text-sm text-[#181A18]">
                       {t('checkout.pickupBranch')}
                     </span>
                   </div>
-                  <span className="text-xs text-[#595F69] block leading-relaxed">
+                  <span className="text-xs text-[#525855] block leading-relaxed">
                     {isRTL
                       ? 'استلام ذاتي من أقرب فرع بوسطة (PVZ) بأسعار شحن مخفضة'
                       : 'Pickup yourself from a Bosta branch (PVZ) with discounted shipping'}
@@ -624,21 +624,21 @@ export default function CheckoutPage() {
               2. CUSTOMER & RECIPIENT INFORMATION
               Consistent input heights, Egyptian phone prefix, standard labels
               ========================================================================= */}
-          <div className="bg-white rounded-2xl border border-[#ECE9E6] p-5 sm:p-6 shadow-sm space-y-4">
+          <div className="bg-white rounded-2xl border border-[#E4E1D8] p-5 sm:p-6 shadow-sm space-y-4">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#FAF8F5] border border-[#ECE9E6] flex items-center justify-center text-[#C8102E]">
+              <div className="w-8 h-8 rounded-lg bg-[#F6F4EF] border border-[#E4E1D8] flex items-center justify-center text-[#113932]">
                 <User className="w-4 h-4" />
               </div>
-              <h2 className="font-extrabold text-sm sm:text-base text-[#1F2329]">
+              <h2 className="font-extrabold text-sm sm:text-base text-[#181A18]">
                 {t('checkout.recipientInfo')}
               </h2>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-[#1F2329] mb-1.5">
+                <label className="block text-xs font-bold text-[#181A18] mb-1.5">
                   {t('checkout.recipientName')}
-                  <span className="text-[#C8102E] ms-1">*</span>
+                  <span className="text-[#113932] ms-1">*</span>
                 </label>
                 <input
                   type="text"
@@ -646,20 +646,20 @@ export default function CheckoutPage() {
                   value={recipientName}
                   onChange={(e) => setRecipientName(e.target.value)}
                   placeholder={isRTL ? 'الاسم ثلاثي للمستلم' : 'Full Name of Recipient'}
-                  className="w-full h-11 sm:h-12 px-4 rounded-xl border border-[#ECE9E6] bg-white text-xs sm:text-sm text-[#1F2329] placeholder:text-slate-400 focus:outline-none focus:border-[#C8102E] focus:ring-2 focus:ring-[#C8102E]/10 transition-all"
+                  className="w-full h-11 sm:h-12 px-4 rounded-xl border border-[#E4E1D8] bg-white text-xs sm:text-sm text-[#181A18] placeholder:text-slate-400 focus:outline-none focus:border-[#113932] focus:ring-2 focus:ring-[#113932]/10 transition-all"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#1F2329] mb-1.5">
+                <label className="block text-xs font-bold text-[#181A18] mb-1.5">
                   {t('checkout.recipientPhone')}
-                  <span className="text-[#C8102E] ms-1">*</span>
+                  <span className="text-[#113932] ms-1">*</span>
                 </label>
                 <div
                   dir="ltr"
-                  className="flex items-center h-11 sm:h-12 rounded-xl border border-[#ECE9E6] bg-white overflow-hidden focus-within:border-[#C8102E] focus-within:ring-2 focus-within:ring-[#C8102E]/10 transition-all"
+                  className="flex items-center h-11 sm:h-12 rounded-xl border border-[#E4E1D8] bg-white overflow-hidden focus-within:border-[#113932] focus-within:ring-2 focus-within:ring-[#113932]/10 transition-all"
                 >
-                  <span className="flex items-center gap-1.5 px-3 h-full bg-[#FAF8F5] border-e border-[#ECE9E6] text-xs font-bold text-[#1F2329] select-none">
+                  <span className="flex items-center gap-1.5 px-3 h-full bg-[#F6F4EF] border-e border-[#E4E1D8] text-xs font-bold text-[#181A18] select-none">
                     <span>🇪🇬</span>
                     <span className="font-mono">+20</span>
                   </span>
@@ -674,7 +674,7 @@ export default function CheckoutPage() {
                     className="w-full h-full px-3 text-xs sm:text-sm outline-none font-mono text-left bg-transparent"
                   />
                 </div>
-                <span className="text-[10px] text-[#595F69] mt-1 block">
+                <span className="text-[10px] text-[#525855] mt-1 block">
                   {isRTL ? 'رقم موبايل مصري صالح للتواصل عند وصول مندوب الشحن' : 'Valid Egyptian mobile number for carrier contact'}
                 </span>
               </div>
@@ -685,12 +685,12 @@ export default function CheckoutPage() {
               3. DELIVERY ADDRESS / PICKUP BRANCH SELECTION
               Structured: Governorate, City, District, Street/Building, Delivery Notes
               ========================================================================= */}
-          <div className="bg-white rounded-2xl border border-[#ECE9E6] p-5 sm:p-6 shadow-sm space-y-4">
+          <div className="bg-white rounded-2xl border border-[#E4E1D8] p-5 sm:p-6 shadow-sm space-y-4">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#FAF8F5] border border-[#ECE9E6] flex items-center justify-center text-[#C8102E]">
+              <div className="w-8 h-8 rounded-lg bg-[#F6F4EF] border border-[#E4E1D8] flex items-center justify-center text-[#113932]">
                 <MapPin className="w-4 h-4" />
               </div>
-              <h2 className="font-extrabold text-sm sm:text-base text-[#1F2329]">
+              <h2 className="font-extrabold text-sm sm:text-base text-[#181A18]">
                 {deliveryMethod === 'Courier'
                   ? t('checkout.deliveryAddress')
                   : t('checkout.selectPickupBranch')}
@@ -701,8 +701,8 @@ export default function CheckoutPage() {
               <div className="space-y-4">
                 {/* Saved Address Book Selector */}
                 {savedAddresses.length > 0 && (
-                  <div className="space-y-2 pb-2 border-b border-[#ECE9E6]">
-                    <label className="block text-xs font-bold text-[#1F2329]">
+                  <div className="space-y-2 pb-2 border-b border-[#E4E1D8]">
+                    <label className="block text-xs font-bold text-[#181A18]">
                       {t('checkout.useSavedAddress')}:
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -712,19 +712,19 @@ export default function CheckoutPage() {
                           onClick={() => handleSelectSavedAddress(addr)}
                           className={`p-3.5 rounded-xl border cursor-pointer text-xs transition-all ${
                             selectedAddressId === addr.id
-                              ? 'border-[#C8102E] bg-[#FDF2F4]/60 shadow-xs ring-1 ring-[#C8102E]'
-                              : 'border-[#ECE9E6] hover:border-slate-300 hover:bg-[#FAF8F5]'
+                              ? 'border-[#113932] bg-[#DCE7E3]/60 shadow-xs ring-1 ring-[#113932]'
+                              : 'border-[#E4E1D8] hover:border-slate-300 hover:bg-[#F6F4EF]'
                           }`}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="font-bold text-[#1F2329]">
+                            <span className="font-bold text-[#181A18]">
                               {addr.label || addr.recipientName}
                             </span>
                             {selectedAddressId === addr.id && (
-                              <CheckCircle className="w-4 h-4 text-[#C8102E]" />
+                              <CheckCircle className="w-4 h-4 text-[#113932]" />
                             )}
                           </div>
-                          <p className="text-[11px] text-[#595F69] mt-1">
+                          <p className="text-[11px] text-[#525855] mt-1">
                             {addr.governorate}، {addr.city}، {addr.area}
                           </p>
                           <p className="text-[10px] text-slate-400 truncate mt-0.5">
@@ -741,9 +741,9 @@ export default function CheckoutPage() {
                   {/* Row 1: Governorate & City */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-[#1F2329] mb-1.5">
+                      <label className="block text-xs font-bold text-[#181A18] mb-1.5">
                         {isRTL ? 'المحافظة' : 'Governorate'}
-                        <span className="text-[#C8102E] ms-1">*</span>
+                        <span className="text-[#113932] ms-1">*</span>
                       </label>
                       <input
                         type="text"
@@ -754,14 +754,14 @@ export default function CheckoutPage() {
                           setSelectedAddressId(null);
                         }}
                         placeholder={isRTL ? 'مثال: القاهرة' : 'e.g., Cairo'}
-                        className="w-full h-11 sm:h-12 px-4 rounded-xl border border-[#ECE9E6] bg-white text-xs sm:text-sm text-[#1F2329] placeholder:text-slate-400 focus:outline-none focus:border-[#C8102E] focus:ring-2 focus:ring-[#C8102E]/10 transition-all"
+                        className="w-full h-11 sm:h-12 px-4 rounded-xl border border-[#E4E1D8] bg-white text-xs sm:text-sm text-[#181A18] placeholder:text-slate-400 focus:outline-none focus:border-[#113932] focus:ring-2 focus:ring-[#113932]/10 transition-all"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-[#1F2329] mb-1.5">
+                      <label className="block text-xs font-bold text-[#181A18] mb-1.5">
                         {isRTL ? 'المدينة / المركز' : 'City / District'}
-                        <span className="text-[#C8102E] ms-1">*</span>
+                        <span className="text-[#113932] ms-1">*</span>
                       </label>
                       <input
                         type="text"
@@ -772,7 +772,7 @@ export default function CheckoutPage() {
                           setSelectedAddressId(null);
                         }}
                         placeholder={isRTL ? 'مثال: مدينة نصر' : 'e.g., Nasr City'}
-                        className="w-full h-11 sm:h-12 px-4 rounded-xl border border-[#ECE9E6] bg-white text-xs sm:text-sm text-[#1F2329] placeholder:text-slate-400 focus:outline-none focus:border-[#C8102E] focus:ring-2 focus:ring-[#C8102E]/10 transition-all"
+                        className="w-full h-11 sm:h-12 px-4 rounded-xl border border-[#E4E1D8] bg-white text-xs sm:text-sm text-[#181A18] placeholder:text-slate-400 focus:outline-none focus:border-[#113932] focus:ring-2 focus:ring-[#113932]/10 transition-all"
                       />
                     </div>
                   </div>
@@ -780,9 +780,9 @@ export default function CheckoutPage() {
                   {/* Row 2: District/Area & Street/Building/Apt */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold text-[#1F2329] mb-1.5">
+                      <label className="block text-xs font-bold text-[#181A18] mb-1.5">
                         {isRTL ? 'الحي / المنطقة' : 'Area / Neighborhood'}
-                        <span className="text-[#C8102E] ms-1">*</span>
+                        <span className="text-[#113932] ms-1">*</span>
                       </label>
                       <input
                         type="text"
@@ -793,14 +793,14 @@ export default function CheckoutPage() {
                           setSelectedAddressId(null);
                         }}
                         placeholder={isRTL ? 'مثال: الحي السابع' : 'e.g., 7th District'}
-                        className="w-full h-11 sm:h-12 px-4 rounded-xl border border-[#ECE9E6] bg-white text-xs sm:text-sm text-[#1F2329] placeholder:text-slate-400 focus:outline-none focus:border-[#C8102E] focus:ring-2 focus:ring-[#C8102E]/10 transition-all"
+                        className="w-full h-11 sm:h-12 px-4 rounded-xl border border-[#E4E1D8] bg-white text-xs sm:text-sm text-[#181A18] placeholder:text-slate-400 focus:outline-none focus:border-[#113932] focus:ring-2 focus:ring-[#113932]/10 transition-all"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-[#1F2329] mb-1.5">
+                      <label className="block text-xs font-bold text-[#181A18] mb-1.5">
                         {isRTL ? 'الشارع ورقم العمارة / الشقة' : 'Street, Building & Apt'}
-                        <span className="text-[#C8102E] ms-1">*</span>
+                        <span className="text-[#113932] ms-1">*</span>
                       </label>
                       <input
                         type="text"
@@ -811,14 +811,14 @@ export default function CheckoutPage() {
                           setSelectedAddressId(null);
                         }}
                         placeholder={isRTL ? 'شارع عباس العقاد، عمارة 12، شقة 4' : 'St. 12 Abbas El Akkad, Apt 4'}
-                        className="w-full h-11 sm:h-12 px-4 rounded-xl border border-[#ECE9E6] bg-white text-xs sm:text-sm text-[#1F2329] placeholder:text-slate-400 focus:outline-none focus:border-[#C8102E] focus:ring-2 focus:ring-[#C8102E]/10 transition-all"
+                        className="w-full h-11 sm:h-12 px-4 rounded-xl border border-[#E4E1D8] bg-white text-xs sm:text-sm text-[#181A18] placeholder:text-slate-400 focus:outline-none focus:border-[#113932] focus:ring-2 focus:ring-[#113932]/10 transition-all"
                       />
                     </div>
                   </div>
 
                   {/* Row 3: Optional Delivery Instructions & Landmarks */}
                   <div>
-                    <label className="block text-xs font-bold text-[#1F2329] mb-1.5">
+                    <label className="block text-xs font-bold text-[#181A18] mb-1.5">
                       {isRTL ? 'ملاحظات إضافية للتوصيل (اختياري)' : 'Delivery Instructions / Landmark (Optional)'}
                     </label>
                     <input
@@ -826,7 +826,7 @@ export default function CheckoutPage() {
                       value={deliveryNotes}
                       onChange={(e) => setDeliveryNotes(e.target.value)}
                       placeholder={isRTL ? 'علامة مميزة بجوار العنوان، مواعيد التواجد، أو تفاصيل خاصة للمندوب...' : 'Landmark, preferred delivery hours, or special courier notes...'}
-                      className="w-full h-11 sm:h-12 px-4 rounded-xl border border-[#ECE9E6] bg-white text-xs sm:text-sm text-[#1F2329] placeholder:text-slate-400 focus:outline-none focus:border-[#C8102E] focus:ring-2 focus:ring-[#C8102E]/10 transition-all"
+                      className="w-full h-11 sm:h-12 px-4 rounded-xl border border-[#E4E1D8] bg-white text-xs sm:text-sm text-[#181A18] placeholder:text-slate-400 focus:outline-none focus:border-[#113932] focus:ring-2 focus:ring-[#113932]/10 transition-all"
                     />
                   </div>
                 </div>
@@ -838,9 +838,9 @@ export default function CheckoutPage() {
                       type="checkbox"
                       checked={saveToAddressBook}
                       onChange={(e) => setSaveToAddressBook(e.target.checked)}
-                      className="rounded accent-[#C8102E] cursor-pointer"
+                      className="rounded accent-[#113932] cursor-pointer"
                     />
-                    <span className="text-xs text-[#595F69] font-medium">
+                    <span className="text-xs text-[#525855] font-medium">
                       {t('checkout.saveToAddressBook')}
                     </span>
                   </label>
@@ -850,13 +850,13 @@ export default function CheckoutPage() {
               <div className="space-y-4">
                 {/* City selection for Bosta PVZ branch */}
                 <div>
-                  <label className="block text-xs font-bold text-[#1F2329] mb-1.5">
+                  <label className="block text-xs font-bold text-[#181A18] mb-1.5">
                     {isRTL ? 'اختر المدينة للبحث عن فروع بوسطة:' : 'Select City for Bosta Branches:'}
                   </label>
                   <select
                     value={pickupCity}
                     onChange={(e) => setPickupCity(e.target.value)}
-                    className="w-full h-11 sm:h-12 px-4 rounded-xl border border-[#ECE9E6] text-xs sm:text-sm font-bold outline-none focus:border-[#C8102E] bg-white text-[#1F2329]"
+                    className="w-full h-11 sm:h-12 px-4 rounded-xl border border-[#E4E1D8] text-xs sm:text-sm font-bold outline-none focus:border-[#113932] bg-white text-[#181A18]"
                   >
                     {availableCities.map((c) => (
                       <option key={c.name} value={c.name}>
@@ -868,7 +868,7 @@ export default function CheckoutPage() {
 
                 {/* Pickup points list */}
                 <div>
-                  <label className="block text-xs font-bold text-[#1F2329] mb-2">
+                  <label className="block text-xs font-bold text-[#181A18] mb-2">
                     {isRTL ? 'فروع ونقاط الاستلام المتاحة:' : 'Available Pickup Points:'}
                   </label>
                   {pickupPoints.length > 0 ? (
@@ -881,19 +881,19 @@ export default function CheckoutPage() {
                             onClick={() => setSelectedPickupPointId(point.id)}
                             className={`p-3.5 rounded-xl border cursor-pointer text-xs transition-all ${
                               isSelected
-                                ? 'border-[#C8102E] bg-[#FDF2F4]/60 shadow-xs ring-1 ring-[#C8102E]'
-                                : 'border-[#ECE9E6] hover:border-slate-300 hover:bg-[#FAF8F5]'
+                                ? 'border-[#113932] bg-[#DCE7E3]/60 shadow-xs ring-1 ring-[#113932]'
+                                : 'border-[#E4E1D8] hover:border-slate-300 hover:bg-[#F6F4EF]'
                             }`}
                           >
                             <div className="flex items-center justify-between">
-                              <span className="font-bold text-[#1F2329]">
+                              <span className="font-bold text-[#181A18]">
                                 {point.name}
                               </span>
-                              <span className="text-[11px] text-[#C8102E] font-bold">
+                              <span className="text-[11px] text-[#113932] font-bold">
                                 {point.city}
                               </span>
                             </div>
-                            <p className="text-[11px] text-[#595F69] mt-1">
+                            <p className="text-[11px] text-[#525855] mt-1">
                               {point.address || (isRTL ? 'عنوان نقطة الاستلام' : 'Branch address')}
                             </p>
                           </div>
@@ -901,7 +901,7 @@ export default function CheckoutPage() {
                       })}
                     </div>
                   ) : (
-                    <div className="p-4 bg-[#FAF8F5] rounded-xl text-center text-xs text-[#595F69] border border-[#ECE9E6]">
+                    <div className="p-4 bg-[#F6F4EF] rounded-xl text-center text-xs text-[#525855] border border-[#E4E1D8]">
                       {isRTL ? 'لا توجد نقاط استلام متاحة حالياً في هذه المدينة' : 'No pickup branches in this city'}
                     </div>
                   )}
@@ -914,31 +914,31 @@ export default function CheckoutPage() {
               4. PAYMENT METHOD SECTION
               Clean single header: "طريقة الدفع", selected: "الدفع عند الاستلام"
               ========================================================================= */}
-          <div className="bg-white rounded-2xl border border-[#ECE9E6] p-5 sm:p-6 shadow-sm space-y-4">
+          <div className="bg-white rounded-2xl border border-[#E4E1D8] p-5 sm:p-6 shadow-sm space-y-4">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#FAF8F5] border border-[#ECE9E6] flex items-center justify-center text-[#C8102E]">
+              <div className="w-8 h-8 rounded-lg bg-[#F6F4EF] border border-[#E4E1D8] flex items-center justify-center text-[#113932]">
                 <Banknote className="w-4 h-4" />
               </div>
-              <h2 className="font-extrabold text-sm sm:text-base text-[#1F2329]">
+              <h2 className="font-extrabold text-sm sm:text-base text-[#181A18]">
                 {t('checkout.paymentMethod')}
               </h2>
             </div>
 
             {/* Selected COD Payment Option Card */}
-            <div className="p-4 rounded-xl border-2 border-[#C8102E] bg-[#FDF2F4]/60 ring-2 ring-[#C8102E]/15 flex items-start gap-3.5">
-              <div className="w-5 h-5 rounded-full bg-[#C8102E] text-white flex items-center justify-center mt-0.5 flex-shrink-0">
+            <div className="p-4 rounded-xl border-2 border-[#113932] bg-[#DCE7E3]/60 ring-2 ring-[#113932]/15 flex items-start gap-3.5">
+              <div className="w-5 h-5 rounded-full bg-[#113932] text-white flex items-center justify-center mt-0.5 flex-shrink-0">
                 <Check className="w-3.5 h-3.5 stroke-[3]" />
               </div>
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-sm text-[#1F2329]">
+                  <span className="font-bold text-sm text-[#181A18]">
                     {t('checkout.cashOnDelivery')}
                   </span>
                   <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-200">
                     {isRTL ? 'مفعل ومضمون' : 'Active & Guaranteed'}
                   </span>
                 </div>
-                <p className="text-xs text-[#595F69] leading-relaxed">
+                <p className="text-xs text-[#525855] leading-relaxed">
                   {isRTL
                     ? 'عاين طلبك وتأكد من سلامة جميع المنتجات، ثم ادفع نقداً لمندوب التوصيل عند باب منزلك بكل أمان وثقة.'
                     : 'Inspect your order and verify items upon arrival, then pay cash to the courier at your door with complete confidence.'}
@@ -955,12 +955,12 @@ export default function CheckoutPage() {
               5. MULTI-VENDOR PARCELS BREAKDOWN
               Transparent overview of all shipments and vendor parcels
               ========================================================================= */}
-          <div className="bg-white rounded-2xl border border-[#ECE9E6] p-5 sm:p-6 shadow-sm space-y-4">
+          <div className="bg-white rounded-2xl border border-[#E4E1D8] p-5 sm:p-6 shadow-sm space-y-4">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#FAF8F5] border border-[#ECE9E6] flex items-center justify-center text-[#C8102E]">
+              <div className="w-8 h-8 rounded-lg bg-[#F6F4EF] border border-[#E4E1D8] flex items-center justify-center text-[#113932]">
                 <Package className="w-4 h-4" />
               </div>
-              <h3 className="font-extrabold text-sm sm:text-base text-[#1F2329]">
+              <h3 className="font-extrabold text-sm sm:text-base text-[#181A18]">
                 {t('checkout.parcelsBreakdown')} ({groupedBySeller.length}):
               </h3>
             </div>
@@ -969,28 +969,28 @@ export default function CheckoutPage() {
               {groupedBySeller.map((group, idx) => (
                 <div
                   key={`checkout-vendor-${group.sellerId}`}
-                  className="bg-[#FAF8F5] p-4 rounded-xl border border-[#ECE9E6] space-y-2.5"
+                  className="bg-[#F6F4EF] p-4 rounded-xl border border-[#E4E1D8] space-y-2.5"
                 >
                   <div className="flex justify-between items-center text-xs">
-                    <span className="font-bold text-[#1F2329] flex items-center gap-1.5">
-                      <Store className="w-3.5 h-3.5 text-[#C8102E]" />
+                    <span className="font-bold text-[#181A18] flex items-center gap-1.5">
+                      <Store className="w-3.5 h-3.5 text-[#113932]" />
                       <span>{t('checkout.sellerParcel', { seller: group.sellerName })}</span>
                     </span>
-                    <span className="text-[11px] text-[#595F69] bg-white px-2 py-0.5 rounded border border-[#ECE9E6]">
+                    <span className="text-[11px] text-[#525855] bg-white px-2 py-0.5 rounded border border-[#E4E1D8]">
                       {t('checkout.fromCity', { city: group.dispatchCity })}
                     </span>
                   </div>
 
-                  <div className="divide-y divide-[#ECE9E6] bg-white rounded-lg p-2.5 border border-[#ECE9E6]/70">
+                  <div className="divide-y divide-[#E4E1D8] bg-white rounded-lg p-2.5 border border-[#E4E1D8]/70">
                     {group.items.map((it) => (
                       <div
                         key={`checkout-it-${it.productId}-${it.variantId || 'base'}`}
                         className="py-1.5 flex justify-between items-center text-xs"
                       >
-                        <span className="text-[#1F2329] truncate max-w-xs">
-                          {it.product?.name} <span className="font-bold text-[#C8102E]">× {it.quantity}</span>
+                        <span className="text-[#181A18] truncate max-w-xs">
+                          {it.product?.name} <span className="font-bold text-[#113932]">× {it.quantity}</span>
                         </span>
-                        <span className="font-black text-[#1F2329]">
+                        <span className="font-black text-[#181A18]">
                           {formatCurrency((Number(it.product?.price) || 0) * it.quantity)}
                         </span>
                       </div>
@@ -1007,14 +1007,14 @@ export default function CheckoutPage() {
             Sticky on desktop, complete financial transparency, prominent CTA
             ========================================================================= */}
         <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
-          <div className="bg-white rounded-2xl border border-[#ECE9E6] shadow-sm p-5 sm:p-6 space-y-5">
-            <h3 className="font-black text-lg text-[#1F2329] border-b border-[#ECE9E6] pb-3">
+          <div className="bg-white rounded-2xl border border-[#E4E1D8] shadow-sm p-5 sm:p-6 space-y-5">
+            <h3 className="font-black text-lg text-[#181A18] border-b border-[#E4E1D8] pb-3">
               {t('cart.orderSummary')}
             </h3>
 
             {/* Promo Coupon Input & Applied Badge */}
             <div className="space-y-2">
-              <label className="block text-xs font-bold text-[#1F2329]">
+              <label className="block text-xs font-bold text-[#181A18]">
                 {isRTL ? 'كود الخصم أو قسيمة الشراء' : 'Promo Code / Coupon'}
               </label>
 
@@ -1046,13 +1046,13 @@ export default function CheckoutPage() {
                       value={couponCodeInput}
                       onChange={(e) => setCouponCodeInput(e.target.value.toUpperCase())}
                       placeholder={isRTL ? 'أدخل كود الخصم (مثال: EGYPT10)' : 'Enter promo code...'}
-                      className="flex-1 h-10 px-3 rounded-xl border border-[#ECE9E6] text-xs font-mono uppercase tracking-wider outline-none focus:border-[#C8102E] transition-all bg-white"
+                      className="flex-1 h-10 px-3 rounded-xl border border-[#E4E1D8] text-xs font-mono uppercase tracking-wider outline-none focus:border-[#113932] transition-all bg-white"
                     />
                     <button
                       type="button"
                       disabled={validatingCoupon || !couponCodeInput.trim()}
                       onClick={handleApplyCoupon}
-                      className="h-10 px-4 bg-[#1F2329] hover:bg-[#14171B] disabled:opacity-40 text-white font-bold text-xs rounded-xl transition-colors shadow-xs"
+                      className="h-10 px-4 bg-[#181A18] hover:bg-[#212523] disabled:opacity-40 text-white font-bold text-xs rounded-xl transition-colors shadow-xs"
                     >
                       {validatingCoupon ? '...' : (isRTL ? 'تطبيق' : 'Apply')}
                     </button>
@@ -1095,9 +1095,9 @@ export default function CheckoutPage() {
 
             {/* Financial Price Breakdown */}
             <div className="space-y-2.5 text-sm">
-              <div className="flex justify-between text-[#595F69] text-xs">
+              <div className="flex justify-between text-[#525855] text-xs">
                 <span>{t('checkout.itemsTotal')}:</span>
-                <span className="font-bold text-[#1F2329]">
+                <span className="font-bold text-[#181A18]">
                   {formatCurrency(itemsSubtotal)}
                 </span>
               </div>
@@ -1109,9 +1109,9 @@ export default function CheckoutPage() {
                 </div>
               )}
 
-              <div className="flex justify-between text-[#595F69] text-xs">
+              <div className="flex justify-between text-[#525855] text-xs">
                 <span>{t('checkout.deliveryTotal')}:</span>
-                <span className="font-bold text-[#1F2329]">
+                <span className="font-bold text-[#181A18]">
                   {quoteLoading ? (
                     <span className="text-slate-400">...</span>
                   ) : (
@@ -1129,13 +1129,13 @@ export default function CheckoutPage() {
 
               {/* Delivery ETA info */}
               {quoteData?.parcels && quoteData.parcels.length > 0 && (
-                <div className="bg-[#FAF8F5] p-3 rounded-xl border border-[#ECE9E6] text-[11px] space-y-1.5">
-                  <div className="flex items-center gap-1.5 font-bold text-[#1F2329]">
-                    <Clock className="w-3.5 h-3.5 text-[#D6A33A]" />
+                <div className="bg-[#F6F4EF] p-3 rounded-xl border border-[#E4E1D8] text-[11px] space-y-1.5">
+                  <div className="flex items-center gap-1.5 font-bold text-[#181A18]">
+                    <Clock className="w-3.5 h-3.5 text-[#D95D39]" />
                     <span>{isRTL ? 'الوصول المتوقع للشحنات:' : 'Estimated Arrival:'}</span>
                   </div>
                   {quoteData.parcels.map((p, idx) => (
-                    <div key={`parcel-eta-${idx}`} className="flex justify-between text-[#595F69]">
+                    <div key={`parcel-eta-${idx}`} className="flex justify-between text-[#525855]">
                       <span>{p.sellerName || (isRTL ? `شحنة ${idx + 1}` : `Shipment ${idx + 1}`)}:</span>
                       <span className="font-bold text-emerald-700">
                         {p.etaMinDays}-{p.etaMaxDays} {isRTL ? 'أيام عمل' : 'business days'}
@@ -1146,11 +1146,11 @@ export default function CheckoutPage() {
               )}
 
               {/* Grand Total Box */}
-              <div className="border-t border-[#ECE9E6] pt-3 flex justify-between items-baseline">
-                <span className="font-black text-[#1F2329] text-sm sm:text-base">
+              <div className="border-t border-[#E4E1D8] pt-3 flex justify-between items-baseline">
+                <span className="font-black text-[#181A18] text-sm sm:text-base">
                   {isRTL ? 'المطلوب عند الاستلام:' : 'Cash Upon Receipt:'}
                 </span>
-                <span className="font-black text-xl text-[#C8102E]">
+                <span className="font-black text-xl text-[#113932]">
                   {formatCurrency(grandTotal)}
                 </span>
               </div>
@@ -1160,7 +1160,7 @@ export default function CheckoutPage() {
             <button
               type="submit"
               disabled={submitting || checkoutItems.length === 0}
-              className="w-full py-4 px-4 bg-[#C8102E] hover:bg-[#A80D26] text-white font-black text-sm rounded-xl transition-all shadow-md shadow-[#C8102E]/25 flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+              className="w-full py-4 px-4 bg-[#113932] hover:bg-[#0C2924] text-white font-black text-sm rounded-xl transition-all shadow-md shadow-[#113932]/25 flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
             >
               {submitting ? (
                 <span>{t('checkout.placingOrder')}</span>
@@ -1173,7 +1173,7 @@ export default function CheckoutPage() {
             </button>
 
             {/* Trust and PDPL Note */}
-            <div className="text-[11px] text-[#595F69] space-y-1.5 border-t border-[#ECE9E6] pt-3">
+            <div className="text-[11px] text-[#525855] space-y-1.5 border-t border-[#E4E1D8] pt-3">
               <div className="flex items-center gap-1.5 text-emerald-800 font-bold">
                 <ShieldCheck className="w-4 h-4 flex-shrink-0" />
                 <span>{isRTL ? 'ضمان حماية المستهلك المصري' : 'Egyptian Consumer Protection'}</span>

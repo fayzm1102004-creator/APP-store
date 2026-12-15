@@ -112,10 +112,10 @@ export default function OrderTrackingCard({
   return (
     <div className="space-y-4">
       {/* 5-Status Overview Card */}
-      <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#ECE9E6] shadow-sm">
-        <div className="flex items-center justify-between border-b border-[#ECE9E6] pb-3 mb-4">
-          <h2 className="text-sm font-black text-[#1F2329] flex items-center gap-2">
-            <Package className="w-4 h-4 text-[#C8102E]" />
+      <div className="bg-white rounded-3xl p-5 sm:p-6 border border-[#E4E1D8] shadow-sm">
+        <div className="flex items-center justify-between border-b border-[#E4E1D8] pb-3 mb-4">
+          <h2 className="text-sm font-black text-[#181A18] flex items-center gap-2">
+            <Package className="w-4 h-4 text-[#113932]" />
             <span>
               {isSeller
                 ? t('profile.sellerOrdersHubTitle', 'متابعة طلبات وشحنات المتجر')
@@ -124,7 +124,7 @@ export default function OrderTrackingCard({
           </h2>
           <Link
             to={baseOrdersPath}
-            className="text-xs font-bold text-[#C8102E] hover:underline flex items-center gap-1"
+            className="text-xs font-bold text-[#113932] hover:underline flex items-center gap-1"
           >
             <span>{t('profile.viewAllOrders', 'عرض كل الطلبات')}</span>
             {isRTL ? <ChevronLeft className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
@@ -139,7 +139,7 @@ export default function OrderTrackingCard({
               <Link
                 key={item.key}
                 to={item.path}
-                className={`flex flex-col items-center justify-center p-3 sm:p-4 rounded-2xl border border-[#ECE9E6] ${item.borderClass} transition-all group text-center relative`}
+                className={`flex flex-col items-center justify-center p-3 sm:p-4 rounded-2xl border border-[#E4E1D8] ${item.borderClass} transition-all group text-center relative`}
               >
                 {/* Count Badge */}
                 {item.count > 0 && (
@@ -156,10 +156,10 @@ export default function OrderTrackingCard({
                   <Icon className="w-5 h-5" />
                 </div>
 
-                <span className="text-xs font-bold text-[#1F2329] line-clamp-1">
+                <span className="text-xs font-bold text-[#181A18] line-clamp-1">
                   {item.label}
                 </span>
-                <span className="text-[11px] font-mono font-bold text-[#595F69] mt-0.5">
+                <span className="text-[11px] font-mono font-bold text-[#525855] mt-0.5">
                   {item.count}
                 </span>
               </Link>
@@ -170,26 +170,26 @@ export default function OrderTrackingCard({
 
       {/* Buyer Active Shipment Live Stepper Card */}
       {activeShipment && (
-        <div className="bg-[#FAF8F5] rounded-3xl p-5 sm:p-6 border border-[#ECE9E6] shadow-sm space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#ECE9E6] pb-3">
+        <div className="bg-[#F6F4EF] rounded-3xl p-5 sm:p-6 border border-[#E4E1D8] shadow-sm space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E4E1D8] pb-3">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-              <h3 className="text-sm font-black text-[#1F2329]">
+              <h3 className="text-sm font-black text-[#181A18]">
                 {t('profile.liveShipmentTitle', 'شحنة في طريقها إليك الآن')}
               </h3>
-              <span className="text-xs font-bold text-[#D6A33A] bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+              <span className="text-xs font-bold text-[#D95D39] bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
                 {t('profile.bostaCarrierTag', 'بوسطة Express 🇪🇬')}
               </span>
             </div>
 
-            <div className="flex items-center gap-3 text-xs text-[#595F69]">
+            <div className="flex items-center gap-3 text-xs text-[#525855]">
               {activeShipment.trackingNumber && (
                 <span className="font-mono font-bold">
                   {t('profile.trackingAirway', { number: activeShipment.trackingNumber, defaultValue: `بوليصة #${activeShipment.trackingNumber}` })}
                 </span>
               )}
               {activeShipment.minEtaDays && activeShipment.maxEtaDays && (
-                <span className="font-bold text-[#C8102E]">
+                <span className="font-bold text-[#113932]">
                   {t('profile.etaDeliveryDays', {
                     min: activeShipment.minEtaDays,
                     max: activeShipment.maxEtaDays,
@@ -204,7 +204,7 @@ export default function OrderTrackingCard({
           <div className="py-2">
             <div className="flex items-center justify-between relative">
               {/* Stepper background line */}
-              <div className="absolute top-1/2 start-4 end-4 -translate-y-1/2 h-1 bg-[#ECE9E6] -z-0" />
+              <div className="absolute top-1/2 start-4 end-4 -translate-y-1/2 h-1 bg-[#DCE7E3] -z-0" />
 
               {[
                 { step: 1, label: t('profile.stepOrderConfirmed', 'تأكيد الطلب') },
@@ -221,17 +221,17 @@ export default function OrderTrackingCard({
                     <div
                       className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-bold text-xs transition-all ${
                         isCurrent
-                          ? 'bg-[#C8102E] text-white ring-4 ring-red-100'
+                          ? 'bg-[#113932] text-white ring-4 ring-red-100'
                           : isCompleted
                           ? 'bg-emerald-600 text-white'
-                          : 'bg-white text-[#595F69] border border-[#ECE9E6]'
+                          : 'bg-white text-[#525855] border border-[#E4E1D8]'
                       }`}
                     >
                       {isCompleted ? <Check className="w-3.5 h-3.5" /> : stepItem.step}
                     </div>
                     <span
                       className={`text-[10px] sm:text-xs mt-1.5 font-bold ${
-                        isCurrent ? 'text-[#C8102E]' : isCompleted ? 'text-emerald-700' : 'text-[#595F69]'
+                        isCurrent ? 'text-[#113932]' : isCompleted ? 'text-emerald-700' : 'text-[#525855]'
                       }`}
                     >
                       {stepItem.label}
@@ -243,7 +243,7 @@ export default function OrderTrackingCard({
           </div>
 
           {/* Footer Info & Details Action */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 text-xs border-t border-[#ECE9E6]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 text-xs border-t border-[#E4E1D8]">
             {activeShipment.codAmount != null && (
               <div className="flex items-center gap-1.5 text-amber-900 bg-amber-100/60 px-3 py-1.5 rounded-xl border border-amber-200">
                 <Banknote className="w-4 h-4 text-amber-700" />
@@ -256,7 +256,7 @@ export default function OrderTrackingCard({
 
             <Link
               to={`/orders/${activeShipment.orderId || ''}`}
-              className="font-bold text-[#C8102E] hover:underline self-end sm:self-auto flex items-center gap-1"
+              className="font-bold text-[#113932] hover:underline self-end sm:self-auto flex items-center gap-1"
             >
               <span>{t('profile.trackDetails', 'تتبع وتفاصيل الشحنة بالكامل')}</span>
               {isRTL ? <ChevronLeft className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}

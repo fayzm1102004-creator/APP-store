@@ -32,13 +32,13 @@ export default function AuthSuccessTransition({ onComplete }) {
     <div
       role="status"
       aria-live="polite"
-      className="absolute inset-0 z-40 rounded-[1.75rem] bg-gradient-to-b from-[#F8F7F4] via-[#F4F0E8] to-[#E9E4DC] text-[#0E1114] border-2 border-[#D6A33A] p-6 sm:p-8 flex flex-col items-center justify-center text-center shadow-2xl overflow-hidden"
+      className="absolute inset-0 z-40 rounded-[1.75rem] bg-gradient-to-b from-[#F6F4EF] via-[#F6F4EF] to-[#E4E1D8] text-[#181A18] border-2 border-[#D95D39] p-6 sm:p-8 flex flex-col items-center justify-center text-center shadow-2xl overflow-hidden"
     >
-      <div className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-60 h-60 rounded-full bg-[#D6A33A]/20 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-16 left-1/2 -translate-x-1/2 w-60 h-60 rounded-full bg-[#C8102E]/15 blur-3xl" />
+      <div className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-60 h-60 rounded-full bg-[#D95D39]/20 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-16 left-1/2 -translate-x-1/2 w-60 h-60 rounded-full bg-[#113932]/15 blur-3xl" />
 
       <div className="relative z-10 flex flex-col items-center justify-center w-full space-y-4">
-        <span className="inline-flex items-center gap-2 text-xs font-extrabold px-3.5 py-1.5 rounded-full bg-[#0E1114] text-[#D6A33A] border border-[#D6A33A]/60 shadow-sm">
+        <span className="inline-flex items-center gap-2 text-xs font-extrabold px-3.5 py-1.5 rounded-full bg-[#181A18] text-[#D95D39] border border-[#D95D39]/60 shadow-sm">
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
           <span>{t('auth.enteringStore')}</span>
         </span>
@@ -48,18 +48,18 @@ export default function AuthSuccessTransition({ onComplete }) {
           <svg viewBox="0 0 280 185" className="w-full h-full overflow-visible">
             <defs>
               <linearGradient id="egyCartGoldFrame" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#F4D58D" />
-                <stop offset="50%" stopColor="#D6A33A" />
-                <stop offset="100%" stopColor="#9A6D17" />
+                <stop offset="0%" stopColor="#F3C9BA" />
+                <stop offset="50%" stopColor="#D95D39" />
+                <stop offset="100%" stopColor="#BF4B29" />
               </linearGradient>
               <linearGradient id="egyCartCrimson" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#C8102E" />
-                <stop offset="100%" stopColor="#960B21" />
+                <stop offset="0%" stopColor="#113932" />
+                <stop offset="100%" stopColor="#0C2924" />
               </linearGradient>
               <linearGradient id="egyGoldTrack" x1="0%" y1="0%" x2="100%" y2="0%">
                 <stop offset="0%" stopColor="rgba(214,163,58,0)" />
-                <stop offset="25%" stopColor="#D6A33A" />
-                <stop offset="75%" stopColor="#D6A33A" />
+                <stop offset="25%" stopColor="#D95D39" />
+                <stop offset="75%" stopColor="#D95D39" />
                 <stop offset="100%" stopColor="rgba(214,163,58,0)" />
               </linearGradient>
             </defs>
@@ -68,9 +68,9 @@ export default function AuthSuccessTransition({ onComplete }) {
             <ellipse cx="140" cy="162" rx="74" ry="5" fill="rgba(14,17,20,0.16)" />
 
             <g>
-              <rect x="26" y="88" width="26" height="3" rx="1.5" fill="#D6A33A" className="cart-speed-line" />
-              <rect x="16" y="106" width="34" height="3" rx="1.5" fill="#C8102E" className="cart-speed-line" style={{ animationDelay: '0.25s' }} />
-              <rect x="30" y="124" width="22" height="3" rx="1.5" fill="#0E1114" opacity="0.4" className="cart-speed-line" style={{ animationDelay: '0.5s' }} />
+              <rect x="26" y="88" width="26" height="3" rx="1.5" fill="#D95D39" className="cart-speed-line" />
+              <rect x="16" y="106" width="34" height="3" rx="1.5" fill="#113932" className="cart-speed-line" style={{ animationDelay: '0.25s' }} />
+              <rect x="30" y="124" width="22" height="3" rx="1.5" fill="#181A18" opacity="0.4" className="cart-speed-line" style={{ animationDelay: '0.5s' }} />
             </g>
 
             <g className="cart-chassis-anim">
@@ -80,35 +80,35 @@ export default function AuthSuccessTransition({ onComplete }) {
               <line x1="178" y1="68" x2="172" y2="122" stroke="rgba(14,17,20,0.22)" strokeWidth="2" />
               <line x1="90" y1="95" x2="199" y2="95" stroke="rgba(14,17,20,0.22)" strokeWidth="2" />
 
-              <polygon points="84,68 206,68 192,122 96,122" fill="none" stroke="#0E1114" strokeWidth="4.5" strokeLinejoin="round" />
+              <polygon points="84,68 206,68 192,122 96,122" fill="none" stroke="#181A18" strokeWidth="4.5" strokeLinejoin="round" />
               <polygon points="86,70 204,70 190,120 98,120" fill="none" stroke="url(#egyCartGoldFrame)" strokeWidth="2" strokeLinejoin="round" />
 
-              <rect x="116" y="84" width="58" height="22" rx="6" fill="url(#egyCartCrimson)" stroke="#D6A33A" strokeWidth="1.5" />
-              <text x="145" y="98.5" textAnchor="middle" fill="#F8F7F4" fontWeight="900" fontSize="10" fontFamily="Cairo, sans-serif">
+              <rect x="116" y="84" width="58" height="22" rx="6" fill="url(#egyCartCrimson)" stroke="#D95D39" strokeWidth="1.5" />
+              <text x="145" y="98.5" textAnchor="middle" fill="#F6F4EF" fontWeight="900" fontSize="10" fontFamily="Cairo, sans-serif">
                 سوق مصر
               </text>
 
-              <path d="M62,50 L78,50 L96,122 L88,136 L194,136" fill="none" stroke="#0E1114" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-              <rect x="54" y="46" width="18" height="8" rx="4" fill="url(#egyCartCrimson)" stroke="#D6A33A" strokeWidth="1.5" />
+              <path d="M62,50 L78,50 L96,122 L88,136 L194,136" fill="none" stroke="#181A18" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+              <rect x="54" y="46" width="18" height="8" rx="4" fill="url(#egyCartCrimson)" stroke="#D95D39" strokeWidth="1.5" />
 
               <g className="cart-wheel-spin">
-                <circle cx="104" cy="146" r="11" fill="#0E1114" stroke="#D6A33A" strokeWidth="2.5" />
-                <circle cx="104" cy="146" r="4" fill="#C8102E" />
-                <line x1="104" y1="136" x2="104" y2="156" stroke="#F8F7F4" strokeWidth="1.4" />
-                <line x1="94" y1="146" x2="114" y2="146" stroke="#F8F7F4" strokeWidth="1.4" />
+                <circle cx="104" cy="146" r="11" fill="#181A18" stroke="#D95D39" strokeWidth="2.5" />
+                <circle cx="104" cy="146" r="4" fill="#113932" />
+                <line x1="104" y1="136" x2="104" y2="156" stroke="#F6F4EF" strokeWidth="1.4" />
+                <line x1="94" y1="146" x2="114" y2="146" stroke="#F6F4EF" strokeWidth="1.4" />
               </g>
 
               <g className="cart-wheel-spin">
-                <circle cx="182" cy="146" r="11" fill="#0E1114" stroke="#D6A33A" strokeWidth="2.5" />
-                <circle cx="182" cy="146" r="4" fill="#C8102E" />
-                <line x1="182" y1="136" x2="182" y2="156" stroke="#F8F7F4" strokeWidth="1.4" />
-                <line x1="172" y1="146" x2="192" y2="146" stroke="#F8F7F4" strokeWidth="1.4" />
+                <circle cx="182" cy="146" r="11" fill="#181A18" stroke="#D95D39" strokeWidth="2.5" />
+                <circle cx="182" cy="146" r="4" fill="#113932" />
+                <line x1="182" y1="136" x2="182" y2="156" stroke="#F6F4EF" strokeWidth="1.4" />
+                <line x1="172" y1="146" x2="192" y2="146" stroke="#F6F4EF" strokeWidth="1.4" />
               </g>
             </g>
           </svg>
         </div>
 
-        <p className="text-xs font-bold text-[#0E1114]/75">
+        <p className="text-xs font-bold text-[#181A18]/75">
           {t('auth.preparingWorkspace')}
         </p>
       </div>

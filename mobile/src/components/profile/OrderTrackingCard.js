@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 import { formatCurrency } from '../../utils/currency';
 
 export default function OrderTrackingCard({
@@ -228,7 +228,7 @@ export default function OrderTrackingCard({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: {
     marginHorizontal: 16,
     marginBottom: 12,
@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 8,
     borderWidth: 1,
-    borderColor: '#ECE9E6',
+    borderColor: colors.border,
     ...Platform.select({
       ios: {
         shadowColor: '#000',
@@ -290,23 +290,23 @@ const styles = StyleSheet.create({
   statusLabel: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#1F2329',
+    color: colors.textPrimary,
     textAlign: 'center',
   },
   activeShipmentCard: {
-    backgroundColor: '#FAF8F5',
+    backgroundColor: colors.screenBg,
     borderRadius: 18,
     padding: 14,
     marginTop: 10,
     borderWidth: 1,
-    borderColor: '#ECE9E6',
+    borderColor: colors.border,
   },
   shipmentHeader: {
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingBottom: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#ECE9E6',
+    borderBottomColor: colors.border,
   },
   shipmentTitleGroup: {
     alignItems: 'center',
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   shipmentTitle: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#1F2329',
+    color: colors.textPrimary,
   },
   bostaTag: {
     paddingHorizontal: 6,
@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
   airwayText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#595F69',
+    color: colors.textSecondary,
     fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
   },
   stepperContainer: {
@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.white,
     borderWidth: 1,
-    borderColor: '#ECE9E6',
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
@@ -373,7 +373,7 @@ const styles = StyleSheet.create({
   stepNum: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#595F69',
+    color: colors.textSecondary,
   },
   stepNumActive: {
     color: colors.white,
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
   stepLabelText: {
     fontSize: 8.5,
     fontWeight: '700',
-    color: '#595F69',
+    color: colors.textSecondary,
     textAlign: 'center',
   },
   stepLabelActive: {
@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#ECE9E6',
+    borderTopColor: colors.border,
     gap: 8,
   },
   codBadge: {
@@ -421,4 +421,4 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: colors.primary,
   },
-});
+}));

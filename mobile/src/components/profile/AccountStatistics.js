@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 import { formatCurrency } from '../../utils/currency';
 
 export default function AccountStatistics({
@@ -222,7 +222,7 @@ export default function AccountStatistics({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: {
     marginHorizontal: 16,
     marginBottom: 12,
@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#ECE9E6',
+    borderColor: colors.border,
     ...Platform.select({
       ios: {
         shadowColor: '#000',
@@ -268,13 +268,13 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#1F2329',
+    color: colors.textPrimary,
     textAlign: 'center',
   },
   statLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#595F69',
+    color: colors.textSecondary,
     marginTop: 2,
     textAlign: 'center',
   },
@@ -292,4 +292,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
   },
-});
+}));

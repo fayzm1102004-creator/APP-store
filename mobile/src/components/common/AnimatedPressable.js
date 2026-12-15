@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Animated, Pressable, StyleSheet } from 'react-native';
 
+import { colors, createThemedStyles } from '../../theme/colors';
 /**
  * AnimatedPressable
  * Site-wide micro-interaction wrapper delivering luxury tactile scale-down and spring-back
@@ -87,8 +88,8 @@ export default function AnimatedPressable({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: {
     // Default pass-through container
   },
-});
+}));

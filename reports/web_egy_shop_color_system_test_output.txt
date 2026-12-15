@@ -1,0 +1,497 @@
+Duration: 26s
+Command exited with code 0.
+
+Command output:
+
+> marketplaceweb@0.0.0 build
+> vite build
+
+vite v6.4.5 building for production...
+transforming...
+✓ 2115 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                1.79 kB │ gzip:  0.76 kB
+dist/assets/hero-CLDdwZDr.png                 13.06 kB
+dist/assets/index-B86UCqX1.css               122.25 kB │ gzip: 19.68 kB
+dist/assets/couponsApi-l07QtU6Y.js             0.16 kB │ gzip:  0.14 kB
+dist/assets/reviewsApi-FXpUVi_Q.js             0.21 kB │ gzip:  0.18 kB
+dist/assets/deliveryApi-vKNz4ttS.js            0.23 kB │ gzip:  0.17 kB
+dist/assets/returnsApi-OwzucQ3E.js             0.32 kB │ gzip:  0.21 kB
+dist/assets/ordersApi-BNN2_aZA.js              0.34 kB │ gzip:  0.25 kB
+dist/assets/LoginPage-Ds95hvea.js              0.45 kB │ gzip:  0.28 kB
+dist/assets/RegisterPage-CW6nHYiV.js           0.45 kB │ gzip:  0.29 kB
+dist/assets/configApi-YqN2s2nD.js              0.60 kB │ gzip:  0.29 kB
+dist/assets/egyptianPhone-C4ssdxpG.js          0.64 kB │ gzip:  0.36 kB
+dist/assets/productsApi-XQG4gZFh.js            0.69 kB │ gzip:  0.38 kB
+dist/assets/usersApi-dI2Pqi5O.js               0.76 kB │ gzip:  0.33 kB
+dist/assets/OtpInput-4IlGiCV7.js               2.32 kB │ gzip:  1.15 kB
+dist/assets/ForgotPasswordPage-B6molCIo.js     3.94 kB │ gzip:  1.70 kB
+dist/assets/Auth3DStage-DUStqxK9.js            5.09 kB │ gzip:  1.93 kB
+dist/assets/VerifyPage-BHbUGo0X.js             6.14 kB │ gzip:  2.40 kB
+dist/assets/ResetPasswordPage-C-JEhW5G.js      6.76 kB │ gzip:  2.30 kB
+dist/assets/WishlistPage-D8K2HPdz.js           7.11 kB │ gzip:  2.53 kB
+dist/assets/ProductCard-Dgm7gBZ8.js            7.42 kB │ gzip:  2.62 kB
+dist/assets/SellerStorePage-CHG0Kvmp.js        8.57 kB │ gzip:  2.71 kB
+dist/assets/SellerLayout-DUNTdxF4.js           9.28 kB │ gzip:  3.00 kB
+dist/assets/CategoriesPage-DlyXiGD-.js         9.66 kB │ gzip:  3.05 kB
+dist/assets/SellerProfilePage-BFXBQi0s.js     10.06 kB │ gzip:  3.14 kB
+dist/assets/CartPage-DxIdDpsc.js              12.53 kB │ gzip:  3.85 kB
+dist/assets/SellerShipmentsPage-DSQARWPo.js   13.48 kB │ gzip:  4.21 kB
+dist/assets/SellerCouponsPage-BmSJtj0a.js     13.62 kB │ gzip:  4.02 kB
+dist/assets/SellerWalletPage-ga2p1TuB.js      16.40 kB │ gzip:  4.75 kB
+dist/assets/SellerReturnsPage-CYYHRPWM.js     17.44 kB │ gzip:  4.88 kB
+dist/assets/SellerProductsPage-iUkJD7xj.js    18.88 kB │ gzip:  5.63 kB
+dist/assets/ProductDetailsPage-YVm1rImo.js    20.24 kB │ gzip:  6.19 kB
+dist/assets/SearchResultsPage-CSknyHh-.js     20.28 kB │ gzip:  5.34 kB
+dist/assets/HomePage-CzacB9XF.js              30.75 kB │ gzip:  8.47 kB
+dist/assets/Auth3DPortal-Fg9zsq-3.js          34.00 kB │ gzip:  8.38 kB
+dist/assets/CheckoutPage-C97EKcgm.js          34.13 kB │ gzip:  8.68 kB
+dist/assets/vendor-router-DxdpN4D6.js         39.87 kB │ gzip: 14.45 kB
+dist/assets/BuyerOrdersPage-czyz3s0-.js       40.83 kB │ gzip:  9.38 kB
+dist/assets/SellerDashboardPage-CYAWsHmF.js   43.20 kB │ gzip: 10.26 kB
+dist/assets/vendor-utils-Djv5XBeH.js          51.29 kB │ gzip: 19.42 kB
+dist/assets/vendor-i18n-wexYHLlT.js           51.82 kB │ gzip: 17.24 kB
+dist/assets/vendor-react-core-Dreq5SDy.js     64.01 kB │ gzip: 14.87 kB
+dist/assets/AdminPortalPage-BFtUtiIi.js       97.14 kB │ gzip: 18.30 kB
+dist/assets/ProfilePage-iN-LQmEe.js          105.56 kB │ gzip: 21.37 kB
+dist/assets/vendor-maps-yk07Zyoo.js          150.67 kB │ gzip: 33.33 kB
+dist/assets/index-DcXONyqn.js                200.86 kB │ gzip: 58.91 kB
+dist/assets/vendor-react-dom-CXG48z2Y.js     213.70 kB │ gzip: 66.28 kB
+✓ built in 12.92s
+
+> marketplaceweb@0.0.0 test
+> node tests/run_all_tests.js
+
+
+===============================================================
+   MarketplaceWeb Master Test Runner (All Suites)
+===============================================================
+
+
+>>> Running [Audit Remediation & WCAG Suite] (test_web_suite.js)...
+
+================================================================
+   MarketplaceWeb Comprehensive Remediation Verification Suite  
+================================================================
+
+[1/6] Route-Level Code Splitting (React.lazy in App.jsx)
+  ✔ PASS: App.jsx implements React.lazy for all 23 page routes (found: 25)
+  ✔ PASS: Routes wrapped in accessible React.Suspense boundary with PageLoadingFallback
+
+[2/6] WCAG 2.1 AA Color Contrast & RTL Logical Styles
+  ✔ PASS: Primary forest green (#113932) on warm ivory (#F6F4EF) passes WCAG AA (11.54:1 >= 4.5:1)
+  ✔ PASS: Accessible terracotta text (#A83E1E) on warm ivory (#F6F4EF) passes WCAG AA (5.66:1 >= 4.5:1)
+  ✔ PASS: Accessible terracotta text (#A83E1E) on white card passes WCAG AA (6.23:1 >= 4.5:1)
+  ✔ PASS: CheckoutPage pickup list uses logical padding (pe-1 instead of pr-1)
+
+[3/6] Dynamic Feature Gating (SellerLayout & Portals)
+  ✔ PASS: SellerLayout fetches config and dynamically gates wallet & coupon navigation links
+  ✔ PASS: SellerWalletPage gracefully checks feature flag and displays disabled policy alert without 404
+
+[4/6] Modal Accessibility & Live Regions (WEB-009)
+  ✔ PASS: Accessible useFocusTrap hook created
+  ✔ PASS: AdminPortalPage modals implement role="dialog" and aria-modal="true"
+  ✔ PASS: AdminPortalPage enforces step-up password confirmation on sensitive administrative operations (WEB-007)
+
+[5/6] Security Headers & Token Management Hardening
+  ✔ PASS: nginx.conf.template defines CSP, HSTS, and Permissions-Policy headers
+  ✔ PASS: index.html defines Content-Security-Policy meta tag
+  ✔ PASS: client.js uses withCredentials: true and in-memory token with localStorage cleanup
+  ✔ PASS: AuthContext enforces 15-minute inactivity timeout monitor (WEB-007)
+
+[6/6] Translation Parity & Production Build Cleanliness
+  ✔ PASS: 100% translation key parity verified (1167 keys in AR and EN, 0 missing)
+
+================================================================
+   Remediation Verification Complete: 16 Passed, 0 Failed
+================================================================
+
+
+>>> Running [Security, i18n & Tree-Shaking Suite] (test_web_security_and_build.js)...
+
+=======================================================
+   MarketplaceWeb Frontend Security & Integrity Audit  
+=======================================================
+
+[1/4] Static Source Code Security Scan (src/)
+  ✔ PASS: Zero usage of dangerouslySetInnerHTML across entire codebase
+  ✔ PASS: Zero usage of javascript: protocol in href/src attributes
+  ✔ PASS: DevCarrierDrawer strictly gated behind import.meta.env.DEV for dead-code elimination
+  ✔ PASS: All <img> tags define infinite-loop-proof onError fallback handlers
+
+[2/4] i18n Translation Key Parity Audit
+  ✔ PASS: All 1167 Arabic keys exist in English locale (0 missing)
+  ✔ PASS: All 1167 English keys exist in Arabic locale (0 missing)
+
+[3/4] Cart State & Compound Key Sanitizer Unit Tests
+  ✔ PASS: getCartItemKey handles variants correctly (42_red-xl)
+  ✔ PASS: getCartItemKey defaults null variant to base (42_base)
+  ✔ PASS: sanitizeCartItems preserves valid compound cart items and prices
+  ✔ PASS: sanitizeCartItems strictly eliminates negative quantities, NaN prices, and ID mismatches
+
+[4/4] Production Build & Secret Tree-Shaking Audit
+  Running "npm run build"...
+  ✔ PASS: npm run build completed successfully with exit code 0
+  ✔ PASS: dist/assets directory exists
+  ✔ PASS: Production sourcemaps disabled (0 *.map files generated)
+  ✔ PASS: Compiled JavaScript assets present (44 bundles)
+  ✔ PASS: Zero development secrets (dev-carrier-secret) in compiled production bundle
+
+=======================================================
+   Audit Complete: 15 Passed, 0 Failed
+=======================================================
+
+
+>>> Running [Bilingual Smart Search Suite] (test_bilingual_smart_search_web.js)...
+
+=======================================================
+   Bilingual Smart Search Frontend Web Test Suite      
+=======================================================
+
+[1/5] Search API Service (src/api/searchApi.js)
+  ✔ PASS: searchApi.js exists
+  ✔ PASS: getSearchSuggestions targets /search/suggestions
+  ✔ PASS: searchProducts targets /search/products
+  ✔ PASS: searchApi supports AbortSignal cancellation
+
+[2/5] Custom Hook (src/hooks/useSmartSearch.js)
+  ✔ PASS: useSmartSearch.js exists
+  ✔ PASS: 250ms debounce configured
+  ✔ PASS: AbortController used for cancellation
+  ✔ PASS: abortControllerRef manages in-flight requests
+  ✔ PASS: localStorage key @marketplace_recent_searches used
+  ✔ PASS: addRecentSearch helper defined
+  ✔ PASS: removeRecentSearch helper defined
+  ✔ PASS: clearRecentSearches helper defined
+  ✔ PASS: clearSuggestions helper defined
+  ✔ PASS: executeSearch helper defined
+  ✔ PASS: Recent searches deduplicates case/term
+  ✔ PASS: Recent searches prepends new query
+
+[3/5] SmartSearchBar Component (src/components/search/SmartSearchBar.jsx)
+  ✔ PASS: SmartSearchBar.jsx exists
+  ✔ PASS: Zero dangerouslySetInnerHTML used
+  ✔ PASS: Safe HighlightedText segmentation component defined
+  ✔ PASS: Section 1: DidYouMean section supported
+  ✔ PASS: Section 2: SuggestedKeywords section supported
+  ✔ PASS: Section 3: MatchingCategories section supported
+  ✔ PASS: Section 4: Instant Product Previews supported
+  ✔ PASS: Recent searches section displayed when query is empty
+  ✔ PASS: Full keyboard navigation supported (ArrowUp, ArrowDown, Enter, Escape)
+  ✔ PASS: Infinite-loop-proof image error fallback implemented
+
+[4/5] SearchResultsPage Component (src/pages/SearchResultsPage.jsx)
+  ✔ PASS: SearchResultsPage.jsx exists
+  ✔ PASS: useSearchParams used for URL query synchronization
+  ✔ PASS: All required search parameters supported (q, category, minPrice, maxPrice, inStock, sort)
+  ✔ PASS: Typo correction banner ("Showing results for...") implemented
+  ✔ PASS: Option to search original keyword implemented
+  ✔ PASS: ProductCard component used for product grid
+  ✔ PASS: Empty state displays popular search keyword chips
+  ✔ PASS: Responsive filter drawer for mobile devices supported
+
+[5/5] App Routing & i18n Translation Parity
+  ✔ PASS: Route /search configured in App.jsx
+  ✔ PASS: Navbar embeds SmartSearchBar in desktop and mobile view
+  ✔ PASS: ar.json contains "search" namespace
+  ✔ PASS: en.json contains "search" namespace
+  ✔ PASS: Exact key parity in search namespace: AR=35, EN=35
+
+=======================================================
+   Verification Complete: 39 Passed, 0 Failed
+=======================================================
+
+
+>>> Running [Seller & Role Isolation Suite] (test_seller_role_isolation.js)...
+
+===============================================================
+   Seller & Role Shopping Isolation Test Suite (admin-web)
+===============================================================
+
+  ✔ PASS: Seller home path resolves to /seller/dashboard
+  ✔ PASS: Admin home path resolves to /admin
+  ✔ PASS: Buyer home path resolves to /
+  ✔ PASS: Guest home path resolves to /
+  ✔ PASS: Unauthenticated guests can browse storefront
+  ✔ PASS: Authenticated Buyers can browse and shop
+  ✔ PASS: Authenticated Sellers are blocked from shopping mode
+  ✔ PASS: Authenticated Admins are blocked from shopping mode
+  ✔ PASS: Seller login with no return path redirects to /seller/dashboard
+  ✔ PASS: Seller login coming from buyer /cart ignores /cart and redirects to /seller/dashboard
+  ✔ PASS: Seller login coming from /product/42 redirects to /seller/dashboard
+  ✔ PASS: Seller login preserves deep link inside /seller/*
+  ✔ PASS: Admin login coming from / redirects to /admin
+  ✔ PASS: Buyer login coming from /seller/products redirects safely to /
+  ✔ PASS: Buyer login preserves /checkout return path
+  ✔ PASS: App.jsx guards '/' with <StorefrontRoute>
+  ✔ PASS: App.jsx guards '/categories' with <StorefrontRoute>
+  ✔ PASS: App.jsx guards '/search' with <StorefrontRoute>
+  ✔ PASS: App.jsx guards '/product/:id' with <StorefrontRoute>
+  ✔ PASS: App.jsx guards '/store/:sellerId' with <StorefrontRoute>
+  ✔ PASS: Navbar.jsx computes isShoppingMode via isShoppingAllowedForRole
+  ✔ PASS: Navbar.jsx hides Sell With Us link for all authenticated users
+  ✔ PASS: Zero missing t('...') keys across all src/ JS/JSX files (checked against ar.json & en.json)
+
+===============================================================
+SUMMARY: Total Tests: 23 | Passed: 23 | Failed: 0
+===============================================================
+
+
+>>> Running [Storefront Gating & Routing Suite] (test_storefront_gating_router.test.js)...
+
+===============================================================
+   admin-web Real Router Gating Test (matchRoutes)
+===============================================================
+
+--- Scenario A: VITE_STOREFRONT_WEB_ENABLED=false (Admin-Only Hardened Surface) ---
+  ✔ PASS [ROUTER]: Buyer route '/cart' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Buyer route '/checkout' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Buyer route '/orders' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Buyer route '/wishlist' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Buyer route '/categories' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Buyer route '/search' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Buyer route '/product/123' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Seller route '/seller' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Seller route '/seller/dashboard' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Seller route '/seller/products' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Seller route '/seller/shipments' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Seller route '/seller/wallet' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Admin route '/admin' resolves strictly to admin-portal
+  ✔ PASS [ROUTER]: Login route '/login' resolves to admin authentication page
+  ✔ PASS [ROUTER]: Root route '/' redirects strictly to admin
+
+--- Scenario B: VITE_STOREFRONT_WEB_ENABLED=true (Dual Surface) ---
+  ✔ PASS [ROUTER]: Buyer route '/cart' resolves to buyer-cart when enabled
+  ✔ PASS [ROUTER]: Buyer route '/wishlist' resolves to buyer-wishlist when enabled
+  ✔ PASS [ROUTER]: Seller route '/seller/dashboard' resolves to seller-dashboard when enabled
+  ✔ PASS [ROUTER]: Admin route '/admin' resolves to admin-portal
+
+===============================================================
+SUMMARY: Total Tests: 19 | Passed: 19 | Failed: 0
+===============================================================
+
+
+>>> Running [XSS Prevention & Build Hardening Suite] (test_production_build_hardening.cjs)...
+================================================================
+ WEB-011: XSS Prevention & Production Build Hardening Audit
+================================================================
+
+--- 1. Source Code Static Security Audit (admin-web/src) ---
+  ✔ [PASS] Zero dangerouslySetInnerHTML usage across first-party code
+  ✔ [PASS] Zero .innerHTML assignments across first-party code
+  ✔ [PASS] Zero eval() calls across first-party code
+  ✔ [PASS] Zero new Function() dynamic executions
+  ✔ [PASS] Zero javascript: URLs in href attributes
+
+--- 2. SmartSearchBar HighlightedText Unit Verification ---
+  ✔ [PASS] SmartSearchBar does NOT use dangerouslySetInnerHTML or innerHTML
+  ✔ [PASS] SmartSearchBar safely escapes regex special characters to prevent regex injection
+  ✔ [PASS] SmartSearchBar splits text into safe segments and maps to pure React nodes
+  ✔ [PASS] Arabic search query highlighting segments text correctly
+  ✔ [PASS] English search query preserves exact original casing (iPhone 15 Pro)
+  ✔ [PASS] Search query containing script tags is safely treated as literal string without regex error or execution
+  ✔ [PASS] HTML tag characters in search query are treated as safe literal text segments
+
+--- 3. URL Sanitization & Protocol Validation (urlSecurity.js) ---
+[Security] Rejected dangerous URL scheme: javascript:alert(document.cookie
+  ✔ [PASS] Explicitly rejects javascript: URL scheme with fallback
+[Security] Rejected dangerous URL scheme: JAVASCRIPT:alert(1)
+  ✔ [PASS] Case-insensitively rejects JAVASCRIPT: scheme
+[Security] Rejected dangerous URL scheme: javascript:void(0)
+  ✔ [PASS] Rejects javascript: scheme with leading whitespace
+[Security] Rejected dangerous URL scheme: vbscript:msgbox(1)
+  ✔ [PASS] Explicitly rejects vbscript: URL scheme
+[Security] Rejected dangerous URL scheme: data:text/html;base64,PHNjcmlwdD
+  ✔ [PASS] Explicitly rejects data:text/html XSS scheme
+[Security] Rejected dangerous URL scheme: file:///etc/passwd
+  ✔ [PASS] Explicitly rejects file: scheme
+[Security] Rejected protocol-relative URL: //evil.example.com/phish
+  ✔ [PASS] Explicitly rejects protocol-relative URL (//evil.com)
+  ✔ [PASS] Permits valid internal relative route (/orders)
+  ✔ [PASS] Permits internal relative route with query params
+  ✔ [PASS] Permits in-page hash anchor (#top)
+  ✔ [PASS] Permits legitimate https:// external URL
+  ✔ [PASS] Permits legitimate mailto: URL
+  ✔ [PASS] Permits legitimate tel: URL
+  ✔ [PASS] isSafeUrl correctly flags javascript: as unsafe
+  ✔ [PASS] isSafeUrl correctly flags protocol-relative URL as unsafe
+  ✔ [PASS] isSafeUrl correctly validates internal route
+
+--- 4. Production Build Hardening Verification (dist/) ---
+  ✔ [PASS] Production build directory (dist/) exists
+  ✔ [PASS] Production assets directory (dist/assets/) exists
+  ✔ [PASS] Compiled JavaScript assets present (44 bundles)
+  ✔ [PASS] Zero standalone source map (.map) files generated (0)
+  ✔ [PASS] Zero debugger statements in compiled production JavaScript bundles
+  ✔ [PASS] Zero embedded base64 sourcemaps in compiled JavaScript bundles
+  ✔ [PASS] Zero dangerouslySetInnerHTML in first-party compiled production bundles
+  ✔ [PASS] Zero javascript: URLs in compiled production bundles
+  ✔ [PASS] dist/index.html contains no inline executable script tags
+  ✔ [PASS] dist/index.html contains no javascript: links
+
+--- 5. Operational Error Telemetry & Visibility ---
+  ✔ [PASS] Telemetry module reports unhandled errors to /api/security/csp-reports in production
+  ✔ [PASS] Global ErrorBoundary invokes reportClientError on caught lifecycle errors
+
+================================================================
+ SUMMARY: Total: 40 | Passed: 40 | Failed: 0
+================================================================
+
+>>> Running [Google Maps Security & Restrictions Suite] (test_maps_security_and_restrictions.cjs)...
+================================================================
+ PHASE 5: Google Maps API Key Security & Restrictions Audit
+================================================================
+
+--- 1. Maps Keys Identification & Masking Protection ---
+  ✔ [PASS] API keys are strictly masked and never logged in full
+  ✔ [PASS] Internal entropy of API key is completely hidden by mask
+
+--- 2. Zero Private Server-Side Credentials in Client Assets ---
+  ✔ [PASS] Production dist/assets directory exists
+  ✔ [PASS] Zero server-side Google Maps placeholders in client bundles
+  ✔ [PASS] Zero ServerApiKey configurations leaked in client bundles
+
+--- 3. Environment Segregation (Dev vs Staging vs Prod) ---
+  ✔ [PASS] .env.example clearly documents VITE_GOOGLE_MAPS_API_KEY with HTTP referrer requirements
+  ✔ [PASS] .env.example explicitly warns against placing server-side secrets in VITE variables
+
+--- 4. Authorized Website HTTP Referrers Validation ---
+  ✔ [PASS] All authorized origins comply with Google Maps HTTP Referrer wildcard specification
+  ✔ [PASS] Broad global wildcard (*) is rejected as insecure
+  ✔ [PASS] Top-level wildcard (*.com/*) is rejected as insecure
+
+--- 5. Referrer-Policy Compatibility with Maps Platform ---
+  ✔ [PASS] Nginx configures strict-origin-when-cross-origin (sends origin to cross-origin Google Maps API)
+
+--- 6. API Restrictions Specification Audit ---
+  ✔ [PASS] Web client strictly requires exactly 3 Google APIs (Maps JS, Places, Geocoding)
+  ✔ [PASS] Backend server strictly requires 1 Google API (Distance Matrix API)
+  ✔ [PASS] Unused Google Maps APIs identified for explicit restriction
+
+--- 7. Client Map Component Fallback & Graceful Degradation ---
+  ✔ [PASS] MapAddressPicker safely detects placeholder/missing keys and triggers graceful fallback UI
+  ✔ [PASS] MapAddressPicker provides localized error messages in Arabic and English
+  ✔ [PASS] MapAddressPicker provides manual fallback calculation when interactive map is unavailable
+
+--- 8. Geocoding Response Parser Robustness ---
+  ✔ [PASS] Arabic governorate prefix cleaned (محافظة القاهرة -> القاهرة)
+  ✔ [PASS] Arabic sublocality parsed accurately (التجمع الخامس)
+  ✔ [PASS] Arabic route name parsed accurately (شارع التسعين)
+  ✔ [PASS] Null geocode response handled safely without throwing
+
+--- 9. Backend Haversine Mathematical Distance Calculation ---
+  ✔ [PASS] Haversine straight-line distance is accurate (Cairo to Alex: 179.98 km, expected ~182 km)
+  ✔ [PASS] Short-distance Haversine calculation is accurate (Cairo to Giza: 4.33 km, expected ~4.3 km)
+
+--- 10. Billing Protection & Daily Quotas Specification ---
+  ✔ [PASS] Daily Geocoding quota cap configured to prevent runaway billing
+  ✔ [PASS] Daily Distance Matrix quota cap configured
+  ✔ [PASS] Tiered billing budget alerts defined (50%, 80%, 100%, 120%)
+
+================================================================
+ SUMMARY: Total: 26 | Passed: 26 | Failed: 0
+================================================================
+
+>>> Running [Profile Redesign & Identity Dashboard Suite] (test_web_profile_redesign.js)...
+
+===============================================================
+   Egypt Shop Profile Dashboard Web Verification Suite
+===============================================================
+
+[1/7] Modular Component Structure & Exports
+  ✔ PASS: Component exists: src/components/profile/ProfileHeaderCard.jsx
+  ✔ PASS: Component exists: src/components/profile/AccountStatistics.jsx
+  ✔ PASS: Component exists: src/components/profile/OrderTrackingCard.jsx
+  ✔ PASS: Component exists: src/components/profile/AddressBookCard.jsx
+  ✔ PASS: Component exists: src/components/profile/SellerDispatchCard.jsx
+  ✔ PASS: Component exists: src/components/profile/AccountSettingsSection.jsx
+  ✔ PASS: Component exists: src/components/profile/index.js
+  ✔ PASS: index.js exports ProfileHeaderCard
+  ✔ PASS: index.js exports AccountStatistics
+  ✔ PASS: index.js exports OrderTrackingCard
+  ✔ PASS: index.js exports AddressBookCard
+  ✔ PASS: index.js exports SellerDispatchCard
+  ✔ PASS: index.js exports AccountSettingsSection
+
+[2/7] ProfilePage Architecture & Component Integration
+  ✔ PASS: ProfilePage.jsx exists
+  ✔ PASS: ProfilePage imports modular components from src/components/profile
+  ✔ PASS: ProfilePage renders <ProfileHeaderCard>
+  ✔ PASS: ProfilePage renders <AccountStatistics>
+  ✔ PASS: ProfilePage renders <OrderTrackingCard>
+  ✔ PASS: ProfilePage renders <AddressBookCard>
+  ✔ PASS: ProfilePage renders <SellerDispatchCard>
+  ✔ PASS: ProfilePage renders <AccountSettingsSection>
+
+[3/7] Strict Backend Verification Badge Rules
+  ✔ PASS: ProfileHeaderCard strictly checks kybStatus or isVerified before displaying verified badge
+  ✔ PASS: Verification is not hardcoded to true
+
+[4/7] Order Tracking States & Navigation
+  ✔ PASS: OrderTrackingCard supports order state: Processing
+  ✔ PASS: OrderTrackingCard supports order state: InTransit
+  ✔ PASS: OrderTrackingCard supports order state: ReadyForPickup
+  ✔ PASS: OrderTrackingCard supports order state: Delivered
+  ✔ PASS: OrderTrackingCard supports order state: Returned
+  ✔ PASS: OrderTrackingCard provides filtered order navigation or status selection
+
+[5/7] Egyptian Address Book & Map Integration
+  ✔ PASS: AddressBookCard displays and handles default address
+  ✔ PASS: ProfilePage integrates MapAddressPicker for interactive GPS address selection
+
+[6/7] Security & XSS Prevention in Profile Files
+  ✔ PASS: Zero dangerouslySetInnerHTML or javascript: protocol in profile code
+  ✔ PASS: All <img> tags in profile code include onError fallback handlers
+
+[7/7] i18n Translation Key Parity for Profile Namespace
+  ✔ PASS: Arabic profile keys count is comprehensive (170 keys)
+  ✔ PASS: English profile keys count is comprehensive (170 keys)
+  ✔ PASS: All Arabic profile keys exist in English (0 missing)
+  ✔ PASS: All English profile keys exist in Arabic (0 missing)
+
+===============================================================
+SUMMARY: Total Tests: 37 | Passed: 37 | Failed: 0
+===============================================================
+
+
+>>> Running [3D Web Auth Portal Integration Suite] (test_3d_auth_portal.js)...
+===============================================================
+   Egypt Shop 3D Web Authentication Portal Verification
+===============================================================
+
+  ✔ PASS: LoginPage renders Auth3DPortal in login mode
+  ✔ PASS: RegisterPage renders Auth3DPortal in register mode
+  ✔ PASS: ForgotPasswordPage, ResetPasswordPage, and VerifyPage use Auth3DStage
+  ✔ PASS: App.jsx scopes luxury-stage-bg to auth routes only
+  ✔ PASS: All 6 official Egy Shop brand colors defined in index.css
+  ✔ PASS: 3D perspective, 180-deg flip, and reduced-motion/mobile fallbacks present
+  ✔ PASS: Auth3DPortal integrates real AuthContext login, register, and verify2FA
+  ✔ PASS: Duplicate submission guards (loginSubmittingRef & regSubmittingRef) enforced
+  ✔ PASS: Unverified account (NOT_VERIFIED) redirects to /verify
+  ✔ PASS: Feature flags (googleEnabled, phoneSignupEnabled) respected from configApi
+  ✔ PASS: 2FA QR image defines infinite-loop-proof onError handler
+  ✔ PASS: AuthSuccessTransition contains no fake percentage counter and runs only post-auth
+  ✔ PASS: Zero demo storefront, fake coupon, or quick-fill artifacts imported
+  ✔ PASS: Role-based post-auth routing isolates Buyer, Seller, and Admin destinations
+  ✔ PASS: All new 3D auth i18n keys exist in both ar.json and en.json
+
+SUMMARY: 15/15 checks passed.
+
+
+===============================================================
+   Master Test Execution Summary
+===============================================================
+  [PASS] Audit Remediation & WCAG Suite             (0.09s)
+  [PASS] Security, i18n & Tree-Shaking Suite        (6.78s)
+  [PASS] Bilingual Smart Search Suite               (0.06s)
+  [PASS] Seller & Role Isolation Suite              (0.08s)
+  [PASS] Storefront Gating & Routing Suite          (0.10s)
+  [PASS] XSS Prevention & Build Hardening Suite     (0.18s)
+  [PASS] Google Maps Security & Restrictions Suite  (0.12s)
+  [PASS] Profile Redesign & Identity Dashboard Suite (0.11s)
+  [PASS] 3D Web Auth Portal Integration Suite       (0.10s)
+===============================================================
+
+Master Test Runner PASSED! All suites succeeded with 0 errors.
+

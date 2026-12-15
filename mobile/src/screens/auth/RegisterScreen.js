@@ -33,6 +33,7 @@ import RegisterRoleSelector from '../../components/auth/RegisterRoleSelector';
 import RegisterMethodSwitch from '../../components/auth/RegisterMethodSwitch';
 import RegisterFormInput from '../../components/auth/RegisterFormInput';
 
+import { colors, createThemedStyles } from '../../theme/colors';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const RegisterScreen = ({ navigation }) => {
@@ -999,7 +1000,7 @@ const RegisterScreen = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: {
     flex: 1,
     backgroundColor: AUTH_PALETTE.warmOffWhite,
@@ -1412,6 +1413,6 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     color: AUTH_PALETTE.crimson,
   },
-});
+}));
 
 export default RegisterScreen;

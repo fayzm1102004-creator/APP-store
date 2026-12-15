@@ -393,7 +393,7 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
         <div
           role="tablist"
           aria-label={t('auth.portalBadge')}
-          className="inline-flex p-1 rounded-2xl bg-[#0E1114]/85 border border-[#D6A33A]/40 shadow-xl backdrop-blur-md"
+          className="inline-flex p-1 rounded-2xl bg-[#181A18]/85 border border-[#D95D39]/40 shadow-xl backdrop-blur-md"
         >
           <button
             type="button"
@@ -402,8 +402,8 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
             onClick={() => switchMode('login')}
             className={`px-4 sm:px-5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
               !isFlipped
-                ? 'bg-gradient-to-r from-[#C8102E] to-[#960B21] text-[#F8F7F4] shadow-md border border-[#D6A33A]/60'
-                : 'text-[#E9E4DC]/80 hover:text-[#F8F7F4]'
+                ? 'bg-gradient-to-r from-[#113932] to-[#0C2924] text-[#F6F4EF] shadow-md border border-[#D95D39]/60'
+                : 'text-[#E4E1D8]/80 hover:text-[#F6F4EF]'
             }`}
           >
             {t('auth.login')}
@@ -415,8 +415,8 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
             onClick={() => switchMode('register')}
             className={`px-4 sm:px-5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
               isFlipped
-                ? 'bg-gradient-to-r from-[#C8102E] to-[#960B21] text-[#F8F7F4] shadow-md border border-[#D6A33A]/60'
-                : 'text-[#E9E4DC]/80 hover:text-[#F8F7F4]'
+                ? 'bg-gradient-to-r from-[#113932] to-[#0C2924] text-[#F6F4EF] shadow-md border border-[#D95D39]/60'
+                : 'text-[#E4E1D8]/80 hover:text-[#F6F4EF]'
             }`}
           >
             {t('auth.register')}
@@ -441,13 +441,13 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
 
           {/* Header */}
           <div className="relative z-10 text-center space-y-1.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#C8102E] to-[#960B21] text-[#F8F7F4] border border-[#D6A33A] flex items-center justify-center font-black text-2xl mx-auto shadow-lg shadow-[#C8102E]/30">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#113932] to-[#0C2924] text-[#F6F4EF] border border-[#D95D39] flex items-center justify-center font-black text-2xl mx-auto shadow-lg shadow-[#113932]/30">
               {isRTL ? 'س' : 'M'}
             </div>
-            <h1 className="text-xl sm:text-2xl font-black text-[#0E1114] tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-black text-[#181A18] tracking-tight">
               {t('auth.login')}
             </h1>
-            <p className="text-xs text-[#0E1114]/70 font-medium leading-relaxed">
+            <p className="text-xs text-[#181A18]/70 font-medium leading-relaxed">
               {t('auth.loginSubtitle')}
             </p>
           </div>
@@ -460,8 +460,8 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
           )}
 
           {loginError && (
-            <div role="alert" className="relative z-10 bg-[#FDF2F4] border border-[#C8102E]/35 text-[#960B21] rounded-xl p-3 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-[#C8102E] flex-shrink-0" />
+            <div role="alert" className="relative z-10 bg-[#FDECEC] border border-[#113932]/35 text-[#0C2924] rounded-xl p-3 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-[#C43E3E] flex-shrink-0" />
               <span className="leading-snug font-semibold">{loginError}</span>
             </div>
           )}
@@ -469,14 +469,14 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
           {/* Login Form or 2FA Challenge */}
           {showTwoFactor ? (
             <form onSubmit={handleTwoFactorSubmit} className="relative z-10 space-y-4">
-              <div className="text-center p-4 bg-[#E9E4DC]/65 rounded-2xl border border-[#D6A33A]/45 space-y-2">
-                <div className="w-10 h-10 rounded-xl bg-[#C8102E] text-white flex items-center justify-center mx-auto shadow-md shadow-[#C8102E]/25">
+              <div className="text-center p-4 bg-[#E4E1D8]/65 rounded-2xl border border-[#D95D39]/45 space-y-2">
+                <div className="w-10 h-10 rounded-xl bg-[#113932] text-white flex items-center justify-center mx-auto shadow-md shadow-[#113932]/25">
                   <ShieldCheck className="w-5 h-5" />
                 </div>
-                <h2 className="text-sm font-black text-[#0E1114]">
+                <h2 className="text-sm font-black text-[#181A18]">
                   {t('auth.twoFactorRequired')}
                 </h2>
-                <p className="text-xs text-[#0E1114]/70 leading-relaxed">
+                <p className="text-xs text-[#181A18]/70 leading-relaxed">
                   {twoFactorSetupRequired
                     ? t('auth.twoFactorFirstTimeSetup')
                     : t('auth.twoFactorEnterCode')}
@@ -484,19 +484,19 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
               </div>
 
               {twoFactorSetupRequired && qrCodeUri && (
-                <div className="p-4 bg-[#F8F7F4] border border-[#E9E4DC] rounded-2xl text-center space-y-3">
+                <div className="p-4 bg-[#F6F4EF] border border-[#E4E1D8] rounded-2xl text-center space-y-3">
                   <img
                     src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(qrCodeUri)}`}
                     alt="2FA QR Code"
                     onError={handleImageError}
-                    className="w-40 h-40 mx-auto rounded-xl border border-[#E9E4DC] bg-white p-2 shadow-sm"
+                    className="w-40 h-40 mx-auto rounded-xl border border-[#E4E1D8] bg-white p-2 shadow-sm"
                   />
                   <div className="space-y-1">
-                    <span className="text-[11px] font-bold text-[#0E1114]/70 block">
+                    <span className="text-[11px] font-bold text-[#181A18]/70 block">
                       {t('auth.twoFactorManualKey')}
                     </span>
-                    <div className="flex items-center justify-between gap-2 bg-[#E9E4DC]/60 border border-[#D6A33A]/30 px-3 py-2 rounded-xl text-xs font-mono">
-                      <span className="truncate select-all text-[#0E1114] font-bold">{twoFactorSecret}</span>
+                    <div className="flex items-center justify-between gap-2 bg-[#E4E1D8]/60 border border-[#D95D39]/30 px-3 py-2 rounded-xl text-xs font-mono">
+                      <span className="truncate select-all text-[#181A18] font-bold">{twoFactorSecret}</span>
                       <button
                         type="button"
                         onClick={() => {
@@ -504,7 +504,7 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
                           setCopiedKey(true);
                           setTimeout(() => setCopiedKey(false), 2000);
                         }}
-                        className="text-[#C8102E] hover:text-[#960B21] flex items-center gap-1 font-bold flex-shrink-0 cursor-pointer"
+                        className="text-[#113932] hover:text-[#0C2924] flex items-center gap-1 font-bold flex-shrink-0 cursor-pointer"
                       >
                         {copiedKey ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                         <span>{copiedKey ? t('adminPortal.twoFactor.copied') : t('adminPortal.twoFactor.copyKey')}</span>
@@ -515,11 +515,11 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
               )}
 
               <div>
-                <label className="block text-xs font-bold text-[#0E1114] mb-1.5 text-center">
+                <label className="block text-xs font-bold text-[#181A18] mb-1.5 text-center">
                   {t('auth.enterVerificationCode')}
                 </label>
                 <div className="relative">
-                  <Key className="w-4 h-4 text-[#0E1114]/50 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+                  <Key className="w-4 h-4 text-[#181A18]/50 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
                   <input
                     type="text"
                     inputMode="numeric"
@@ -561,7 +561,7 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
                   setTotpCode('');
                   setLoginError(null);
                 }}
-                className="w-full py-2 text-xs font-bold text-[#0E1114]/70 hover:text-[#0E1114] transition-colors cursor-pointer"
+                className="w-full py-2 text-xs font-bold text-[#181A18]/70 hover:text-[#181A18] transition-colors cursor-pointer"
               >
                 {t('auth.backToLogin')}
               </button>
@@ -570,11 +570,11 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
             <div className="relative z-10 space-y-4">
               <form onSubmit={handleLoginSubmit} className="space-y-4">
                 <div>
-                  <label htmlFor="login-identifier" className="block text-xs font-bold text-[#0E1114] mb-1.5 text-start">
+                  <label htmlFor="login-identifier" className="block text-xs font-bold text-[#181A18] mb-1.5 text-start">
                     {t('auth.emailOrPhone')}
                   </label>
                   <div className="relative">
-                    <Mail className="w-4 h-4 text-[#0E1114]/50 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+                    <Mail className="w-4 h-4 text-[#181A18]/50 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
                     <input
                       id="login-identifier"
                       type="text"
@@ -594,19 +594,19 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
 
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label htmlFor="login-password" className="block text-xs font-bold text-[#0E1114]">
+                    <label htmlFor="login-password" className="block text-xs font-bold text-[#181A18]">
                       {t('auth.password')}
                     </label>
                     <Link
                       to="/forgot-password"
                       state={{ initialIdentifier: identifier.trim() }}
-                      className="text-[11px] font-bold text-[#C8102E] hover:text-[#960B21] hover:underline transition-colors"
+                      className="text-[11px] font-bold text-[#113932] hover:text-[#0C2924] hover:underline transition-colors"
                     >
                       {t('auth.forgotPassword')}
                     </Link>
                   </div>
                   <div className="relative">
-                    <Lock className="w-4 h-4 text-[#0E1114]/50 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+                    <Lock className="w-4 h-4 text-[#181A18]/50 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
                     <input
                       id="login-password"
                       type={showLoginPassword ? 'text' : 'password'}
@@ -621,7 +621,7 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
                     <button
                       type="button"
                       onClick={() => setShowLoginPassword((prev) => !prev)}
-                      className="absolute top-1/2 -translate-y-1/2 end-2.5 p-1.5 text-[#0E1114]/55 hover:text-[#0E1114] rounded-lg hover:bg-[#0E1114]/5 transition-colors cursor-pointer"
+                      className="absolute top-1/2 -translate-y-1/2 end-2.5 p-1.5 text-[#181A18]/55 hover:text-[#181A18] rounded-lg hover:bg-[#181A18]/5 transition-colors cursor-pointer"
                       aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
                     >
                       {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -629,9 +629,9 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-[#0E1114]/65 font-medium">
+                <div className="flex items-center justify-between text-[11px] text-[#181A18]/65 font-medium">
                   <span className="inline-flex items-center gap-1.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#8A5A00]" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#A83E1E]" />
                     <span>{t('auth.rememberNote')}</span>
                   </span>
                 </div>
@@ -659,10 +659,10 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
                 <div className="space-y-3 pt-1">
                   <div className="relative">
                     <div className="absolute inset-0 flex items-center">
-                      <div className="w-full border-t border-[#0E1114]/15" />
+                      <div className="w-full border-t border-[#181A18]/15" />
                     </div>
                     <div className="relative flex justify-center text-xs uppercase">
-                      <span className="bg-[#F5F1EB] px-3 text-[#0E1114]/60 font-bold">
+                      <span className="bg-[#F6F4EF] px-3 text-[#181A18]/60 font-bold">
                         {isRTL ? 'أو' : 'OR'}
                       </span>
                     </div>
@@ -674,7 +674,7 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
                       setGoogleMode('login');
                       setShowGoogleModal(true);
                     }}
-                    className="w-full h-11 px-4 bg-[#F8F7F4] hover:bg-white border border-[#0E1114]/15 hover:border-[#D6A33A] text-[#0E1114] font-bold text-xs sm:text-sm rounded-xl transition-all shadow-sm flex items-center justify-center gap-2.5 active:scale-[0.99] cursor-pointer"
+                    className="w-full h-11 px-4 bg-[#F6F4EF] hover:bg-white border border-[#181A18]/15 hover:border-[#D95D39] text-[#181A18] font-bold text-xs sm:text-sm rounded-xl transition-all shadow-sm flex items-center justify-center gap-2.5 active:scale-[0.99] cursor-pointer"
                   >
                     <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24">
                       <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.05h3.87c2.26-2.09 3.67-5.17 3.67-9.15z" />
@@ -690,12 +690,12 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
           )}
 
           {/* Switch to Register */}
-          <div className="relative z-10 text-center text-xs text-[#0E1114]/70 border-t border-[#0E1114]/10 pt-4">
+          <div className="relative z-10 text-center text-xs text-[#181A18]/70 border-t border-[#181A18]/10 pt-4">
             <span>{t('auth.noAccount')} </span>
             <button
               type="button"
               onClick={() => switchMode('register')}
-              className="font-extrabold text-[#C8102E] hover:text-[#960B21] hover:underline transition-colors ms-1 cursor-pointer"
+              className="font-extrabold text-[#113932] hover:text-[#0C2924] hover:underline transition-colors ms-1 cursor-pointer"
             >
               {t('auth.signUpNow')}
             </button>
@@ -714,20 +714,20 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
 
           {/* Header */}
           <div className="relative z-10 text-center space-y-1.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#C8102E] to-[#960B21] text-[#F8F7F4] border border-[#D6A33A] flex items-center justify-center font-black text-2xl mx-auto shadow-lg shadow-[#C8102E]/30">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#113932] to-[#0C2924] text-[#F6F4EF] border border-[#D95D39] flex items-center justify-center font-black text-2xl mx-auto shadow-lg shadow-[#113932]/30">
               {isRTL ? 'س' : 'M'}
             </div>
-            <h1 className="text-xl sm:text-2xl font-black text-[#0E1114] tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-black text-[#181A18] tracking-tight">
               {t('auth.registerTitle') || t('auth.register')}
             </h1>
-            <p className="text-xs text-[#0E1114]/70 font-medium leading-relaxed">
+            <p className="text-xs text-[#181A18]/70 font-medium leading-relaxed">
               {t('auth.registerSubtitle')}
             </p>
           </div>
 
           {regError && (
-            <div role="alert" className="relative z-10 bg-[#FDF2F4] border border-[#C8102E]/35 text-[#960B21] rounded-xl p-3 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-[#C8102E] flex-shrink-0" />
+            <div role="alert" className="relative z-10 bg-[#FDECEC] border border-[#113932]/35 text-[#0C2924] rounded-xl p-3 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-[#C43E3E] flex-shrink-0" />
               <span className="whitespace-pre-line font-semibold">{regError}</span>
             </div>
           )}
@@ -739,12 +739,12 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
               onClick={() => setRegRole('Buyer')}
               className={`p-3 rounded-2xl border-2 text-center transition-all flex flex-col items-center gap-1.5 cursor-pointer ${
                 regRole === 'Buyer'
-                  ? 'border-[#C8102E] bg-[#C8102E]/10 font-extrabold shadow-sm'
-                  : 'border-[#0E1114]/15 hover:border-[#D6A33A] bg-[#E9E4DC]/50'
+                  ? 'border-[#113932] bg-[#113932]/10 font-extrabold shadow-sm'
+                  : 'border-[#181A18]/15 hover:border-[#D95D39] bg-[#E4E1D8]/50'
               }`}
             >
-              <ShoppingBag className={`w-5 h-5 ${regRole === 'Buyer' ? 'text-[#C8102E]' : 'text-[#0E1114]/60'}`} />
-              <span className="text-xs text-[#0E1114]">{t('roles.Buyer')}</span>
+              <ShoppingBag className={`w-5 h-5 ${regRole === 'Buyer' ? 'text-[#113932]' : 'text-[#181A18]/60'}`} />
+              <span className="text-xs text-[#181A18]">{t('roles.Buyer')}</span>
             </button>
 
             <button
@@ -752,25 +752,25 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
               onClick={() => setRegRole('Seller')}
               className={`p-3 rounded-2xl border-2 text-center transition-all flex flex-col items-center gap-1.5 cursor-pointer ${
                 regRole === 'Seller'
-                  ? 'border-[#C8102E] bg-[#C8102E]/10 font-extrabold shadow-sm'
-                  : 'border-[#0E1114]/15 hover:border-[#D6A33A] bg-[#E9E4DC]/50'
+                  ? 'border-[#113932] bg-[#113932]/10 font-extrabold shadow-sm'
+                  : 'border-[#181A18]/15 hover:border-[#D95D39] bg-[#E4E1D8]/50'
               }`}
             >
-              <Store className={`w-5 h-5 ${regRole === 'Seller' ? 'text-[#C8102E]' : 'text-[#0E1114]/60'}`} />
-              <span className="text-xs text-[#0E1114]">{t('roles.Seller')}</span>
+              <Store className={`w-5 h-5 ${regRole === 'Seller' ? 'text-[#113932]' : 'text-[#181A18]/60'}`} />
+              <span className="text-xs text-[#181A18]">{t('roles.Seller')}</span>
             </button>
           </div>
 
           {/* Method Switcher (Email vs Phone) if Phone Signup Enabled */}
           {phoneSignupEnabled && (
-            <div className="relative z-10 flex bg-[#E9E4DC] p-1 rounded-2xl border border-[#0E1114]/10">
+            <div className="relative z-10 flex bg-[#E4E1D8] p-1 rounded-2xl border border-[#181A18]/10">
               <button
                 type="button"
                 onClick={() => setSignupMethod('email')}
                 className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                   signupMethod === 'email'
-                    ? 'bg-[#F8F7F4] text-[#0E1114] shadow-sm'
-                    : 'text-[#0E1114]/60 hover:text-[#0E1114]'
+                    ? 'bg-[#F6F4EF] text-[#181A18] shadow-sm'
+                    : 'text-[#181A18]/60 hover:text-[#181A18]'
                 }`}
               >
                 <Mail className="w-3.5 h-3.5" />
@@ -781,8 +781,8 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
                 onClick={() => setSignupMethod('phone')}
                 className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
                   signupMethod === 'phone'
-                    ? 'bg-[#F8F7F4] text-[#0E1114] shadow-sm'
-                    : 'text-[#0E1114]/60 hover:text-[#0E1114]'
+                    ? 'bg-[#F6F4EF] text-[#181A18] shadow-sm'
+                    : 'text-[#181A18]/60 hover:text-[#181A18]'
                 }`}
               >
                 <Phone className="w-3.5 h-3.5" />
@@ -794,11 +794,11 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
           <form onSubmit={handleRegisterSubmit} className="relative z-10 space-y-4">
             {/* Name / Store Name */}
             <div>
-              <label htmlFor="reg-name" className="block text-xs font-bold text-[#0E1114] mb-1.5">
+              <label htmlFor="reg-name" className="block text-xs font-bold text-[#181A18] mb-1.5">
                 {regRole === 'Seller' ? t('auth.sellerStoreName') : t('auth.name')}
               </label>
               <div className="relative">
-                <User className="w-4 h-4 text-[#0E1114]/50 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+                <User className="w-4 h-4 text-[#181A18]/50 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
                 <input
                   id="reg-name"
                   type="text"
@@ -817,11 +817,11 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
             {/* Email or Phone */}
             {signupMethod === 'email' ? (
               <div>
-                <label htmlFor="reg-email" className="block text-xs font-bold text-[#0E1114] mb-1.5">
+                <label htmlFor="reg-email" className="block text-xs font-bold text-[#181A18] mb-1.5">
                   {t('auth.email')}
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-[#0E1114]/50 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+                  <Mail className="w-4 h-4 text-[#181A18]/50 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
                   <input
                     id="reg-email"
                     type="email"
@@ -840,14 +840,14 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
               </div>
             ) : (
               <div>
-                <label htmlFor="reg-phone" className="block text-xs font-bold text-[#0E1114] mb-1.5">
+                <label htmlFor="reg-phone" className="block text-xs font-bold text-[#181A18] mb-1.5">
                   {t('auth.phone')}
                 </label>
                 <div
                   dir="ltr"
                   className="luxury-input flex items-center rounded-xl overflow-hidden"
                 >
-                  <span className="flex items-center gap-1.5 px-3 py-2.5 bg-[#0E1114]/5 border-e border-[#0E1114]/10 text-xs font-bold text-[#0E1114] select-none">
+                  <span className="flex items-center gap-1.5 px-3 py-2.5 bg-[#181A18]/5 border-e border-[#181A18]/10 text-xs font-bold text-[#181A18] select-none">
                     <span>🇪🇬</span>
                     <span className="font-mono">+20</span>
                   </span>
@@ -863,20 +863,20 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
                       pulseBag();
                     }}
                     placeholder="1012345678 / 01012345678"
-                    className="w-full bg-transparent px-3 py-2.5 text-xs sm:text-sm text-[#0E1114] outline-none font-mono text-left"
+                    className="w-full bg-transparent px-3 py-2.5 text-xs sm:text-sm text-[#181A18] outline-none font-mono text-left"
                   />
                 </div>
-                <p className="text-[11px] text-[#0E1114]/60 mt-1">{t('auth.phoneHint')}</p>
+                <p className="text-[11px] text-[#181A18]/60 mt-1">{t('auth.phoneHint')}</p>
               </div>
             )}
 
             {/* Password + Strength Bar */}
             <div>
-              <label htmlFor="reg-password" className="block text-xs font-bold text-[#0E1114] mb-1.5">
+              <label htmlFor="reg-password" className="block text-xs font-bold text-[#181A18] mb-1.5">
                 {t('auth.passwordRequirements')}
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-[#0E1114]/50 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+                <Lock className="w-4 h-4 text-[#181A18]/50 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
                 <input
                   id="reg-password"
                   type={showRegPassword ? 'text' : 'password'}
@@ -892,7 +892,7 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
                 <button
                   type="button"
                   onClick={() => setShowRegPassword((prev) => !prev)}
-                  className="absolute top-1/2 -translate-y-1/2 end-2.5 p-1.5 text-[#0E1114]/55 hover:text-[#0E1114] rounded-lg hover:bg-[#0E1114]/5 transition-colors cursor-pointer"
+                  className="absolute top-1/2 -translate-y-1/2 end-2.5 p-1.5 text-[#181A18]/55 hover:text-[#181A18] rounded-lg hover:bg-[#181A18]/5 transition-colors cursor-pointer"
                   aria-label={showRegPassword ? 'Hide password' : 'Show password'}
                 >
                   {showRegPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -902,16 +902,16 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
             </div>
 
             {/* PDPL 151/2020 Mandatory Consent */}
-            <div className="bg-[#E9E4DC]/65 border border-[#0E1114]/12 rounded-2xl p-3.5 space-y-2.5">
+            <div className="bg-[#E4E1D8]/65 border border-[#181A18]/12 rounded-2xl p-3.5 space-y-2.5">
               <label className="flex items-start gap-2.5 cursor-pointer">
                 <input
                   type="checkbox"
                   required
                   checked={acceptedTermsAndPrivacy}
                   onChange={(e) => setAcceptedTermsAndPrivacy(e.target.checked)}
-                  className="mt-1 rounded accent-[#C8102E] flex-shrink-0"
+                  className="mt-1 rounded accent-[#113932] flex-shrink-0"
                 />
-                <span className="text-xs text-[#0E1114] leading-relaxed font-semibold">
+                <span className="text-xs text-[#181A18] leading-relaxed font-semibold">
                   {t('auth.termsCheckbox')}
                 </span>
               </label>
@@ -921,9 +921,9 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
                   type="checkbox"
                   checked={marketingConsent}
                   onChange={(e) => setMarketingConsent(e.target.checked)}
-                  className="mt-1 rounded accent-[#C8102E] flex-shrink-0"
+                  className="mt-1 rounded accent-[#113932] flex-shrink-0"
                 />
-                <span className="text-[11px] text-[#0E1114]/70 leading-relaxed">
+                <span className="text-[11px] text-[#181A18]/70 leading-relaxed">
                   {t('auth.marketingCheckbox')}
                 </span>
               </label>
@@ -952,10 +952,10 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
             <div className="relative z-10 space-y-3 pt-1">
               <div className="relative">
                 <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-[#0E1114]/15" />
+                  <div className="w-full border-t border-[#181A18]/15" />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-[#F5F1EB] px-3 text-[#0E1114]/60 font-bold">
+                  <span className="bg-[#F6F4EF] px-3 text-[#181A18]/60 font-bold">
                     {isRTL ? 'أو' : 'OR'}
                   </span>
                 </div>
@@ -967,7 +967,7 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
                   setGoogleMode('register');
                   setShowGoogleModal(true);
                 }}
-                className="w-full h-11 px-4 bg-[#F8F7F4] hover:bg-white border border-[#0E1114]/15 hover:border-[#D6A33A] text-[#0E1114] font-bold text-xs sm:text-sm rounded-xl transition-all shadow-sm flex items-center justify-center gap-2.5 active:scale-[0.99] cursor-pointer"
+                className="w-full h-11 px-4 bg-[#F6F4EF] hover:bg-white border border-[#181A18]/15 hover:border-[#D95D39] text-[#181A18] font-bold text-xs sm:text-sm rounded-xl transition-all shadow-sm flex items-center justify-center gap-2.5 active:scale-[0.99] cursor-pointer"
               >
                 <svg className="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24">
                   <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.66v3.05h3.87c2.26-2.09 3.67-5.17 3.67-9.15z" />
@@ -981,12 +981,12 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
           )}
 
           {/* Switch to Login */}
-          <div className="relative z-10 text-center text-xs text-[#0E1114]/70 border-t border-[#0E1114]/10 pt-4">
+          <div className="relative z-10 text-center text-xs text-[#181A18]/70 border-t border-[#181A18]/10 pt-4">
             <span>{t('auth.haveAccount')} </span>
             <button
               type="button"
               onClick={() => switchMode('login')}
-              className="font-extrabold text-[#C8102E] hover:text-[#960B21] hover:underline transition-colors ms-1 cursor-pointer"
+              className="font-extrabold text-[#113932] hover:text-[#0C2924] hover:underline transition-colors ms-1 cursor-pointer"
             >
               {t('auth.signInNow')}
             </button>
@@ -1004,12 +1004,12 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0E1114]/75 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#181A18]/75 backdrop-blur-sm"
         >
-          <div className="bg-[#F8F7F4] rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#D6A33A]/50 space-y-4 text-[#0E1114]">
-            <div className="flex justify-between items-center border-b border-[#0E1114]/10 pb-3">
+          <div className="bg-[#F6F4EF] rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#D95D39]/50 space-y-4 text-[#181A18]">
+            <div className="flex justify-between items-center border-b border-[#181A18]/10 pb-3">
               <h3 className="font-extrabold text-sm flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#C8102E]" />
+                <Sparkles className="w-4 h-4 text-[#113932]" />
                 <span>
                   {googleMode === 'register'
                     ? (isRTL ? 'التسجيل عبر Google OAuth' : 'Google OAuth Registration')
@@ -1019,7 +1019,7 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
               <button
                 type="button"
                 onClick={() => setShowGoogleModal(false)}
-                className="text-[#0E1114]/50 hover:text-[#0E1114] p-1 rounded-lg hover:bg-[#0E1114]/5 transition-colors cursor-pointer"
+                className="text-[#181A18]/50 hover:text-[#181A18] p-1 rounded-lg hover:bg-[#181A18]/5 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1040,11 +1040,11 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#0E1114]/10">
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#181A18]/10">
                 <button
                   type="button"
                   onClick={() => setShowGoogleModal(false)}
-                  className="px-4 py-2 bg-[#E9E4DC] hover:bg-[#E9E4DC]/80 text-[#0E1114] text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                  className="px-4 py-2 bg-[#E4E1D8] hover:bg-[#E4E1D8]/80 text-[#181A18] text-xs font-bold rounded-xl transition-colors cursor-pointer"
                 >
                   {t('common.cancel')}
                 </button>
@@ -1064,8 +1064,8 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
       {/* Dev-Mode Environment Indicator (Strictly Dev-Only, Outside Card, No Secrets) */}
       {import.meta.env.DEV && (
         <div className="text-center mt-4">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0E1114]/80 border border-[#D6A33A]/35 text-[#E9E4DC]/80 font-mono text-[11px]">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#D6A33A]" />
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#181A18]/80 border border-[#D95D39]/35 text-[#E4E1D8]/80 font-mono text-[11px]">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#D95D39]" />
             <span>Dev Environment</span>
           </span>
         </div>

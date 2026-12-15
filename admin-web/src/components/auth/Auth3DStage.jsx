@@ -104,17 +104,17 @@ export default function Auth3DStage({
     <div className="relative flex flex-col items-center justify-center w-full py-4 sm:py-8">
       {/* Ambient Crimson & Gold Orbs + Subtle Depth Particles */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden z-0" aria-hidden="true">
-        <div className="absolute -top-28 end-1/5 w-80 h-80 sm:w-[440px] sm:h-[440px] rounded-full bg-[#960B21]/30 blur-[120px]" />
-        <div className="absolute -bottom-24 start-1/5 w-80 h-80 sm:w-[400px] sm:h-[400px] rounded-full bg-[#D6A33A]/15 blur-[120px]" />
-        <div className="hidden md:block absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full border border-[#D6A33A]/10" />
-        <div className="hidden md:block absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[740px] h-[740px] rounded-full border border-[#C8102E]/10" />
-        <span className="gold-dust hidden sm:block absolute top-[18%] end-[14%] w-2 h-2 rounded-full bg-[#D6A33A] shadow-[0_0_12px_#D6A33A]" />
+        <div className="absolute -top-28 end-1/5 w-80 h-80 sm:w-[440px] sm:h-[440px] rounded-full bg-[#0C2924]/30 blur-[120px]" />
+        <div className="absolute -bottom-24 start-1/5 w-80 h-80 sm:w-[400px] sm:h-[400px] rounded-full bg-[#D95D39]/15 blur-[120px]" />
+        <div className="hidden md:block absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full border border-[#D95D39]/10" />
+        <div className="hidden md:block absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[740px] h-[740px] rounded-full border border-[#113932]/10" />
+        <span className="gold-dust hidden sm:block absolute top-[18%] end-[14%] w-2 h-2 rounded-full bg-[#D95D39] shadow-[0_0_12px_#D95D39]" />
         <span
-          className="gold-dust hidden sm:block absolute top-[28%] start-[16%] w-1.5 h-1.5 rounded-full bg-[#C8102E] shadow-[0_0_10px_#C8102E]"
+          className="gold-dust hidden sm:block absolute top-[28%] start-[16%] w-1.5 h-1.5 rounded-full bg-[#113932] shadow-[0_0_10px_#113932]"
           style={{ animationDelay: '1.4s' }}
         />
         <span
-          className="gold-dust hidden sm:block absolute bottom-[22%] end-[20%] w-1.5 h-1.5 rounded-full bg-[#D6A33A] shadow-[0_0_12px_#D6A33A]"
+          className="gold-dust hidden sm:block absolute bottom-[22%] end-[20%] w-1.5 h-1.5 rounded-full bg-[#D95D39] shadow-[0_0_12px_#D95D39]"
           style={{ animationDelay: '2.6s' }}
         />
       </div>
@@ -132,13 +132,13 @@ export default function Auth3DStage({
             <svg viewBox="0 0 64 64" className="w-full h-full overflow-visible">
               <defs>
                 <linearGradient id="egyBagGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#C8102E" />
-                  <stop offset="100%" stopColor="#960B21" />
+                  <stop offset="0%" stopColor="#113932" />
+                  <stop offset="100%" stopColor="#0C2924" />
                 </linearGradient>
               </defs>
-              <path d="M22 22 C22 12, 42 12, 42 22" fill="none" stroke="#D6A33A" strokeWidth="3.5" strokeLinecap="round" />
-              <path d="M13 22 H51 L55 55 C55 57.5 53 59 50.5 59 H13.5 C11 59 9 57.5 9 55 Z" fill="url(#egyBagGrad)" stroke="#D6A33A" strokeWidth="2" />
-              <path d="M32 31 L34.8 36.6 L41 37.5 L36.5 41.8 L37.6 48 L32 45 L26.4 48 L27.5 41.8 L23 37.5 L29.2 36.6 Z" fill="#D6A33A" />
+              <path d="M22 22 C22 12, 42 12, 42 22" fill="none" stroke="#D95D39" strokeWidth="3.5" strokeLinecap="round" />
+              <path d="M13 22 H51 L55 55 C55 57.5 53 59 50.5 59 H13.5 C11 59 9 57.5 9 55 Z" fill="url(#egyBagGrad)" stroke="#D95D39" strokeWidth="2" />
+              <path d="M32 31 L34.8 36.6 L41 37.5 L36.5 41.8 L37.6 48 L32 45 L26.4 48 L27.5 41.8 L23 37.5 L29.2 36.6 Z" fill="#D95D39" />
             </svg>
           </div>
         </div>
@@ -152,10 +152,10 @@ export default function Auth3DStage({
         >
           <div className={`anim-float-d w-14 h-14 drop-shadow-[0_14px_22px_rgba(0,0,0,0.65)] ${lockEngaged ? 'lock-engaged' : ''}`}>
             <svg viewBox="0 0 64 64" className="w-full h-full overflow-visible">
-              <path d="M21 28 V21 C21 14 43 14 43 21 V28" fill="none" stroke="#D6A33A" strokeWidth="4" strokeLinecap="round" />
-              <rect x="14" y="28" width="36" height="28" rx="8" fill="#0E1114" stroke="#D6A33A" strokeWidth="2" />
-              <circle cx="32" cy="40" r="4" fill="#D6A33A" />
-              <rect x="30.5" y="43" width="3" height="6" rx="1.5" fill="#C8102E" />
+              <path d="M21 28 V21 C21 14 43 14 43 21 V28" fill="none" stroke="#D95D39" strokeWidth="4" strokeLinecap="round" />
+              <rect x="14" y="28" width="36" height="28" rx="8" fill="#181A18" stroke="#D95D39" strokeWidth="2" />
+              <circle cx="32" cy="40" r="4" fill="#D95D39" />
+              <rect x="30.5" y="43" width="3" height="6" rx="1.5" fill="#113932" />
             </svg>
           </div>
         </div>

@@ -160,16 +160,16 @@ export default function SellerDashboardPage() {
   if (loading && !dashboard) {
     return (
       <div className="space-y-6 animate-pulse">
-        <div className="h-20 bg-white rounded-2xl border border-[#ECE9E6]" />
+        <div className="h-20 bg-white rounded-2xl border border-[#E4E1D8]" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="h-32 bg-white rounded-2xl border border-[#ECE9E6]" />
-          <div className="h-32 bg-white rounded-2xl border border-[#ECE9E6]" />
-          <div className="h-32 bg-white rounded-2xl border border-[#ECE9E6]" />
-          <div className="h-32 bg-white rounded-2xl border border-[#ECE9E6]" />
+          <div className="h-32 bg-white rounded-2xl border border-[#E4E1D8]" />
+          <div className="h-32 bg-white rounded-2xl border border-[#E4E1D8]" />
+          <div className="h-32 bg-white rounded-2xl border border-[#E4E1D8]" />
+          <div className="h-32 bg-white rounded-2xl border border-[#E4E1D8]" />
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <div className="lg:col-span-2 h-72 bg-white rounded-2xl border border-[#ECE9E6]" />
-          <div className="h-72 bg-white rounded-2xl border border-[#ECE9E6]" />
+          <div className="lg:col-span-2 h-72 bg-white rounded-2xl border border-[#E4E1D8]" />
+          <div className="h-72 bg-white rounded-2xl border border-[#E4E1D8]" />
         </div>
       </div>
     );
@@ -183,15 +183,15 @@ export default function SellerDashboardPage() {
           <AlertTriangle className="w-6 h-6" />
         </div>
         <div>
-          <h3 className="font-black text-base text-[#1F2329]">
+          <h3 className="font-black text-base text-[#181A18]">
             {isRTL ? 'تعذر تحميل بيانات لوحة التحكم' : 'Failed to load dashboard'}
           </h3>
-          <p className="text-xs text-[#595F69] mt-1">{error}</p>
+          <p className="text-xs text-[#525855] mt-1">{error}</p>
         </div>
         <button
           type="button"
           onClick={() => fetchDashboard()}
-          className="px-5 py-2.5 bg-[#C8102E] hover:bg-[#A80D26] text-white rounded-xl text-xs font-bold transition-all"
+          className="px-5 py-2.5 bg-[#113932] hover:bg-[#0C2924] text-white rounded-xl text-xs font-bold transition-all"
         >
           {isRTL ? 'إعادة المحاولة' : 'Retry'}
         </button>
@@ -226,22 +226,22 @@ export default function SellerDashboardPage() {
           1. COMPACT EXECUTIVE PAGE HEADER & STORE PROFILE STRIP
           Clean, elegant white surface with subtle borders - No dark oversized blocks
           ========================================================================= */}
-      <section className="bg-white rounded-2xl p-5 border border-[#ECE9E6] shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-wrap items-center justify-between gap-4">
+      <section className="bg-white rounded-2xl p-5 border border-[#E4E1D8] shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-wrap items-center justify-between gap-4">
         {/* Store Title & Origin */}
         <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-xl bg-[#C8102E]/10 border border-[#C8102E]/20 text-[#C8102E] flex items-center justify-center flex-shrink-0">
+          <div className="w-12 h-12 rounded-xl bg-[#113932]/10 border border-[#113932]/20 text-[#113932] flex items-center justify-center flex-shrink-0">
             <Store className="w-6 h-6" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-lg sm:text-xl font-black text-[#1F2329] tracking-tight">
+              <h2 className="text-lg sm:text-xl font-black text-[#181A18] tracking-tight">
                 {dashboard.storeName || (isRTL ? 'متجر التاجر المعتمد' : 'Verified Merchant Store')}
               </h2>
               <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                 {isRTL ? 'نشط وموثق' : 'Active & Verified'}
               </span>
             </div>
-            <p className="text-xs text-[#595F69] mt-0.5 flex items-center gap-2">
+            <p className="text-xs text-[#525855] mt-0.5 flex items-center gap-2">
               <span>{isRTL ? `المستودع الرئيسي: ${dashboard.dispatchCity || 'القاهرة'}` : `Dispatch Origin: ${dashboard.dispatchCity || 'Cairo'}`}</span>
               <span className="text-slate-300">•</span>
               <span>{isRTL ? 'ربط مباشر مع بوسطة' : 'Bosta Integrated'}</span>
@@ -252,14 +252,14 @@ export default function SellerDashboardPage() {
         {/* Right side: Time Range Filter & Actions */}
         <div className="flex flex-wrap items-center gap-2.5">
           {/* Time Filter Pills */}
-          <div className="inline-flex items-center p-1 rounded-xl bg-[#FAF8F5] border border-[#ECE9E6] text-xs">
+          <div className="inline-flex items-center p-1 rounded-xl bg-[#F6F4EF] border border-[#E4E1D8] text-xs">
             <button
               type="button"
               onClick={() => setTimeFilter('today')}
               className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
                 timeFilter === 'today'
-                  ? 'bg-white text-[#C8102E] shadow-xs'
-                  : 'text-[#595F69] hover:text-[#1F2329]'
+                  ? 'bg-white text-[#113932] shadow-xs'
+                  : 'text-[#525855] hover:text-[#181A18]'
               }`}
             >
               {isRTL ? 'اليوم' : 'Today'}
@@ -269,8 +269,8 @@ export default function SellerDashboardPage() {
               onClick={() => setTimeFilter('month')}
               className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
                 timeFilter === 'month'
-                  ? 'bg-white text-[#C8102E] shadow-xs'
-                  : 'text-[#595F69] hover:text-[#1F2329]'
+                  ? 'bg-white text-[#113932] shadow-xs'
+                  : 'text-[#525855] hover:text-[#181A18]'
               }`}
             >
               {isRTL ? 'هذا الشهر' : 'This Month'}
@@ -280,8 +280,8 @@ export default function SellerDashboardPage() {
               onClick={() => setTimeFilter('all')}
               className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
                 timeFilter === 'all'
-                  ? 'bg-white text-[#C8102E] shadow-xs'
-                  : 'text-[#595F69] hover:text-[#1F2329]'
+                  ? 'bg-white text-[#113932] shadow-xs'
+                  : 'text-[#525855] hover:text-[#181A18]'
               }`}
             >
               {isRTL ? 'الكل' : 'All Time'}
@@ -293,10 +293,10 @@ export default function SellerDashboardPage() {
             type="button"
             onClick={() => fetchDashboard(true)}
             disabled={isRefreshing}
-            className="p-2.5 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] hover:bg-slate-100 text-[#595F69] hover:text-[#1F2329] transition-colors disabled:opacity-50"
+            className="p-2.5 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] hover:bg-slate-100 text-[#525855] hover:text-[#181A18] transition-colors disabled:opacity-50"
             title={isRTL ? 'تحديث البيانات' : 'Refresh Dashboard'}
           >
-            <RotateCcw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#C8102E]' : ''}`} />
+            <RotateCcw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-[#113932]' : ''}`} />
           </button>
 
           {/* View Public Storefront Link */}
@@ -305,7 +305,7 @@ export default function SellerDashboardPage() {
               to={`/store/${dashboard.sellerId}`}
               target="_blank"
               rel="noreferrer"
-              className="p-2.5 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] hover:bg-slate-100 text-[#595F69] hover:text-[#1F2329] transition-colors"
+              className="p-2.5 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] hover:bg-slate-100 text-[#525855] hover:text-[#181A18] transition-colors"
               title={isRTL ? 'عرض صفحة المتجر للمشترين' : 'View Public Storefront'}
             >
               <ExternalLink className="w-4 h-4" />
@@ -425,18 +425,18 @@ export default function SellerDashboardPage() {
           ========================================================================= */}
       <section
         ref={restockSectionRef}
-        className="bg-white rounded-2xl p-5 border border-[#ECE9E6] shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-4"
+        className="bg-white rounded-2xl p-5 border border-[#E4E1D8] shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-4"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECE9E6]/60 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E1D8]/60 pb-3">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-[#C8102E]/10 text-[#C8102E] flex items-center justify-center">
-              <Package className="w-4 h-4 text-[#C8102E]" />
+            <div className="w-8 h-8 rounded-lg bg-[#113932]/10 text-[#113932] flex items-center justify-center">
+              <Package className="w-4 h-4 text-[#113932]" />
             </div>
             <div>
-              <h3 className="font-extrabold text-sm text-[#1F2329]">
+              <h3 className="font-extrabold text-sm text-[#181A18]">
                 {isRTL ? 'أداة التجديد السريع للمخزون (2-Second Quick Restock)' : '2-Second Quick Restock Tool'}
               </h3>
-              <p className="text-[11px] text-[#595F69]">
+              <p className="text-[11px] text-[#525855]">
                 {isRTL
                   ? 'زد كمية المنتجات التي قاربت على النفاد بنقرة واحدة (+5 أو +10) لتفادي نفاذ المنتجات من المتجر'
                   : 'Instantly restock low items (+5 or +10) in 2 seconds with a single click'}
@@ -445,7 +445,7 @@ export default function SellerDashboardPage() {
           </div>
           <Link
             to="/seller/products"
-            className="text-xs font-bold text-[#C8102E] hover:underline"
+            className="text-xs font-bold text-[#113932] hover:underline"
           >
             {isRTL ? 'إدارة جميع المنتجات' : 'View all products'}
           </Link>
@@ -460,10 +460,10 @@ export default function SellerDashboardPage() {
               return (
                 <div
                   key={`low-stock-${prod.productId}`}
-                  className="bg-[#FAF8F5] rounded-xl p-3.5 border border-[#ECE9E6] flex items-center justify-between gap-3 hover:border-slate-300 transition-all"
+                  className="bg-[#F6F4EF] rounded-xl p-3.5 border border-[#E4E1D8] flex items-center justify-between gap-3 hover:border-slate-300 transition-all"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-12 h-12 rounded-xl bg-white border border-[#ECE9E6] overflow-hidden flex-shrink-0 flex items-center justify-center">
+                    <div className="w-12 h-12 rounded-xl bg-white border border-[#E4E1D8] overflow-hidden flex-shrink-0 flex items-center justify-center">
                       {img ? (
                         <img
                           src={img}
@@ -476,14 +476,14 @@ export default function SellerDashboardPage() {
                       )}
                     </div>
                     <div className="min-w-0">
-                      <span className="font-bold text-xs text-[#1F2329] block truncate" title={prod.name}>
+                      <span className="font-bold text-xs text-[#181A18] block truncate" title={prod.name}>
                         {prod.name}
                       </span>
                       <div className="flex items-center gap-2 text-[11px] mt-0.5">
                         <span className="font-black text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded">
                           {isRTL ? `المتبقي: ${prod.currentStock} قطع` : `Stock: ${prod.currentStock}`}
                         </span>
-                        <span className="text-[#595F69] font-medium">{formatCurrency(prod.price)}</span>
+                        <span className="text-[#525855] font-medium">{formatCurrency(prod.price)}</span>
                       </div>
                     </div>
                   </div>
@@ -512,7 +512,7 @@ export default function SellerDashboardPage() {
                       type="button"
                       disabled={isUpdating}
                       onClick={() => openCustomModal(prod)}
-                      className="p-1.5 bg-white border border-[#ECE9E6] hover:bg-slate-100 text-slate-700 rounded-lg transition-colors"
+                      className="p-1.5 bg-white border border-[#E4E1D8] hover:bg-slate-100 text-slate-700 rounded-lg transition-colors"
                       title={isRTL ? 'تعديل السعر والمخزون' : 'Edit stock & price'}
                     >
                       <Edit3 className="w-3.5 h-3.5" />
@@ -523,12 +523,12 @@ export default function SellerDashboardPage() {
             })}
           </div>
         ) : (
-          <div className="text-center py-7 text-xs text-[#595F69] bg-[#FAF8F5] rounded-xl border border-dashed border-[#ECE9E6] space-y-1">
+          <div className="text-center py-7 text-xs text-[#525855] bg-[#F6F4EF] rounded-xl border border-dashed border-[#E4E1D8] space-y-1">
             <CheckCircle className="w-6 h-6 text-emerald-600 mx-auto" />
-            <p className="font-bold text-[#1F2329]">
+            <p className="font-bold text-[#181A18]">
               {isRTL ? 'حالة المخزون ممتازة!' : 'Stock levels healthy!'}
             </p>
-            <p className="text-[11px] text-[#737985]">
+            <p className="text-[11px] text-[#525855]">
               {isRTL ? 'جميع منتجاتك متوفرة بكميات وفيرة ولا توجد تنبيهات نقص حالياً' : 'All products have adequate stock levels right now'}
             </p>
           </div>
@@ -538,17 +538,17 @@ export default function SellerDashboardPage() {
       {/* =========================================================================
           7. TOP SELLING PRODUCTS LEADERBOARD
           ========================================================================= */}
-      <section className="bg-white rounded-2xl p-5 border border-[#ECE9E6] shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#ECE9E6]/60 pb-3">
+      <section className="bg-white rounded-2xl p-5 border border-[#E4E1D8] shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E1D8]/60 pb-3">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-[#D6A33A]/15 text-[#D6A33A] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-[#D95D39]/15 text-[#D95D39] flex items-center justify-center">
               <Award className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="font-extrabold text-sm text-[#1F2329]">
+              <h3 className="font-extrabold text-sm text-[#181A18]">
                 {isRTL ? 'المنتجات الأكثر مبيعاً (Top Sellers)' : 'Top Selling Products'}
               </h3>
-              <p className="text-[11px] text-[#595F69]">
+              <p className="text-[11px] text-[#525855]">
                 {isRTL ? 'ترتيب المنتجات الأعلى تحقيقاً للمبيعات والإيرادات' : 'Ranked by units sold and revenue contribution'}
               </p>
             </div>
@@ -556,7 +556,7 @@ export default function SellerDashboardPage() {
 
           <Link
             to="/seller/products"
-            className="text-xs font-bold text-[#C8102E] hover:underline"
+            className="text-xs font-bold text-[#113932] hover:underline"
           >
             {isRTL ? 'عرض الكتالوج' : 'View Catalog'}
           </Link>
@@ -565,7 +565,7 @@ export default function SellerDashboardPage() {
         {dashboard.topSellingProducts && dashboard.topSellingProducts.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-[#FAF8F5] text-[#595F69] font-bold border-b border-[#ECE9E6]">
+              <thead className="bg-[#F6F4EF] text-[#525855] font-bold border-b border-[#E4E1D8]">
                 <tr>
                   <th className="py-3 px-3.5 text-start">{isRTL ? 'المنتج' : 'Product'}</th>
                   <th className="py-3 px-3.5 text-start">{isRTL ? 'القطع المباعة' : 'Units Sold'}</th>
@@ -574,17 +574,17 @@ export default function SellerDashboardPage() {
                   <th className="py-3 px-3.5 text-center">{isRTL ? 'تجديد فوري' : 'Restock'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#ECE9E6]/60">
+              <tbody className="divide-y divide-[#E4E1D8]/60">
                 {dashboard.topSellingProducts.map((p, idx) => {
                   const img = p.imageUrl ? getImageUrl(p.imageUrl) : null;
                   return (
-                    <tr key={`top-prod-${p.productId || idx}`} className="hover:bg-[#FAF8F5]/60 transition-colors">
+                    <tr key={`top-prod-${p.productId || idx}`} className="hover:bg-[#F6F4EF]/60 transition-colors">
                       <td className="py-3.5 px-3.5">
                         <div className="flex items-center gap-3">
                           <span
                             className={`w-6 h-6 rounded-lg flex items-center justify-center font-black text-[11px] ${
                               idx === 0
-                                ? 'bg-[#D6A33A] text-white shadow-xs'
+                                ? 'bg-[#D95D39] text-white shadow-xs'
                                 : idx === 1
                                 ? 'bg-slate-300 text-slate-800'
                                 : idx === 2
@@ -594,7 +594,7 @@ export default function SellerDashboardPage() {
                           >
                             #{idx + 1}
                           </span>
-                          <div className="w-10 h-10 rounded-xl bg-white border border-[#ECE9E6] overflow-hidden flex-shrink-0 flex items-center justify-center">
+                          <div className="w-10 h-10 rounded-xl bg-white border border-[#E4E1D8] overflow-hidden flex-shrink-0 flex items-center justify-center">
                             {img ? (
                               <img
                                 src={img}
@@ -606,10 +606,10 @@ export default function SellerDashboardPage() {
                               <Package className="w-5 h-5 text-slate-300" />
                             )}
                           </div>
-                          <span className="font-extrabold text-[#1F2329] truncate max-w-xs">{p.name}</span>
+                          <span className="font-extrabold text-[#181A18] truncate max-w-xs">{p.name}</span>
                         </div>
                       </td>
-                      <td className="py-3.5 px-3.5 font-bold text-[#1F2329]">
+                      <td className="py-3.5 px-3.5 font-bold text-[#181A18]">
                         {p.unitsSold} {isRTL ? 'قطعة' : 'units'}
                       </td>
                       <td className="py-3.5 px-3.5 font-black text-emerald-700">
@@ -630,7 +630,7 @@ export default function SellerDashboardPage() {
                         <button
                           type="button"
                           onClick={() => handleQuickAddStock(p.productId, p.currentStock, 10)}
-                          className="px-3 py-1.5 bg-[#C8102E] hover:bg-[#A80D26] text-white rounded-lg font-bold text-xs shadow-xs transition-all active:scale-95"
+                          className="px-3 py-1.5 bg-[#113932] hover:bg-[#0C2924] text-white rounded-lg font-bold text-xs shadow-xs transition-all active:scale-95"
                           title={isRTL ? 'إضافة 10 قطع فوراً' : 'Add 10 units'}
                         >
                           +10
@@ -643,7 +643,7 @@ export default function SellerDashboardPage() {
             </table>
           </div>
         ) : (
-          <div className="text-center py-7 text-xs text-[#595F69] bg-[#FAF8F5] rounded-xl border border-dashed border-[#ECE9E6]">
+          <div className="text-center py-7 text-xs text-[#525855] bg-[#F6F4EF] rounded-xl border border-dashed border-[#E4E1D8]">
             {isRTL ? 'لا توجد مبيعات مكتملة مسجلة بعد' : 'No completed sales recorded yet'}
           </div>
         )}
@@ -659,8 +659,8 @@ export default function SellerDashboardPage() {
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-in fade-in"
         >
           <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex justify-between items-center border-b border-[#ECE9E6] pb-3">
-              <h3 className="font-black text-sm text-[#1F2329]">
+            <div className="flex justify-between items-center border-b border-[#E4E1D8] pb-3">
+              <h3 className="font-black text-sm text-[#181A18]">
                 {isRTL ? 'تعديل سريع للمخزون والسعر' : 'Quick Stock & Price Edit'}
               </h3>
               <button
@@ -672,11 +672,11 @@ export default function SellerDashboardPage() {
               </button>
             </div>
 
-            <p className="text-xs font-bold text-[#1F2329] truncate">{modalProduct.name}</p>
+            <p className="text-xs font-bold text-[#181A18] truncate">{modalProduct.name}</p>
 
             <form onSubmit={handleSaveCustomStockPrice} className="space-y-3.5">
               <div>
-                <label className="block text-xs font-bold text-[#595F69] mb-1">
+                <label className="block text-xs font-bold text-[#525855] mb-1">
                   {isRTL ? 'الكمية في المخزن *' : 'Stock Quantity *'}
                 </label>
                 <input
@@ -685,12 +685,12 @@ export default function SellerDashboardPage() {
                   required
                   value={customStock}
                   onChange={(e) => setCustomStock(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-[#1F2329] outline-none font-bold focus:border-[#C8102E]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-[#181A18] outline-none font-bold focus:border-[#113932]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#595F69] mb-1">
+                <label className="block text-xs font-bold text-[#525855] mb-1">
                   {isRTL ? 'سعر البيع (ج.م) *' : 'Selling Price (EGP) *'}
                 </label>
                 <input
@@ -700,22 +700,22 @@ export default function SellerDashboardPage() {
                   required
                   value={customPrice}
                   onChange={(e) => setCustomPrice(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-[#1F2329] outline-none font-bold focus:border-[#C8102E]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs text-[#181A18] outline-none font-bold focus:border-[#113932]"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#ECE9E6]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#E4E1D8]">
                 <button
                   type="button"
                   onClick={() => setModalProduct(null)}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-[#595F69] text-xs font-bold rounded-xl"
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-[#525855] text-xs font-bold rounded-xl"
                 >
                   {isRTL ? 'إلغاء' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   disabled={modalSaving}
-                  className="px-5 py-2 bg-[#C8102E] hover:bg-[#A80D26] text-white text-xs font-bold rounded-xl shadow-xs disabled:opacity-50"
+                  className="px-5 py-2 bg-[#113932] hover:bg-[#0C2924] text-white text-xs font-bold rounded-xl shadow-xs disabled:opacity-50"
                 >
                   {modalSaving
                     ? isRTL ? 'جاري الحفظ...' : 'Saving...'

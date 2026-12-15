@@ -198,7 +198,7 @@ export default function SellerWalletScreen({ navigation }) {
     return (
       <View style={[tw`flex-1 justify-center items-center px-6`, { backgroundColor: colors.screenBg }]}>
         <MaterialCommunityIcons name="wallet-off-outline" size={64} color="#94A3B8" />
-        <Text style={[tw`text-base font-bold text-[#1F2329] mt-4 text-center`]}>
+        <Text style={[tw`text-base font-bold text-[#181A18] mt-4 text-center`]}>
           {isRTL ? 'خدمة المحفظة والمدفوعات غير مفعلة حالياً' : 'Wallet and payouts service is currently disabled'}
         </Text>
       </View>
@@ -213,7 +213,7 @@ export default function SellerWalletScreen({ navigation }) {
       >
         {/* Top Gradient Header */}
         <LinearGradient
-          colors={['#14171B', '#1F2329']}
+          colors={['#212523', '#181A18']}
           style={tw`pt-12 pb-6 px-4 rounded-b-3xl`}
         >
           <View style={tw`flex-row items-center justify-between mb-4`}>
@@ -275,7 +275,7 @@ export default function SellerWalletScreen({ navigation }) {
                     ? {
                         backgroundColor: colors.primary,
                         borderBottomWidth: 3,
-                        borderBottomColor: '#960B21',
+                        borderBottomColor: '#0C2924',
                         borderTopWidth: 1,
                         borderTopColor: 'rgba(255, 255, 255, 0.28)',
                         ...shadows.tactilePrimary,
@@ -551,7 +551,7 @@ export default function SellerWalletScreen({ navigation }) {
 
               {/* Amount Input */}
               <View style={tw`mb-4`}>
-                <Text style={tw`text-xs font-bold text-[#1F2329] mb-1.5`}>{t('wallet.amount')} *</Text>
+                <Text style={tw`text-xs font-bold text-[#181A18] mb-1.5`}>{t('wallet.amount')} *</Text>
                 <TextInput
                   value={payoutAmount}
                   onChangeText={setPayoutAmount}
@@ -568,7 +568,7 @@ export default function SellerWalletScreen({ navigation }) {
 
               {/* Payout Method */}
               <View style={tw`mb-4`}>
-                <Text style={tw`text-xs font-bold text-[#1F2329] mb-2`}>{t('wallet.method')} *</Text>
+                <Text style={tw`text-xs font-bold text-[#181A18] mb-2`}>{t('wallet.method')} *</Text>
                 <View style={tw`flex-row gap-2`}>
                   {[
                     { key: 'InstaPay', label: 'إنستاباي', icon: 'flash-outline' },
@@ -595,7 +595,7 @@ export default function SellerWalletScreen({ navigation }) {
                         <Text
                           style={[
                             tw`text-[11px] font-bold mt-1 text-center`,
-                            isSelected ? tw`text-white` : tw`text-[#1F2329]`,
+                            isSelected ? tw`text-white` : tw`text-[#181A18]`,
                           ]}
                         >
                           {m.label}
@@ -608,7 +608,7 @@ export default function SellerWalletScreen({ navigation }) {
 
               {/* Destination Account */}
               <View style={tw`mb-6`}>
-                <Text style={tw`text-xs font-bold text-[#1F2329] mb-1.5`}>
+                <Text style={tw`text-xs font-bold text-[#181A18] mb-1.5`}>
                   {t('wallet.destinationAccount')} *
                 </Text>
                 <TextInput

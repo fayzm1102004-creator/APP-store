@@ -43,6 +43,8 @@
     "date": "Date",
     "amount": "Amount",
     "notes": "Notes",
+    "darkMode": "Dark Mode",
+    "lightMode": "Light Mode",
     "items_zero": "No items",
     "items_one": "1 item",
     "items_two": "2 items",

@@ -16,7 +16,7 @@ import tw from 'twrnc';
 
 import { getAdminStats } from '../../api/adminApi';
 import { formatCurrency } from '../../utils/currency';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 import { AdminHeader, cardShadow, ErrorState } from './adminUi';
 
@@ -198,7 +198,7 @@ export default function AdminStatsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   scrollContent: {
     padding: 16,
     paddingBottom: 32,
@@ -289,4 +289,4 @@ const styles = StyleSheet.create({
     color: '#14532D',
     lineHeight: 16,
   },
-});
+}));

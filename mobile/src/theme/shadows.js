@@ -89,7 +89,7 @@ export const shadows = {
   // Tactile 3D Button Depth
   tactile: Platform.select({
     ios: {
-      shadowColor: '#1F2329',
+      shadowColor: '#181A18',
       shadowOffset: { width: 0, height: 3 },
       shadowOpacity: 0.18,
       shadowRadius: 5,
@@ -101,7 +101,7 @@ export const shadows = {
   }),
   tactilePrimary: Platform.select({
     ios: {
-      shadowColor: '#C8102E',
+      shadowColor: '#113932',
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.28,
       shadowRadius: 8,
@@ -113,7 +113,7 @@ export const shadows = {
   }),
   glowGold: Platform.select({
     ios: {
-      shadowColor: '#D6A33A',
+      shadowColor: '#D95D39',
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.32,
       shadowRadius: 10,

@@ -28,18 +28,18 @@ export default function OrderDistributionDonut({
   const returnedDash = (returnedPct / 100) * circumference;
 
   return (
-    <div className="bg-white rounded-2xl p-5 border border-[#ECE9E6] shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-4 flex flex-col justify-between">
+    <div className="bg-white rounded-2xl p-5 border border-[#E4E1D8] shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-4 flex flex-col justify-between">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-[#ECE9E6]/60 pb-3">
+      <div className="flex items-center justify-between border-b border-[#E4E1D8]/60 pb-3">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
             <PackageCheck className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="font-extrabold text-sm text-[#1F2329]">
+            <h3 className="font-extrabold text-sm text-[#181A18]">
               {isRTL ? 'حالة الشحن والتسليم' : 'Delivery & Fulfillment Health'}
             </h3>
-            <p className="text-[11px] text-[#595F69]">
+            <p className="text-[11px] text-[#525855]">
               {isRTL ? 'توزيع الطرود المسلمة، المرتجعة، وقيد التجهيز' : 'Status breakdown of all parcels'}
             </p>
           </div>
@@ -56,7 +56,7 @@ export default function OrderDistributionDonut({
               cy="50"
               r={radius}
               fill="transparent"
-              stroke="#FAF8F5"
+              stroke="#F6F4EF"
               strokeWidth="10"
             />
             {/* Delivered (Emerald) */}
@@ -102,10 +102,10 @@ export default function OrderDistributionDonut({
 
           {/* Center Callout */}
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span className="text-xl font-black text-[#1F2329]">
+            <span className="text-xl font-black text-[#181A18]">
               {Number(successRate || 100).toFixed(1)}%
             </span>
-            <span className="text-[10px] font-bold text-[#595F69]">
+            <span className="text-[10px] font-bold text-[#525855]">
               {isRTL ? 'نسبة النجاح' : 'Success Rate'}
             </span>
           </div>

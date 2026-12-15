@@ -10,11 +10,13 @@ import ProfileScreen from '../screens/common/ProfileScreen';
 import FloatingTabBar from './FloatingTabBar';
 import { fetchSafeAppConfig } from '../api/configApi';
 import { colors } from '../theme/colors';
+import { useTheme } from '../context/ThemeContext';
 
 const Tab = createBottomTabNavigator();
 
 export default function SellerTabs() {
   const { t } = useTranslation();
+  const { colors: themeColors } = useTheme();
   const [walletEnabled, setWalletEnabled] = useState(false);
 
   useEffect(() => {
@@ -32,9 +34,9 @@ export default function SellerTabs() {
       tabBar={(props) => <FloatingTabBar {...props} prominentRouteName="SellerOrders" />}
       screenOptions={{
         headerStyle: {
-          backgroundColor: colors.secondary,
+          backgroundColor: themeColors.secondary,
         },
-        headerTintColor: colors.white,
+        headerTintColor: themeColors.white,
         headerTitleStyle: {
           fontWeight: '800',
           fontSize: 18,

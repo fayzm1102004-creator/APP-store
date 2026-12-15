@@ -1,0 +1,848 @@
+Duration: 37s
+Command exited with code 0.
+
+Command output:
+
+> marketplacemobile@1.0.0 i18n:check
+> node scripts/check-i18n.js
+
+🌐 Validating i18n locale files and source code references...
+
+📊 Translation Key Statistics:
+   - Total locale keys (in sync): 1223
+   - Static keys extracted from source: 757
+   - Dynamic namespaces detected: shipmentStatus, orderStatus, categories, returnStatus, returnReason, payoutStatus, payoutMethod, walletTxType, roles, deliveryMethod, paymentMethod
+   - Backend enum/API values verified across 11 namespaces: 57
+   - Unreferenced keys (candidates for pruning): 402
+
+✅ i18n check passed! Both ar.json and en.json are in 100% sync (1223 keys), all static keys exist, and all 57 backend enum/API values are covered.
+
+> marketplacemobile@1.0.0 test
+> npm run test:security && npm run test:biometrics && npm run test:auth && npm run test:csrf && npm run test:search && npm run test:profile
+
+
+> marketplacemobile@1.0.0 test:security
+> node tests/test_secure_auth_storage.js && node tests/test_hardware_biometrics_and_lock.js && node tests/test_navigation_lock_and_deep_links.js && node tests/test_android_security_and_permissions.js && node tests/test_mobile_network_security.js && node tests/test_token_lifecycle_and_logout.js && node tests/test_mobile_two_factor_auth.js
+
+================================================================
+🧪 TEST SUITE: SECURE AUTH STORAGE & TOKEN MIGRATION (MOB-006)
+================================================================
+
+✅ [PASS] 1. SecureStore token persistence saves access and refresh tokens exclusively in SecureStore
+✅ [PASS] 2. Verification that saveTokens NEVER writes authentication tokens to AsyncStorage
+✅ [PASS] 3. Migration correctly transfers valid AsyncStorage tokens to SecureStore and purges AsyncStorage
+✅ [PASS] 4. Expired and corrupt tokens are discarded during migration and purged without saving to SecureStore
+✅ [PASS] 5. Fail-closed policy on migration error purges unverified credentials and requires re-login
+✅ [PASS] 6. validateUserId rejects email addresses, directory traversal, and special symbols
+✅ [PASS] 7. rotateRefreshToken updates SecureStore and invalidateSession cleanly wipes all credentials
+✅ [PASS] 8. SecureStore read failures are caught gracefully and return safe null fallbacks
+
+================================================================
+TOTAL: 8 | PASSED: 8 | FAILED: 0
+================================================================
+================================================================
+🧪 TEST SUITE: HARDWARE BIOMETRICS & LOCK ENFORCEMENT (MOB-006)
+================================================================
+
+✅ [PASS] 1. Successful biometric auth returns success and resumes app
+✅ [PASS] 2. User cancelled biometric auth returns isCancelled=true and keeps app in LOCKED state
+✅ [PASS] 3. Biometric lockout returns isLockout=true and directs to password fallback
+✅ [PASS] 4. No hardware or not enrolled transitions cleanly without unhandled rejection
+✅ [PASS] 5. Detects Android KeyPermanentlyInvalidatedException when OS fingerprints change
+✅ [PASS] 6. Detects iOS Keychain errSecAuthFailed when biometric authorization is invalidated
+✅ [PASS] 7. evaluateUnlockResult transitions to LOGGED_OUT and INVALIDATE_AND_LOGOUT when key is invalidated
+✅ [PASS] 8. Cold start with biometrics enabled enters LOCKED state immediately with ZERO network calls
+
+================================================================
+TOTAL: 8 | PASSED: 8 | FAILED: 0
+================================================================
+================================================================
+🧪 TEST SUITE: NAVIGATION LOCK GATE & DEEP LINK SECURITY (MOB-006)
+================================================================
+
+✅ [PASS] 1. Deep links received while locked are queued and NEVER mounted or navigated while locked
+✅ [PASS] 2. Parameter sanitization strips <script>, javascript: schemes, and path traversals
+✅ [PASS] 3. parseAndValidateDeepLink correctly parses valid product URL and rejects tampered params
+✅ [PASS] 4. Queued navigation to Buyer screen is executed after unlocking with Buyer role
+✅ [PASS] 5. Queued navigation to Admin screen is BLOCKED if unlocked as Buyer
+✅ [PASS] 6. Pending navigation request is wiped completely when user logs out or uses password
+✅ [PASS] 7. Account switching from Buyer to Seller resets state and restricts previous role screens
+
+================================================================
+TOTAL: 7 | PASSED: 7 | FAILED: 0
+================================================================
+================================================================
+🧪 TEST SUITE: ANDROID NATIVE SECURITY & PERMISSIONS (MOB-012)
+================================================================
+
+✅ [PASS] 1. Generated AndroidManifest.xml exists and is parseable
+✅ [PASS] 2. Manifest enforces android:allowBackup="false" under <application>
+✅ [PASS] 3. Manifest references dataExtractionRules and fullBackupContent XML resources
+✅ [PASS] 4. secure_data_extraction_rules.xml excludes both cloud-backup and device-transfer
+✅ [PASS] 5. secure_full_backup_content.xml excludes sharedpref, database, root, and file storage
+✅ [PASS] 6. All unneeded permissions are stripped via tools:node="remove" in manifest
+✅ [PASS] 7. Legitimate permissions required for business features are retained
+✅ [PASS] 8. Manifest has zero duplicate uses-permission tags
+✅ [PASS] 9. iOS Info.plist configuration has Face ID and no microphone or background location permissions
+
+================================================================
+TOTAL: 9 | PASSED: 9 | FAILED: 0
+================================================================
+================================================================
+🧪 TEST SUITE: MOBILE NETWORK SECURITY & API HARDENING (MOB-013)
+================================================================
+
+✅ [PASS] 1. HTTPS production API configuration is accepted and sanitized
+✅ [PASS] 2. HTTP development endpoint is allowed only with explicit opt-in or loopback
+✅ [PASS] 3. Insecure HTTP is strictly rejected for production builds
+✅ [PASS] 4. Production build guard fails closed when ALLOW_CLEARTEXT=1 is enabled in production
+✅ [PASS] 5. Missing production API URL safely defaults to approved HTTPS domain, never localhost
+✅ [PASS] 6. Hostnames outside the approved production allowlist are rejected
+✅ [PASS] 7. Rejects pseudo-protocols (javascript:, file:, data:) from any request destination
+✅ [PASS] 8. AndroidManifest.xml enforces android:usesCleartextTraffic="false"
+✅ [PASS] 9. network_security_config.xml denies cleartext HTTP and is linked in manifest
+✅ [PASS] 10. iOS ATS configuration denies arbitrary loads (NSAllowsArbitraryLoads: false)
+✅ [PASS] 11. EXPO_PUBLIC_* variables in .env and .env.example contain zero private secrets
+✅ [PASS] 12. Compiled JS bundle contains zero leaked private keys, database URLs, or secret tokens
+✅ [PASS] 13. Request destination validation blocks dangerous protocols and unapproved external hosts
+✅ [PASS] 14. Flexible HTTPS allowlist permits *.marketplace.eg and build-configured cloud Pilot endpoints
+
+================================================================
+TOTAL: 14 | PASSED: 14 | FAILED: 0
+================================================================
+🧪 Starting MOB-005 & MOB-010 Token Lifecycle, Refresh & Logout Tests...
+
+✅ Test 1 Passed: Multiple concurrent 401s shared one refresh Promise
+✅ Test 2 Passed: Exactly one refresh request was sent to the server
+✅ Test 3 Passed: Successful token rotation into SecureStore with zero AsyncStorage leak
+✅ Test 4 Passed: Failed refresh cleans up single-flight state and propagates error
+✅ Test 5 Passed: Invalid refresh token rejected properly
+✅ Test 6 Passed: Expired refresh token rejected without loops
+✅ Test 7 Passed: Refresh network timeout handled cleanly
+✅ Test 8 Passed: Session Epoch guard prevented session resurrection on in-flight refresh
+✅ Test 9 Passed: Account switching safely isolates push tokens and revokes prior binding
+✅ Test 10 Passed: Centralized logout invoked server session revocation
+✅ Test 11 Passed: Push token unregistration executed and local storage keys removed
+✅ Test 12 Passed: Guest cart legacy migration, login merge, and logout preservation verified
+✅ Test 13 Passed: User private cache (@marketplace_cart_user_*) cleared on logout
+✅ Test 14 Passed: Zero authentication credentials or JWTs found in AsyncStorage
+✅ Test 15 Passed: Production ErrorBoundary sanitizes JWTs, emails, phones, and paths
+✅ Test 16 Passed: Development ErrorBoundary provides detailed diagnostics for debugging
+
+🎉 All 16/16 Phase 4 Token Lifecycle & Logout tests PASSED successfully!
+
+================================================================
+🧪 TEST SUITE: MOBILE TWO-FACTOR AUTHENTICATION (MOB-005)
+================================================================
+
+✅ Test 1 Passed: Initial login requiring 2FA returned challenge token without granting session
+✅ Test 2 Passed: TwoFactorToken kept strictly in-memory; zero persistent storage writes
+✅ Test 3 Passed: User role and session remain unauthenticated during challenge
+✅ Test 4 & 5 Passed: Valid TOTP verification established session and persisted in SecureStore
+✅ Test 6 Passed: TwoFactorToken purged from memory immediately upon completion
+✅ Test 7 Passed: Invalid TOTP code rejected; unauthorized access blocked
+✅ Test 8 Passed: Expired challenge token handled and safely reset
+✅ Test 9 Passed: First-time 2FA activation safely forwarded setup key
+✅ Test 10 Passed: Zero 2FA challenge tokens or credentials leaked to AsyncStorage
+✅ Test 11 Passed: Alphanumeric backup recovery code verified and session established
+
+================================================================
+TOTAL: 11 | PASSED: 11 | FAILED: 0
+================================================================
+
+
+> marketplacemobile@1.0.0 test:biometrics
+> node tests/test_biometric_lock_state_machine_mock.js && node tests/test_biometric_cold_start_and_use_password_mock.js
+
+================================================================
+🧪 BIOMETRIC LOCK / UNLOCK STATE MACHINE UNIT TESTS
+================================================================
+
+✅ PASS: Cold start: biometrics enabled + refresh token -> transitions to LOCKED
+✅ PASS: Cold start: biometrics disabled -> transitions to UNLOCKED
+✅ PASS: Cold start: no refresh token -> transitions to LOGGED_OUT
+✅ PASS: Resume < 2 minutes (e.g. 45s): remains UNLOCKED
+✅ PASS: Resume < 2 minutes (boundary 119,999ms): remains UNLOCKED
+✅ PASS: Resume exactly 2 minutes (120,000ms): transitions to LOCKED
+✅ PASS: Resume > 2 minutes (e.g. 5m): transitions to LOCKED
+✅ PASS: Resume > 2 minutes but biometrics disabled: remains UNLOCKED
+✅ PASS: Resume > 2 minutes but no refresh token: transitions to LOGGED_OUT
+✅ PASS: Custom configurable timeout (e.g. 30s): locks after 31s
+✅ PASS: Unlock prompt: biometric success + refresh success -> transitions to UNLOCKED and resumes app
+✅ PASS: Unlock prompt: biometric cancelled/failed -> remains LOCKED with retry
+✅ PASS: Unlock prompt: biometric succeeded but backend refresh failed (401/expired) -> transitions to LOGGED_OUT
+✅ PASS: Fresh install detection: first run wipes credentials and marks initialized
+
+================================================================
+TOTAL: 14 | PASSED: 14 | FAILED: 0
+================================================================
+================================================================
+🧪 RUNNING B.2 & B.4 BIOMETRIC COLD START & LOGOUT UNIT TESTS
+================================================================
+
+--- TEST 1: Cold start with biometrics enabled makes ZERO network calls ---
+✅ TEST 1 PASSED: App locked immediately with 0 network calls.
+
+--- TEST 2: Successful biometric unlock performs refresh and unlocks ---
+✅ TEST 2 PASSED: Refresh executed only after unlock, tokens updated, app unlocked.
+
+--- TEST 3: "Use Password" revokes refresh token on server and wipes local credentials ---
+✅ TEST 3 PASSED: Server revocation called best-effort and local storage wiped.
+
+================================================================
+🎉 ALL B.2 AND B.4 UNIT TESTS PASSED SUCCESSFULLY! (3/3)
+================================================================
+
+
+> marketplacemobile@1.0.0 test:auth
+> node tests/test_auth_flows_mock.js && node tests/test_feature_gating_mock.js && node tests/test_single_flight_refresh_mock.js && node tests/test_register_screen_redesign.js
+
+🧪 Starting Mobile Authentication Unit & Flow Tests...
+
+--- Test 1: i18n Locales Exact Parity ---
+✅ [PASS] i18n locale files in 100% sync (1223 keys, all auth keys present)
+
+--- Test 2: Egyptian Phone Validation & Normalization ---
+✅ [PASS] Egyptian phone validator, normalizer, and formatter all accurate
+
+--- Test 3: OTP 6-Box Logic Simulation ---
+✅ [PASS] OTP 6-digit input and paste handling verified
+
+--- Test 4: Cooldown 60s Resend State Machine ---
+✅ [PASS] 60-second cooldown timer state machine verified
+
+--- Test 5: AppNavigator Stack Screens Verification ---
+✅ [PASS] All 5 auth screens verified in AppNavigator (Login, Register, Verify, ForgotPassword, ResetPassword)
+
+🎉 ALL MOBILE AUTH COMPLETION TESTS PASSED SUCCESSFULLY!
+--- STARTING MOBILE FEATURE GATING UNIT TESTS ---
+[PASS] DEFAULT_CONFIG defaults every optional feature to OFF (false)
+[PASS] DEFAULT_CONFIG is immutable (frozen)
+[PASS] Returns all features OFF when API rejects (network down / 500)
+[PASS] Returns all features OFF when API response data is null or empty
+[PASS] Correctly parses and types boolean flags when API responds with true
+[PASS] Hides Google sign-in button when googleEnabled is false
+[PASS] Hides Wallet card and Coupon input in Checkout when flags are false
+[PASS] Hides Buyer Wallet section in Profile when walletEnabled is false
+[PASS] Hides Admin Payouts tab when vendorPayoutsEnabled and walletEnabled are false
+
+Results: 9 passed, 0 failed.
+--- Running Mobile Single-Flight Refresh Unit Tests ---
+[Test 1] 5 parallel requests with expired access token...
+✅ Test 1 Passed: Exactly ONE /auth/refresh call made, rotated tokens saved before resolving, all 5 requests succeeded.
+[Test 2] Sequential request with already refreshed token...
+✅ Test 2 Passed: No redundant refresh call when access token is already fresh.
+[Test 3] Refresh failure rejects all waiting callers and clears storage...
+✅ Test 3 Passed: In-flight refresh failure propagates cleanly to all 5 parallel callers.
+
+All Single-Flight Refresh Tests Passed Successfully!
+================================================================
+🧪 TEST SUITE: MOBILE REGISTRATION UI REDESIGN VERIFICATION
+================================================================
+
+✅ [PASS] All modular registration UI files exist
+✅ [PASS] All 6 official Egy Shop brand colors configured in authTheme.js
+✅ [PASS] All existing auth, CSRF, feature-flag, consent, and validation behaviors preserved
+✅ [PASS] Success transition strictly gated behind backend register() confirmation
+✅ [PASS] Reduced-motion support and lightweight native-driver animations verified
+✅ [PASS] Safe areas, keyboard handling, 360px responsiveness, and RTL-safe logical styles verified
+✅ [PASS] All 12 new bilingual auth i18n keys verified in ar.json and en.json
+
+================================================================
+TOTAL: 7 | PASSED: 7 | FAILED: 0
+================================================================
+
+
+> marketplacemobile@1.0.0 test:csrf
+> node tests/test_mobile_csrf_and_login.js
+
+================================================================
+🧪 TEST SUITE: MOBILE CSRF INTEGRATION & LOGIN FLOW (MOB-014)
+================================================================
+
+✅ [PASS] Scenario 1: Fresh Android installation → CSRF bootstrap → successful login
+✅ [PASS] Scenario 2: Existing session cookie → login request with valid CSRF token
+✅ [PASS] Scenario 3: Missing CSRF header on cookie-authenticated request → request rejected with 403
+✅ [PASS] Scenario 4: Invalid CSRF token → request rejected with 403
+✅ [PASS] Scenario 5: Mismatched CSRF cookie/header pair → request rejected with 403
+✅ [PASS] Scenario 6: Expired CSRF token (>24 hours) → safe reinitialization and retry
+✅ [PASS] Scenario 7: Web login continues working with withCredentials and document.cookie
+✅ [PASS] Scenario 8: Mobile registration attaches CSRF token and succeeds
+✅ [PASS] Scenario 9: Mobile logout and session refresh continue working
+✅ [PASS] Scenario 10: CSRF failures are classified as SEC_CSRF_VALIDATION_FAILED, not BOLA/IDOR
+
+================================================================
+TOTAL: 10 | PASSED: 10 | FAILED: 0
+================================================================
+🎉 ALL 10 MOBILE CSRF & LOGIN SCENARIOS PASSED SUCCESSFULLY!
+
+
+> marketplacemobile@1.0.0 test:search
+> node tests/test_mobile_smart_search.js
+
+
+=======================================================
+   Mobile Smart Search (React Native) Test Suite       
+=======================================================
+
+[1/5] Mobile Search API Service (src/api/searchApi.js)
+  ✔ PASS: searchApi.js exists
+  ✔ PASS: getSearchSuggestions targets /search/suggestions
+  ✔ PASS: searchProducts targets /search/products
+  ✔ PASS: searchApi supports AbortSignal cancellation
+
+[2/5] Custom Hook (src/hooks/useSmartSearch.js)
+  ✔ PASS: useSmartSearch.js exists
+  ✔ PASS: AsyncStorage imported
+  ✔ PASS: 250ms debounce configured
+  ✔ PASS: AbortController used for cancellation
+  ✔ PASS: AsyncStorage key @marketplace_recent_searches used
+  ✔ PASS: addRecentSearch helper defined
+  ✔ PASS: removeRecentSearch helper defined
+  ✔ PASS: clearRecentSearches helper defined
+  ✔ PASS: clearSuggestions helper defined
+
+[3/5] MobileSearchScreen Component (src/screens/buyer/MobileSearchScreen.js)
+  ✔ PASS: MobileSearchScreen.js exists
+  ✔ PASS: keyboardShouldPersistTaps="handled" enabled on scroll views
+  ✔ PASS: Section 1: DidYouMean chip supported
+  ✔ PASS: Section 2: Suggested Close Keywords with auto-fill arrow supported
+  ✔ PASS: Section 3: Matching Categories chips supported
+  ✔ PASS: Section 4: Instant Product preview cards supported
+  ✔ PASS: Section 5: Recent Searches supported when query is empty
+  ✔ PASS: 2-column FlatList grid implemented for search results
+  ✔ PASS: Infinite scroll pagination (onEndReached) supported
+  ✔ PASS: Pull-to-refresh supported
+  ✔ PASS: Filter and Sort Modal implemented
+  ✔ PASS: Active filters count badge implemented
+  ✔ PASS: Empty state displays popular search keyword chips
+
+[4/5] Navigation Wiring
+  ✔ PASS: Search route pointing to MobileSearchScreen registered in AppNavigator
+  ✔ PASS: CatalogScreen search bar navigates to Search screen
+
+[5/5] i18n Translation Key Parity
+  ✔ PASS: ar.json contains search namespace
+  ✔ PASS: en.json contains search namespace
+  ✔ PASS: Exact key parity in mobile search namespace: AR=39, EN=39
+
+=======================================================
+   Verification Complete: 31 Passed, 0 Failed
+=======================================================
+
+
+> marketplacemobile@1.0.0 test:profile
+> node tests/test_profile_dashboard_redesign.js
+
+================================================================
+🧪 TEST SUITE: PROFILE DASHBOARD & ACCOUNT REDESIGN
+================================================================
+
+✅ [PASS] All 12 modular profile components exist in src/components/profile
+✅ [PASS] ProfileAvatar correctly calculates uppercase initials from user names
+✅ [PASS] VerificationBadge ONLY displays when backend explicitly confirms verification
+✅ [PASS] OrderTrackingCard defines the 5 supported statuses with consistent status colors
+✅ [PASS] AccountStatistics renders distinct metrics for Buyer vs Seller
+✅ [PASS] AccountQuickAction navigation targets only valid existing application routes
+✅ [PASS] Biometric App Lock preserves existing security model
+✅ [PASS] PDPL 151/2020 Data Rights (Export and Deletion) are fully wired in ProfileScreen
+✅ [PASS] AddressBookCard and ProfileScreen provide map picker integration via LocationPicker
+✅ [PASS] ar.json and en.json contain all newly introduced profile dashboard keys with 100% parity
+
+================================================================
+TOTAL: 10 | PASSED: 10 | FAILED: 0
+================================================================
+
+
+> marketplaceweb@0.0.0 build
+> vite build
+
+vite v6.4.5 building for production...
+transforming...
+✓ 2115 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                1.79 kB │ gzip:  0.76 kB
+dist/assets/hero-CLDdwZDr.png                 13.06 kB
+dist/assets/index-7mpLJSRO.css               123.08 kB │ gzip: 19.83 kB
+dist/assets/couponsApi-l6_1qUF7.js             0.16 kB │ gzip:  0.14 kB
+dist/assets/reviewsApi-3QC9vNeB.js             0.21 kB │ gzip:  0.18 kB
+dist/assets/deliveryApi-BoNHCjAm.js            0.23 kB │ gzip:  0.17 kB
+dist/assets/returnsApi-DPueXhd7.js             0.32 kB │ gzip:  0.21 kB
+dist/assets/ordersApi-BxDJyKRQ.js              0.34 kB │ gzip:  0.25 kB
+dist/assets/LoginPage-CkQmte_0.js              0.45 kB │ gzip:  0.28 kB
+dist/assets/RegisterPage-ja0ryFqF.js           0.45 kB │ gzip:  0.29 kB
+dist/assets/configApi-BjFgITHp.js              0.60 kB │ gzip:  0.29 kB
+dist/assets/egyptianPhone-C4ssdxpG.js          0.64 kB │ gzip:  0.36 kB
+dist/assets/productsApi-CJ24F0LU.js            0.69 kB │ gzip:  0.38 kB
+dist/assets/usersApi-CYMEWb9V.js               0.76 kB │ gzip:  0.33 kB
+dist/assets/OtpInput-4IlGiCV7.js               2.32 kB │ gzip:  1.15 kB
+dist/assets/ForgotPasswordPage-C0_O6ySP.js     3.94 kB │ gzip:  1.71 kB
+dist/assets/Auth3DStage-DUStqxK9.js            5.09 kB │ gzip:  1.93 kB
+dist/assets/VerifyPage-CXgUL1GB.js             6.14 kB │ gzip:  2.40 kB
+dist/assets/ResetPasswordPage-DcJFGcBf.js      6.76 kB │ gzip:  2.30 kB
+dist/assets/WishlistPage-NgbGaHSQ.js           7.11 kB │ gzip:  2.53 kB
+dist/assets/ProductCard-BDducYLe.js            7.42 kB │ gzip:  2.62 kB
+dist/assets/SellerStorePage-DPoULzYA.js        8.57 kB │ gzip:  2.70 kB
+dist/assets/SellerLayout-C1U7xxzJ.js           9.28 kB │ gzip:  3.01 kB
+dist/assets/CategoriesPage-BeZPiSCH.js         9.66 kB │ gzip:  3.05 kB
+dist/assets/SellerProfilePage-Boj4-Be2.js     10.06 kB │ gzip:  3.14 kB
+dist/assets/CartPage-BWCnUsT4.js              12.53 kB │ gzip:  3.86 kB
+dist/assets/SellerShipmentsPage-DVXSynOV.js   13.48 kB │ gzip:  4.21 kB
+dist/assets/SellerCouponsPage-DShtljkL.js     13.62 kB │ gzip:  4.02 kB
+dist/assets/SellerWalletPage-CTZCwSTZ.js      16.40 kB │ gzip:  4.74 kB
+dist/assets/SellerReturnsPage-M_e9O2_V.js     17.44 kB │ gzip:  4.88 kB
+dist/assets/SellerProductsPage-DEbfCyk3.js    18.88 kB │ gzip:  5.63 kB
+dist/assets/ProductDetailsPage-CdhxM-vG.js    20.24 kB │ gzip:  6.19 kB
+dist/assets/SearchResultsPage-BsNRgpV7.js     20.28 kB │ gzip:  5.34 kB
+dist/assets/HomePage-Dqek8zXo.js              30.75 kB │ gzip:  8.48 kB
+dist/assets/Auth3DPortal-B4hSeCcB.js          34.00 kB │ gzip:  8.38 kB
+dist/assets/CheckoutPage-mZiuXSW3.js          34.13 kB │ gzip:  8.68 kB
+dist/assets/vendor-router-DxdpN4D6.js         39.87 kB │ gzip: 14.45 kB
+dist/assets/BuyerOrdersPage-D583_cSN.js       40.83 kB │ gzip:  9.38 kB
+dist/assets/SellerDashboardPage-B_iZVeKL.js   43.20 kB │ gzip: 10.25 kB
+dist/assets/vendor-utils-Djv5XBeH.js          51.29 kB │ gzip: 19.42 kB
+dist/assets/vendor-i18n-wexYHLlT.js           51.82 kB │ gzip: 17.24 kB
+dist/assets/vendor-react-core-Dreq5SDy.js     64.01 kB │ gzip: 14.87 kB
+dist/assets/AdminPortalPage-DUAngFvs.js       97.14 kB │ gzip: 18.30 kB
+dist/assets/ProfilePage-C0gM2WDv.js          105.56 kB │ gzip: 21.37 kB
+dist/assets/vendor-maps-yk07Zyoo.js          150.67 kB │ gzip: 33.33 kB
+dist/assets/index-BbnJBb8Y.js                200.86 kB │ gzip: 58.90 kB
+dist/assets/vendor-react-dom-CXG48z2Y.js     213.70 kB │ gzip: 66.28 kB
+✓ built in 13.25s
+
+> marketplaceweb@0.0.0 test
+> node tests/run_all_tests.js
+
+
+===============================================================
+   MarketplaceWeb Master Test Runner (All Suites)
+===============================================================
+
+
+>>> Running [Audit Remediation & WCAG Suite] (test_web_suite.js)...
+
+================================================================
+   MarketplaceWeb Comprehensive Remediation Verification Suite  
+================================================================
+
+[1/6] Route-Level Code Splitting (React.lazy in App.jsx)
+  ✔ PASS: App.jsx implements React.lazy for all 23 page routes (found: 25)
+  ✔ PASS: Routes wrapped in accessible React.Suspense boundary with PageLoadingFallback
+
+[2/6] WCAG 2.1 AA Color Contrast & RTL Logical Styles
+  ✔ PASS: Primary forest green (#113932) on warm ivory (#F6F4EF) passes WCAG AA (11.54:1 >= 4.5:1)
+  ✔ PASS: Accessible terracotta text (#A83E1E) on warm ivory (#F6F4EF) passes WCAG AA (5.66:1 >= 4.5:1)
+  ✔ PASS: Accessible terracotta text (#A83E1E) on white card passes WCAG AA (6.23:1 >= 4.5:1)
+  ✔ PASS: CheckoutPage pickup list uses logical padding (pe-1 instead of pr-1)
+
+[3/6] Dynamic Feature Gating (SellerLayout & Portals)
+  ✔ PASS: SellerLayout fetches config and dynamically gates wallet & coupon navigation links
+  ✔ PASS: SellerWalletPage gracefully checks feature flag and displays disabled policy alert without 404
+
+[4/6] Modal Accessibility & Live Regions (WEB-009)
+  ✔ PASS: Accessible useFocusTrap hook created
+  ✔ PASS: AdminPortalPage modals implement role="dialog" and aria-modal="true"
+  ✔ PASS: AdminPortalPage enforces step-up password confirmation on sensitive administrative operations (WEB-007)
+
+[5/6] Security Headers & Token Management Hardening
+  ✔ PASS: nginx.conf.template defines CSP, HSTS, and Permissions-Policy headers
+  ✔ PASS: index.html defines Content-Security-Policy meta tag
+  ✔ PASS: client.js uses withCredentials: true and in-memory token with localStorage cleanup
+  ✔ PASS: AuthContext enforces 15-minute inactivity timeout monitor (WEB-007)
+
+[6/6] Translation Parity & Production Build Cleanliness
+  ✔ PASS: 100% translation key parity verified (1167 keys in AR and EN, 0 missing)
+
+================================================================
+   Remediation Verification Complete: 16 Passed, 0 Failed
+================================================================
+
+
+>>> Running [Security, i18n & Tree-Shaking Suite] (test_web_security_and_build.js)...
+
+=======================================================
+   MarketplaceWeb Frontend Security & Integrity Audit  
+=======================================================
+
+[1/4] Static Source Code Security Scan (src/)
+  ✔ PASS: Zero usage of dangerouslySetInnerHTML across entire codebase
+  ✔ PASS: Zero usage of javascript: protocol in href/src attributes
+  ✔ PASS: DevCarrierDrawer strictly gated behind import.meta.env.DEV for dead-code elimination
+  ✔ PASS: All <img> tags define infinite-loop-proof onError fallback handlers
+
+[2/4] i18n Translation Key Parity Audit
+  ✔ PASS: All 1167 Arabic keys exist in English locale (0 missing)
+  ✔ PASS: All 1167 English keys exist in Arabic locale (0 missing)
+
+[3/4] Cart State & Compound Key Sanitizer Unit Tests
+  ✔ PASS: getCartItemKey handles variants correctly (42_red-xl)
+  ✔ PASS: getCartItemKey defaults null variant to base (42_base)
+  ✔ PASS: sanitizeCartItems preserves valid compound cart items and prices
+  ✔ PASS: sanitizeCartItems strictly eliminates negative quantities, NaN prices, and ID mismatches
+
+[4/4] Production Build & Secret Tree-Shaking Audit
+  Running "npm run build"...
+  ✔ PASS: npm run build completed successfully with exit code 0
+  ✔ PASS: dist/assets directory exists
+  ✔ PASS: Production sourcemaps disabled (0 *.map files generated)
+  ✔ PASS: Compiled JavaScript assets present (44 bundles)
+  ✔ PASS: Zero development secrets (dev-carrier-secret) in compiled production bundle
+
+=======================================================
+   Audit Complete: 15 Passed, 0 Failed
+=======================================================
+
+
+>>> Running [Bilingual Smart Search Suite] (test_bilingual_smart_search_web.js)...
+
+=======================================================
+   Bilingual Smart Search Frontend Web Test Suite      
+=======================================================
+
+[1/5] Search API Service (src/api/searchApi.js)
+  ✔ PASS: searchApi.js exists
+  ✔ PASS: getSearchSuggestions targets /search/suggestions
+  ✔ PASS: searchProducts targets /search/products
+  ✔ PASS: searchApi supports AbortSignal cancellation
+
+[2/5] Custom Hook (src/hooks/useSmartSearch.js)
+  ✔ PASS: useSmartSearch.js exists
+  ✔ PASS: 250ms debounce configured
+  ✔ PASS: AbortController used for cancellation
+  ✔ PASS: abortControllerRef manages in-flight requests
+  ✔ PASS: localStorage key @marketplace_recent_searches used
+  ✔ PASS: addRecentSearch helper defined
+  ✔ PASS: removeRecentSearch helper defined
+  ✔ PASS: clearRecentSearches helper defined
+  ✔ PASS: clearSuggestions helper defined
+  ✔ PASS: executeSearch helper defined
+  ✔ PASS: Recent searches deduplicates case/term
+  ✔ PASS: Recent searches prepends new query
+
+[3/5] SmartSearchBar Component (src/components/search/SmartSearchBar.jsx)
+  ✔ PASS: SmartSearchBar.jsx exists
+  ✔ PASS: Zero dangerouslySetInnerHTML used
+  ✔ PASS: Safe HighlightedText segmentation component defined
+  ✔ PASS: Section 1: DidYouMean section supported
+  ✔ PASS: Section 2: SuggestedKeywords section supported
+  ✔ PASS: Section 3: MatchingCategories section supported
+  ✔ PASS: Section 4: Instant Product Previews supported
+  ✔ PASS: Recent searches section displayed when query is empty
+  ✔ PASS: Full keyboard navigation supported (ArrowUp, ArrowDown, Enter, Escape)
+  ✔ PASS: Infinite-loop-proof image error fallback implemented
+
+[4/5] SearchResultsPage Component (src/pages/SearchResultsPage.jsx)
+  ✔ PASS: SearchResultsPage.jsx exists
+  ✔ PASS: useSearchParams used for URL query synchronization
+  ✔ PASS: All required search parameters supported (q, category, minPrice, maxPrice, inStock, sort)
+  ✔ PASS: Typo correction banner ("Showing results for...") implemented
+  ✔ PASS: Option to search original keyword implemented
+  ✔ PASS: ProductCard component used for product grid
+  ✔ PASS: Empty state displays popular search keyword chips
+  ✔ PASS: Responsive filter drawer for mobile devices supported
+
+[5/5] App Routing & i18n Translation Parity
+  ✔ PASS: Route /search configured in App.jsx
+  ✔ PASS: Navbar embeds SmartSearchBar in desktop and mobile view
+  ✔ PASS: ar.json contains "search" namespace
+  ✔ PASS: en.json contains "search" namespace
+  ✔ PASS: Exact key parity in search namespace: AR=35, EN=35
+
+=======================================================
+   Verification Complete: 39 Passed, 0 Failed
+=======================================================
+
+
+>>> Running [Seller & Role Isolation Suite] (test_seller_role_isolation.js)...
+
+===============================================================
+   Seller & Role Shopping Isolation Test Suite (admin-web)
+===============================================================
+
+  ✔ PASS: Seller home path resolves to /seller/dashboard
+  ✔ PASS: Admin home path resolves to /admin
+  ✔ PASS: Buyer home path resolves to /
+  ✔ PASS: Guest home path resolves to /
+  ✔ PASS: Unauthenticated guests can browse storefront
+  ✔ PASS: Authenticated Buyers can browse and shop
+  ✔ PASS: Authenticated Sellers are blocked from shopping mode
+  ✔ PASS: Authenticated Admins are blocked from shopping mode
+  ✔ PASS: Seller login with no return path redirects to /seller/dashboard
+  ✔ PASS: Seller login coming from buyer /cart ignores /cart and redirects to /seller/dashboard
+  ✔ PASS: Seller login coming from /product/42 redirects to /seller/dashboard
+  ✔ PASS: Seller login preserves deep link inside /seller/*
+  ✔ PASS: Admin login coming from / redirects to /admin
+  ✔ PASS: Buyer login coming from /seller/products redirects safely to /
+  ✔ PASS: Buyer login preserves /checkout return path
+  ✔ PASS: App.jsx guards '/' with <StorefrontRoute>
+  ✔ PASS: App.jsx guards '/categories' with <StorefrontRoute>
+  ✔ PASS: App.jsx guards '/search' with <StorefrontRoute>
+  ✔ PASS: App.jsx guards '/product/:id' with <StorefrontRoute>
+  ✔ PASS: App.jsx guards '/store/:sellerId' with <StorefrontRoute>
+  ✔ PASS: Navbar.jsx computes isShoppingMode via isShoppingAllowedForRole
+  ✔ PASS: Navbar.jsx hides Sell With Us link for all authenticated users
+  ✔ PASS: Zero missing t('...') keys across all src/ JS/JSX files (checked against ar.json & en.json)
+
+===============================================================
+SUMMARY: Total Tests: 23 | Passed: 23 | Failed: 0
+===============================================================
+
+
+>>> Running [Storefront Gating & Routing Suite] (test_storefront_gating_router.test.js)...
+
+===============================================================
+   admin-web Real Router Gating Test (matchRoutes)
+===============================================================
+
+--- Scenario A: VITE_STOREFRONT_WEB_ENABLED=false (Admin-Only Hardened Surface) ---
+  ✔ PASS [ROUTER]: Buyer route '/cart' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Buyer route '/checkout' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Buyer route '/orders' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Buyer route '/wishlist' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Buyer route '/categories' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Buyer route '/search' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Buyer route '/product/123' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Seller route '/seller' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Seller route '/seller/dashboard' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Seller route '/seller/products' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Seller route '/seller/shipments' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Seller route '/seller/wallet' is UNREACHABLE and resolves to admin fallback wildcard (got: admin-wildcard-redirect)
+  ✔ PASS [ROUTER]: Admin route '/admin' resolves strictly to admin-portal
+  ✔ PASS [ROUTER]: Login route '/login' resolves to admin authentication page
+  ✔ PASS [ROUTER]: Root route '/' redirects strictly to admin
+
+--- Scenario B: VITE_STOREFRONT_WEB_ENABLED=true (Dual Surface) ---
+  ✔ PASS [ROUTER]: Buyer route '/cart' resolves to buyer-cart when enabled
+  ✔ PASS [ROUTER]: Buyer route '/wishlist' resolves to buyer-wishlist when enabled
+  ✔ PASS [ROUTER]: Seller route '/seller/dashboard' resolves to seller-dashboard when enabled
+  ✔ PASS [ROUTER]: Admin route '/admin' resolves to admin-portal
+
+===============================================================
+SUMMARY: Total Tests: 19 | Passed: 19 | Failed: 0
+===============================================================
+
+
+>>> Running [XSS Prevention & Build Hardening Suite] (test_production_build_hardening.cjs)...
+================================================================
+ WEB-011: XSS Prevention & Production Build Hardening Audit
+================================================================
+
+--- 1. Source Code Static Security Audit (admin-web/src) ---
+  ✔ [PASS] Zero dangerouslySetInnerHTML usage across first-party code
+  ✔ [PASS] Zero .innerHTML assignments across first-party code
+  ✔ [PASS] Zero eval() calls across first-party code
+  ✔ [PASS] Zero new Function() dynamic executions
+  ✔ [PASS] Zero javascript: URLs in href attributes
+
+--- 2. SmartSearchBar HighlightedText Unit Verification ---
+  ✔ [PASS] SmartSearchBar does NOT use dangerouslySetInnerHTML or innerHTML
+  ✔ [PASS] SmartSearchBar safely escapes regex special characters to prevent regex injection
+  ✔ [PASS] SmartSearchBar splits text into safe segments and maps to pure React nodes
+  ✔ [PASS] Arabic search query highlighting segments text correctly
+  ✔ [PASS] English search query preserves exact original casing (iPhone 15 Pro)
+  ✔ [PASS] Search query containing script tags is safely treated as literal string without regex error or execution
+  ✔ [PASS] HTML tag characters in search query are treated as safe literal text segments
+
+--- 3. URL Sanitization & Protocol Validation (urlSecurity.js) ---
+[Security] Rejected dangerous URL scheme: javascript:alert(document.cookie
+  ✔ [PASS] Explicitly rejects javascript: URL scheme with fallback
+[Security] Rejected dangerous URL scheme: JAVASCRIPT:alert(1)
+  ✔ [PASS] Case-insensitively rejects JAVASCRIPT: scheme
+[Security] Rejected dangerous URL scheme: javascript:void(0)
+  ✔ [PASS] Rejects javascript: scheme with leading whitespace
+[Security] Rejected dangerous URL scheme: vbscript:msgbox(1)
+  ✔ [PASS] Explicitly rejects vbscript: URL scheme
+[Security] Rejected dangerous URL scheme: data:text/html;base64,PHNjcmlwdD
+  ✔ [PASS] Explicitly rejects data:text/html XSS scheme
+[Security] Rejected dangerous URL scheme: file:///etc/passwd
+  ✔ [PASS] Explicitly rejects file: scheme
+[Security] Rejected protocol-relative URL: //evil.example.com/phish
+  ✔ [PASS] Explicitly rejects protocol-relative URL (//evil.com)
+  ✔ [PASS] Permits valid internal relative route (/orders)
+  ✔ [PASS] Permits internal relative route with query params
+  ✔ [PASS] Permits in-page hash anchor (#top)
+  ✔ [PASS] Permits legitimate https:// external URL
+  ✔ [PASS] Permits legitimate mailto: URL
+  ✔ [PASS] Permits legitimate tel: URL
+  ✔ [PASS] isSafeUrl correctly flags javascript: as unsafe
+  ✔ [PASS] isSafeUrl correctly flags protocol-relative URL as unsafe
+  ✔ [PASS] isSafeUrl correctly validates internal route
+
+--- 4. Production Build Hardening Verification (dist/) ---
+  ✔ [PASS] Production build directory (dist/) exists
+  ✔ [PASS] Production assets directory (dist/assets/) exists
+  ✔ [PASS] Compiled JavaScript assets present (44 bundles)
+  ✔ [PASS] Zero standalone source map (.map) files generated (0)
+  ✔ [PASS] Zero debugger statements in compiled production JavaScript bundles
+  ✔ [PASS] Zero embedded base64 sourcemaps in compiled JavaScript bundles
+  ✔ [PASS] Zero dangerouslySetInnerHTML in first-party compiled production bundles
+  ✔ [PASS] Zero javascript: URLs in compiled production bundles
+  ✔ [PASS] dist/index.html contains no inline executable script tags
+  ✔ [PASS] dist/index.html contains no javascript: links
+
+--- 5. Operational Error Telemetry & Visibility ---
+  ✔ [PASS] Telemetry module reports unhandled errors to /api/security/csp-reports in production
+  ✔ [PASS] Global ErrorBoundary invokes reportClientError on caught lifecycle errors
+
+================================================================
+ SUMMARY: Total: 40 | Passed: 40 | Failed: 0
+================================================================
+
+>>> Running [Google Maps Security & Restrictions Suite] (test_maps_security_and_restrictions.cjs)...
+================================================================
+ PHASE 5: Google Maps API Key Security & Restrictions Audit
+================================================================
+
+--- 1. Maps Keys Identification & Masking Protection ---
+  ✔ [PASS] API keys are strictly masked and never logged in full
+  ✔ [PASS] Internal entropy of API key is completely hidden by mask
+
+--- 2. Zero Private Server-Side Credentials in Client Assets ---
+  ✔ [PASS] Production dist/assets directory exists
+  ✔ [PASS] Zero server-side Google Maps placeholders in client bundles
+  ✔ [PASS] Zero ServerApiKey configurations leaked in client bundles
+
+--- 3. Environment Segregation (Dev vs Staging vs Prod) ---
+  ✔ [PASS] .env.example clearly documents VITE_GOOGLE_MAPS_API_KEY with HTTP referrer requirements
+  ✔ [PASS] .env.example explicitly warns against placing server-side secrets in VITE variables
+
+--- 4. Authorized Website HTTP Referrers Validation ---
+  ✔ [PASS] All authorized origins comply with Google Maps HTTP Referrer wildcard specification
+  ✔ [PASS] Broad global wildcard (*) is rejected as insecure
+  ✔ [PASS] Top-level wildcard (*.com/*) is rejected as insecure
+
+--- 5. Referrer-Policy Compatibility with Maps Platform ---
+  ✔ [PASS] Nginx configures strict-origin-when-cross-origin (sends origin to cross-origin Google Maps API)
+
+--- 6. API Restrictions Specification Audit ---
+  ✔ [PASS] Web client strictly requires exactly 3 Google APIs (Maps JS, Places, Geocoding)
+  ✔ [PASS] Backend server strictly requires 1 Google API (Distance Matrix API)
+  ✔ [PASS] Unused Google Maps APIs identified for explicit restriction
+
+--- 7. Client Map Component Fallback & Graceful Degradation ---
+  ✔ [PASS] MapAddressPicker safely detects placeholder/missing keys and triggers graceful fallback UI
+  ✔ [PASS] MapAddressPicker provides localized error messages in Arabic and English
+  ✔ [PASS] MapAddressPicker provides manual fallback calculation when interactive map is unavailable
+
+--- 8. Geocoding Response Parser Robustness ---
+  ✔ [PASS] Arabic governorate prefix cleaned (محافظة القاهرة -> القاهرة)
+  ✔ [PASS] Arabic sublocality parsed accurately (التجمع الخامس)
+  ✔ [PASS] Arabic route name parsed accurately (شارع التسعين)
+  ✔ [PASS] Null geocode response handled safely without throwing
+
+--- 9. Backend Haversine Mathematical Distance Calculation ---
+  ✔ [PASS] Haversine straight-line distance is accurate (Cairo to Alex: 179.98 km, expected ~182 km)
+  ✔ [PASS] Short-distance Haversine calculation is accurate (Cairo to Giza: 4.33 km, expected ~4.3 km)
+
+--- 10. Billing Protection & Daily Quotas Specification ---
+  ✔ [PASS] Daily Geocoding quota cap configured to prevent runaway billing
+  ✔ [PASS] Daily Distance Matrix quota cap configured
+  ✔ [PASS] Tiered billing budget alerts defined (50%, 80%, 100%, 120%)
+
+================================================================
+ SUMMARY: Total: 26 | Passed: 26 | Failed: 0
+================================================================
+
+>>> Running [Profile Redesign & Identity Dashboard Suite] (test_web_profile_redesign.js)...
+
+===============================================================
+   Egypt Shop Profile Dashboard Web Verification Suite
+===============================================================
+
+[1/7] Modular Component Structure & Exports
+  ✔ PASS: Component exists: src/components/profile/ProfileHeaderCard.jsx
+  ✔ PASS: Component exists: src/components/profile/AccountStatistics.jsx
+  ✔ PASS: Component exists: src/components/profile/OrderTrackingCard.jsx
+  ✔ PASS: Component exists: src/components/profile/AddressBookCard.jsx
+  ✔ PASS: Component exists: src/components/profile/SellerDispatchCard.jsx
+  ✔ PASS: Component exists: src/components/profile/AccountSettingsSection.jsx
+  ✔ PASS: Component exists: src/components/profile/index.js
+  ✔ PASS: index.js exports ProfileHeaderCard
+  ✔ PASS: index.js exports AccountStatistics
+  ✔ PASS: index.js exports OrderTrackingCard
+  ✔ PASS: index.js exports AddressBookCard
+  ✔ PASS: index.js exports SellerDispatchCard
+  ✔ PASS: index.js exports AccountSettingsSection
+
+[2/7] ProfilePage Architecture & Component Integration
+  ✔ PASS: ProfilePage.jsx exists
+  ✔ PASS: ProfilePage imports modular components from src/components/profile
+  ✔ PASS: ProfilePage renders <ProfileHeaderCard>
+  ✔ PASS: ProfilePage renders <AccountStatistics>
+  ✔ PASS: ProfilePage renders <OrderTrackingCard>
+  ✔ PASS: ProfilePage renders <AddressBookCard>
+  ✔ PASS: ProfilePage renders <SellerDispatchCard>
+  ✔ PASS: ProfilePage renders <AccountSettingsSection>
+
+[3/7] Strict Backend Verification Badge Rules
+  ✔ PASS: ProfileHeaderCard strictly checks kybStatus or isVerified before displaying verified badge
+  ✔ PASS: Verification is not hardcoded to true
+
+[4/7] Order Tracking States & Navigation
+  ✔ PASS: OrderTrackingCard supports order state: Processing
+  ✔ PASS: OrderTrackingCard supports order state: InTransit
+  ✔ PASS: OrderTrackingCard supports order state: ReadyForPickup
+  ✔ PASS: OrderTrackingCard supports order state: Delivered
+  ✔ PASS: OrderTrackingCard supports order state: Returned
+  ✔ PASS: OrderTrackingCard provides filtered order navigation or status selection
+
+[5/7] Egyptian Address Book & Map Integration
+  ✔ PASS: AddressBookCard displays and handles default address
+  ✔ PASS: ProfilePage integrates MapAddressPicker for interactive GPS address selection
+
+[6/7] Security & XSS Prevention in Profile Files
+  ✔ PASS: Zero dangerouslySetInnerHTML or javascript: protocol in profile code
+  ✔ PASS: All <img> tags in profile code include onError fallback handlers
+
+[7/7] i18n Translation Key Parity for Profile Namespace
+  ✔ PASS: Arabic profile keys count is comprehensive (170 keys)
+  ✔ PASS: English profile keys count is comprehensive (170 keys)
+  ✔ PASS: All Arabic profile keys exist in English (0 missing)
+  ✔ PASS: All English profile keys exist in Arabic (0 missing)
+
+===============================================================
+SUMMARY: Total Tests: 37 | Passed: 37 | Failed: 0
+===============================================================
+
+
+>>> Running [3D Web Auth Portal Integration Suite] (test_3d_auth_portal.js)...
+===============================================================
+   Egypt Shop 3D Web Authentication Portal Verification
+===============================================================
+
+  ✔ PASS: LoginPage renders Auth3DPortal in login mode
+  ✔ PASS: RegisterPage renders Auth3DPortal in register mode
+  ✔ PASS: ForgotPasswordPage, ResetPasswordPage, and VerifyPage use Auth3DStage
+  ✔ PASS: App.jsx scopes luxury-stage-bg to auth routes only
+  ✔ PASS: All 6 official Egy Shop brand colors defined in index.css
+  ✔ PASS: 3D perspective, 180-deg flip, and reduced-motion/mobile fallbacks present
+  ✔ PASS: Auth3DPortal integrates real AuthContext login, register, and verify2FA
+  ✔ PASS: Duplicate submission guards (loginSubmittingRef & regSubmittingRef) enforced
+  ✔ PASS: Unverified account (NOT_VERIFIED) redirects to /verify
+  ✔ PASS: Feature flags (googleEnabled, phoneSignupEnabled) respected from configApi
+  ✔ PASS: 2FA QR image defines infinite-loop-proof onError handler
+  ✔ PASS: AuthSuccessTransition contains no fake percentage counter and runs only post-auth
+  ✔ PASS: Zero demo storefront, fake coupon, or quick-fill artifacts imported
+  ✔ PASS: Role-based post-auth routing isolates Buyer, Seller, and Admin destinations
+  ✔ PASS: All new 3D auth i18n keys exist in both ar.json and en.json
+
+SUMMARY: 15/15 checks passed.
+
+
+===============================================================
+   Master Test Execution Summary
+===============================================================
+  [PASS] Audit Remediation & WCAG Suite             (0.07s)
+  [PASS] Security, i18n & Tree-Shaking Suite        (12.50s)
+  [PASS] Bilingual Smart Search Suite               (0.07s)
+  [PASS] Seller & Role Isolation Suite              (0.12s)
+  [PASS] Storefront Gating & Routing Suite          (0.12s)
+  [PASS] XSS Prevention & Build Hardening Suite     (0.16s)
+  [PASS] Google Maps Security & Restrictions Suite  (0.10s)
+  [PASS] Profile Redesign & Identity Dashboard Suite (0.07s)
+  [PASS] 3D Web Auth Portal Integration Suite       (0.08s)
+===============================================================
+
+Master Test Runner PASSED! All suites succeeded with 0 errors.
+

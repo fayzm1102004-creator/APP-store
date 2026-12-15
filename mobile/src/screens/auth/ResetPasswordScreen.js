@@ -16,7 +16,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { resetPassword as resetPasswordApi, forgotPassword as forgotPasswordApi } from '../../api/authApi';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 import OtpInput from '../../components/OtpInput';
 import BrandLogo from '../../components/common/BrandLogo';
@@ -318,7 +318,7 @@ const ResetPasswordScreen = ({ route, navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: {
     flex: 1,
     backgroundColor: colors.screenBg,
@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
     paddingBottom: 44,
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#2D323B',
+    borderBottomColor: '#2E3532',
     position: 'relative',
   },
   backButton: {
@@ -457,7 +457,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 8,
     borderBottomWidth: 3,
-    borderBottomColor: '#960B21',
+    borderBottomColor: '#0C2924',
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.28)',
     ...shadows.tactilePrimary,
@@ -482,6 +482,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: colors.primary,
   },
-});
+}));
 
 export default ResetPasswordScreen;

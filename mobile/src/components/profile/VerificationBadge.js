@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 
 export default function VerificationBadge({ profile, role }) {
   const { t } = useTranslation();
@@ -35,10 +35,10 @@ export default function VerificationBadge({ profile, role }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   iconContainer: {
     marginHorizontal: 4,
     justifyContent: 'center',
     alignItems: 'center',
   },
-});
+}));

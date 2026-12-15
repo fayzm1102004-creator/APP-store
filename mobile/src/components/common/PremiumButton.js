@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AnimatedPressable from './AnimatedPressable';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 
 /**
@@ -156,7 +156,7 @@ export default function PremiumButton({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   base: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -216,7 +216,7 @@ const styles = StyleSheet.create({
   primary3D: {
     backgroundColor: colors.primary,
     borderBottomWidth: 3,
-    borderBottomColor: '#960B21',
+    borderBottomColor: '#0C2924',
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.28)',
     borderLeftWidth: 1,
@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   secondary3D: {
     backgroundColor: colors.secondary,
     borderBottomWidth: 3,
-    borderBottomColor: '#0E1114',
+    borderBottomColor: '#181A18',
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.16)',
     borderLeftWidth: 1,
@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     borderBottomWidth: 2.5,
-    borderBottomColor: '#D8D4CF',
+    borderBottomColor: colors.border,
     ...shadows.sm,
   },
   outlineFlat: {
@@ -326,4 +326,4 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '800',
   },
-});
+}));

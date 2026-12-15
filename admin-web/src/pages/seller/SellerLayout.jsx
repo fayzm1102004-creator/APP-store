@@ -146,7 +146,7 @@ export default function SellerLayout() {
   return (
     <div className="min-h-[85vh] flex flex-col space-y-5 pb-16">
       {/* Top Professional Header Bar */}
-      <header className="bg-white rounded-2xl p-4 sm:px-6 sm:py-4 border border-[#ECE9E6] shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-wrap items-center justify-between gap-4">
+      <header className="bg-white rounded-2xl p-4 sm:px-6 sm:py-4 border border-[#E4E1D8] shadow-[0_1px_3px_rgba(0,0,0,0.03)] flex flex-wrap items-center justify-between gap-4">
         {/* Left/Start side: Mobile Hamburger + Breadcrumb */}
         <div className="flex items-center gap-3">
           <button
@@ -159,17 +159,17 @@ export default function SellerLayout() {
           </button>
 
           <div className="space-y-0.5">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#595F69]">
-              <span className="flex items-center gap-1.5 text-[#1F2329] font-bold">
-                <Store className="w-3.5 h-3.5 text-[#C8102E]" />
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#525855]">
+              <span className="flex items-center gap-1.5 text-[#181A18] font-bold">
+                <Store className="w-3.5 h-3.5 text-[#113932]" />
                 <span>{isRTL ? 'بوابة التجار' : 'Merchant Portal'}</span>
               </span>
               <span className="text-slate-300">/</span>
-              <span className="text-[#C8102E] font-bold truncate max-w-[180px] sm:max-w-none">
+              <span className="text-[#113932] font-bold truncate max-w-[180px] sm:max-w-none">
                 {pageTitle}
               </span>
             </div>
-            <h1 className="text-lg sm:text-xl font-black text-[#1F2329] tracking-tight">
+            <h1 className="text-lg sm:text-xl font-black text-[#181A18] tracking-tight">
               {pageTitle}
             </h1>
           </div>
@@ -178,7 +178,7 @@ export default function SellerLayout() {
         {/* Right/End side: Store Identity & Quick Actions */}
         <div className="flex items-center gap-3">
           {/* PDPL 151/2020 Compliance Pill */}
-          <div className="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF8F5] border border-[#ECE9E6] text-[11px] font-bold text-[#595F69]">
+          <div className="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F6F4EF] border border-[#E4E1D8] text-[11px] font-bold text-[#525855]">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
             <span>{isRTL ? 'بيانات المشترين محمية (قانون 151)' : 'PDPL 151/2020 Compliant'}</span>
           </div>
@@ -186,7 +186,7 @@ export default function SellerLayout() {
           {/* Quick Action: Add Product */}
           <Link
             to="/seller/products"
-            className="px-4 py-2 bg-[#C8102E] hover:bg-[#A80D26] text-white font-bold text-xs rounded-xl shadow-xs transition-all active:scale-[0.98] flex items-center gap-1.5"
+            className="px-4 py-2 bg-[#113932] hover:bg-[#0C2924] text-white font-bold text-xs rounded-xl shadow-xs transition-all active:scale-[0.98] flex items-center gap-1.5"
           >
             <Plus className="w-4 h-4" />
             <span className="hidden sm:inline">{isRTL ? 'إضافة منتج' : 'Add Product'}</span>
@@ -200,28 +200,28 @@ export default function SellerLayout() {
             DESKTOP SIDEBAR (RTL: Right side / LTR: Left side)
             ========================================================================= */}
         <aside
-          className={`hidden lg:block bg-white rounded-3xl border border-[#ECE9E6] shadow-[0_1px_3px_rgba(0,0,0,0.03)] transition-all duration-300 sticky top-6 z-20 flex-shrink-0 ${
+          className={`hidden lg:block bg-white rounded-3xl border border-[#E4E1D8] shadow-[0_1px_3px_rgba(0,0,0,0.03)] transition-all duration-300 sticky top-6 z-20 flex-shrink-0 ${
             isSidebarCollapsed ? 'w-20 p-3' : 'w-64 p-5'
           }`}
         >
           {/* Brand & Store Profile Header */}
-          <div className="flex items-center justify-between pb-4 border-b border-[#ECE9E6]/70 mb-4">
+          <div className="flex items-center justify-between pb-4 border-b border-[#E4E1D8]/70 mb-4">
             {!isSidebarCollapsed ? (
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#C8102E] to-[#E31B38] text-white flex items-center justify-center font-black shadow-sm flex-shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#113932] to-[#113932] text-white flex items-center justify-center font-black shadow-sm flex-shrink-0">
                   <Store className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <h3 className="font-black text-sm text-[#1F2329] truncate">
+                  <h3 className="font-black text-sm text-[#181A18] truncate">
                     {userName || (isRTL ? 'متجر التاجر' : 'Merchant Store')}
                   </h3>
-                  <span className="text-[10px] font-bold text-[#D6A33A] uppercase tracking-wider block">
+                  <span className="text-[10px] font-bold text-[#D95D39] uppercase tracking-wider block">
                     {isRTL ? 'تاجر معتمد 🇪🇬' : 'Verified Seller 🇪🇬'}
                   </span>
                 </div>
               </div>
             ) : (
-              <div className="mx-auto w-10 h-10 rounded-xl bg-[#C8102E] text-white flex items-center justify-center shadow-xs">
+              <div className="mx-auto w-10 h-10 rounded-xl bg-[#113932] text-white flex items-center justify-center shadow-xs">
                 <Store className="w-5 h-5" />
               </div>
             )}
@@ -230,7 +230,7 @@ export default function SellerLayout() {
             <button
               type="button"
               onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-              className="p-1.5 rounded-lg text-[#595F69] hover:text-[#1F2329] hover:bg-[#FAF8F5] transition-colors"
+              className="p-1.5 rounded-lg text-[#525855] hover:text-[#181A18] hover:bg-[#F6F4EF] transition-colors"
               title={isSidebarCollapsed ? (isRTL ? 'توسيع القائمة' : 'Expand Sidebar') : (isRTL ? 'طي القائمة' : 'Collapse Sidebar')}
             >
               {isSidebarCollapsed ? (
@@ -265,8 +265,8 @@ export default function SellerLayout() {
                           className={({ isActive }) =>
                             `flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-extrabold transition-all duration-200 ${
                               isActive
-                                ? 'bg-[#C8102E] text-white shadow-xs'
-                                : 'text-[#595F69] hover:text-[#1F2329] hover:bg-[#FAF8F5]'
+                                ? 'bg-[#113932] text-white shadow-xs'
+                                : 'text-[#525855] hover:text-[#181A18] hover:bg-[#F6F4EF]'
                             } ${isSidebarCollapsed ? 'justify-center' : ''}`
                           }
                         >
@@ -303,16 +303,16 @@ export default function SellerLayout() {
             >
               <div className="space-y-5">
                 {/* Drawer Header */}
-                <div className="flex items-center justify-between pb-4 border-b border-[#ECE9E6]">
+                <div className="flex items-center justify-between pb-4 border-b border-[#E4E1D8]">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-[#C8102E] text-white flex items-center justify-center font-black">
+                    <div className="w-9 h-9 rounded-xl bg-[#113932] text-white flex items-center justify-center font-black">
                       <Store className="w-4 h-4" />
                     </div>
                     <div>
-                      <h3 className="font-black text-sm text-[#1F2329]">
+                      <h3 className="font-black text-sm text-[#181A18]">
                         {userName || (isRTL ? 'متجر التاجر' : 'Merchant Store')}
                       </h3>
-                      <span className="text-[10px] font-bold text-[#D6A33A]">
+                      <span className="text-[10px] font-bold text-[#D95D39]">
                         {isRTL ? 'بوابة التجار المعتمدين' : 'Verified Seller Portal'}
                       </span>
                     </div>
@@ -350,8 +350,8 @@ export default function SellerLayout() {
                                 className={({ isActive }) =>
                                   `flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-extrabold transition-colors ${
                                     isActive
-                                      ? 'bg-[#C8102E] text-white shadow-xs'
-                                      : 'text-[#595F69] hover:text-[#1F2329] hover:bg-[#FAF8F5]'
+                                      ? 'bg-[#113932] text-white shadow-xs'
+                                      : 'text-[#525855] hover:text-[#181A18] hover:bg-[#F6F4EF]'
                                   }`
                                 }
                               >
@@ -368,7 +368,7 @@ export default function SellerLayout() {
               </div>
 
               {/* Drawer Footer */}
-              <div className="pt-4 border-t border-[#ECE9E6] text-[10px] text-[#595F69] space-y-1">
+              <div className="pt-4 border-t border-[#E4E1D8] text-[10px] text-[#525855] space-y-1">
                 <span>{isRTL ? 'سوق مصر • منصة التجارة المتكاملة' : 'Egypt Shop • Commerce Platform'}</span>
                 <span className="block text-slate-400">
                   {isRTL ? 'حماية بيانات المشترين وفق قانون 151/2020' : 'Compliant with Egyptian PDPL 151/2020'}

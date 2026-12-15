@@ -12,7 +12,7 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import tw from '../../theme/tw';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 import { promptBiometricAuth } from '../../utils/biometrics';
 import BrandLogo from '../../components/common/BrandLogo';
@@ -88,7 +88,7 @@ export default function UnlockScreen({
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#14171B" />
+      <StatusBar barStyle="light-content" backgroundColor="#212523" />
 
       {/* Ambient background lighting */}
       <View style={styles.decorCircleRed} />
@@ -107,7 +107,7 @@ export default function UnlockScreen({
 
         {/* User Identifier Card */}
         <View style={styles.userCard}>
-          <MaterialCommunityIcons name="account-circle-outline" size={18} color="#D8D4CF" />
+          <MaterialCommunityIcons name="account-circle-outline" size={18} color="#E4E1D8" />
           <Text style={[styles.userName, isRTL ? tw`mr-2` : tw`ml-2`]} numberOfLines={1}>
             {userName || userEmail || t('unlock.registeredUser', 'المستخدم المسجل')}
           </Text>
@@ -169,7 +169,7 @@ export default function UnlockScreen({
             disabled={isAuthenticating}
             scaleTo={0.96}
           >
-            <MaterialCommunityIcons name="key-outline" size={18} color="#D8D4CF" />
+            <MaterialCommunityIcons name="key-outline" size={18} color="#E4E1D8" />
             <Text style={[styles.passwordText, isRTL ? tw`mr-2` : tw`ml-2`]}>
               {t('biometrics.usePassword', 'استخدم كلمة المرور')}
             </Text>
@@ -180,10 +180,10 @@ export default function UnlockScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: {
     flex: 1,
-    backgroundColor: '#14171B',
+    backgroundColor: '#212523',
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',
@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
   appTitle: {
     fontSize: 24,
     fontWeight: '900',
-    color: '#FAF8F5',
+    color: '#F6F4EF',
     letterSpacing: 0.3,
     marginBottom: 4,
     textAlign: 'center',
@@ -234,16 +234,16 @@ const styles = StyleSheet.create({
   userCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#1F2329',
+    backgroundColor: '#181A18',
     paddingVertical: 7,
     paddingHorizontal: 16,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#3A3F4A',
+    borderColor: '#2E3532',
     marginBottom: 32,
   },
   userName: {
-    color: '#ECE9E6',
+    color: '#DCE7E3',
     fontSize: 13,
     fontWeight: '600',
   },
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
   promptText: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#FAF8F5',
+    color: '#F6F4EF',
     marginBottom: 6,
     textAlign: 'center',
   },
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
     height: 50,
     borderRadius: 16,
     borderBottomWidth: 3,
-    borderBottomColor: '#960B21',
+    borderBottomColor: '#0C2924',
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.28)',
     ...shadows.tactilePrimary,
@@ -331,17 +331,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#1F2329',
+    backgroundColor: '#181A18',
     height: 48,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#3A3F4A',
+    borderColor: '#2E3532',
     borderBottomWidth: 3,
     borderBottomColor: '#121518',
   },
   passwordText: {
-    color: '#ECE9E6',
+    color: '#DCE7E3',
     fontWeight: '700',
     fontSize: 14,
   },
-});
+}));

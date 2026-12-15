@@ -28,7 +28,7 @@ import { formatCurrency } from '../../utils/currency';
 import { isValidEgyptianPhone, normalizeEgyptianPhone } from '../../utils/egyptianPhone';
 import { getImageUrl } from '../../utils/imageUrl';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 
 export default function CheckoutScreen({ route, navigation }) {
@@ -1322,7 +1322,7 @@ export default function CheckoutScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: {
     flex: 1,
     backgroundColor: colors.screenBg,
@@ -1479,7 +1479,7 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 9,
     borderWidth: 2,
-    borderColor: '#CBD5E1',
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1522,7 +1522,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.cardBg,
     paddingHorizontal: 12,
     fontSize: 13,
     color: colors.textPrimary,
@@ -1533,14 +1533,14 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.cardBg,
     overflow: 'hidden',
   },
   phonePrefixBox: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 10,
-    backgroundColor: '#FAF8F5',
+    backgroundColor: colors.screenBg,
     borderRightWidth: 1,
     borderRightColor: colors.border,
     gap: 4,
@@ -1579,7 +1579,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.cardBg,
     width: 160,
   },
   savedAddressCardActive: {
@@ -1603,7 +1603,7 @@ const styles = StyleSheet.create({
   },
   savedAddressStreetText: {
     fontSize: 9,
-    color: '#94A3B8',
+    color: colors.textMuted,
     marginTop: 2,
   },
   pinLocationNudgeBanner: {
@@ -1629,7 +1629,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.cardBg,
   },
   cityPillActive: {
     borderColor: colors.primary,
@@ -1648,7 +1648,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.cardBg,
     marginBottom: 8,
   },
   pickupPointCardActive: {
@@ -1683,7 +1683,7 @@ const styles = StyleSheet.create({
   },
   noPickupBox: {
     padding: 12,
-    backgroundColor: '#FAF8F5',
+    backgroundColor: colors.screenBg,
     borderRadius: 12,
     alignItems: 'center',
   },
@@ -1744,7 +1744,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   vendorParcelBox: {
-    backgroundColor: '#FAF8F5',
+    backgroundColor: colors.screenBg,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 12,
@@ -1770,7 +1770,7 @@ const styles = StyleSheet.create({
   fromCityBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.cardBg,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 6,
@@ -1784,10 +1784,10 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   vendorItemsList: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.cardBg,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#ECE9E6',
+    borderColor: colors.border,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
@@ -1834,7 +1834,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 10,
-    backgroundColor: '#FAF8F5',
+    backgroundColor: colors.screenBg,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
@@ -1882,7 +1882,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     fontSize: 12,
     fontWeight: '800',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.cardBg,
     letterSpacing: 0.5,
   },
   applyCouponBtn: {
@@ -1893,7 +1893,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderBottomWidth: 2,
-    borderBottomColor: '#0E1114',
+    borderBottomColor: '#181A18',
     ...shadows.tactile,
   },
   applyCouponBtnDisabled: {
@@ -2081,7 +2081,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderBottomWidth: 3,
-    borderBottomColor: '#960B21',
+    borderBottomColor: '#0C2924',
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.28)',
     ...shadows.tactilePrimary,
@@ -2128,4 +2128,4 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#FFFFFF',
   },
-});
+}));

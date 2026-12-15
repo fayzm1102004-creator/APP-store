@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet, StatusBar } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import i18n from '../locales/i18n';
-import { colors } from '../theme/colors';
+import { colors, createThemedStyles } from '../theme/colors';
 import { sanitizeErrorDetails } from '../utils/errorSanitizer';
 
 export { sanitizeErrorDetails };
@@ -87,7 +87,7 @@ export class ErrorBoundary extends React.Component {
   }
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   safeArea: {
     flex: 1,
     backgroundColor: colors.screenBg,
@@ -173,6 +173,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
   },
-});
+}));
 
 export default ErrorBoundary;

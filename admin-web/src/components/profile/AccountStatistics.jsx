@@ -45,32 +45,32 @@ export default function AccountStatistics({
           {/* Total Store Orders */}
           <Link
             to="/seller/orders"
-            className="bg-white rounded-2xl p-5 border border-[#ECE9E6] hover:border-[#2563EB]/40 shadow-sm transition-all group flex flex-col justify-between"
+            className="bg-white rounded-2xl p-5 border border-[#E4E1D8] hover:border-[#2563EB]/40 shadow-sm transition-all group flex flex-col justify-between"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#595F69] group-hover:text-[#2563EB] transition-colors">
+              <span className="text-xs font-bold text-[#525855] group-hover:text-[#2563EB] transition-colors">
                 {t('profile.myOrdersCount', 'طلباتي')}
               </span>
               <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
                 <ClipboardCheck className="w-4 h-4" />
               </div>
             </div>
-            <span className="text-2xl font-black text-[#1F2329] mt-3 block">
+            <span className="text-2xl font-black text-[#181A18] mt-3 block">
               {deliveredCount}
             </span>
           </Link>
 
           {/* Month Sales Revenue */}
-          <div className="bg-white rounded-2xl p-5 border border-[#ECE9E6] shadow-sm flex flex-col justify-between">
+          <div className="bg-white rounded-2xl p-5 border border-[#E4E1D8] shadow-sm flex flex-col justify-between">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#595F69]">
+              <span className="text-xs font-bold text-[#525855]">
                 {t('profile.statsTotalSales', 'إجمالي المبيعات')}
               </span>
-              <div className="w-9 h-9 rounded-xl bg-amber-50 text-[#D6A33A] flex items-center justify-center">
+              <div className="w-9 h-9 rounded-xl bg-amber-50 text-[#D95D39] flex items-center justify-center">
                 <Coins className="w-4 h-4" />
               </div>
             </div>
-            <span className="text-xl sm:text-2xl font-black text-[#1F2329] mt-3 block truncate">
+            <span className="text-xl sm:text-2xl font-black text-[#181A18] mt-3 block truncate">
               {totalSales}
             </span>
           </div>
@@ -78,25 +78,25 @@ export default function AccountStatistics({
           {/* Active Products */}
           <Link
             to="/seller/products"
-            className="bg-white rounded-2xl p-5 border border-[#ECE9E6] hover:border-[#7C3AED]/40 shadow-sm transition-all group flex flex-col justify-between"
+            className="bg-white rounded-2xl p-5 border border-[#E4E1D8] hover:border-[#7C3AED]/40 shadow-sm transition-all group flex flex-col justify-between"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#595F69] group-hover:text-[#7C3AED] transition-colors">
+              <span className="text-xs font-bold text-[#525855] group-hover:text-[#7C3AED] transition-colors">
                 {t('profile.statsProducts', 'المنتجات')}
               </span>
               <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
                 <Package className="w-4 h-4" />
               </div>
             </div>
-            <span className="text-2xl font-black text-[#1F2329] mt-3 block">
+            <span className="text-2xl font-black text-[#181A18] mt-3 block">
               {productsCount}
             </span>
           </Link>
 
           {/* Fulfillment Rate */}
-          <div className="bg-white rounded-2xl p-5 border border-[#ECE9E6] shadow-sm flex flex-col justify-between">
+          <div className="bg-white rounded-2xl p-5 border border-[#E4E1D8] shadow-sm flex flex-col justify-between">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-[#595F69]">
+              <span className="text-xs font-bold text-[#525855]">
                 {t('profile.statsFulfillment', 'نسبة التنفيذ')}
               </span>
               <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -125,7 +125,7 @@ export default function AccountStatistics({
             </div>
             <Link
               to="/seller/orders"
-              className="text-[#C8102E] font-black hover:underline flex items-center gap-1 flex-shrink-0"
+              className="text-[#113932] font-black hover:underline flex items-center gap-1 flex-shrink-0"
             >
               <span>{t('profile.prepareOrders', 'تجهيز الشحنات')}</span>
               {isRTL ? <ArrowLeft className="w-3 h-3" /> : <ArrowRight className="w-3 h-3" />}
@@ -148,7 +148,7 @@ export default function AccountStatistics({
             </div>
             <Link
               to="/seller/products"
-              className="text-[#C8102E] font-black hover:underline flex items-center gap-1 flex-shrink-0"
+              className="text-[#113932] font-black hover:underline flex items-center gap-1 flex-shrink-0"
             >
               <span>{t('profile.sellerMyProducts', 'كتالوج المنتجات')}</span>
               {isRTL ? <ArrowLeft className="w-3 h-3" /> : <ArrowRight className="w-3 h-3" />}
@@ -172,17 +172,17 @@ export default function AccountStatistics({
       {/* Total Orders */}
       <Link
         to="/orders"
-        className="bg-white rounded-2xl p-5 border border-[#ECE9E6] hover:border-[#C8102E]/40 shadow-sm transition-all group flex flex-col justify-between"
+        className="bg-white rounded-2xl p-5 border border-[#E4E1D8] hover:border-[#113932]/40 shadow-sm transition-all group flex flex-col justify-between"
       >
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-[#595F69] group-hover:text-[#C8102E] transition-colors">
+          <span className="text-xs font-bold text-[#525855] group-hover:text-[#113932] transition-colors">
             {t('profile.myOrdersCount', 'طلباتي')}
           </span>
-          <div className="w-9 h-9 rounded-xl bg-red-50 text-[#C8102E] flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-red-50 text-[#113932] flex items-center justify-center">
             <ShoppingBag className="w-4 h-4" />
           </div>
         </div>
-        <span className="text-2xl font-black text-[#1F2329] mt-3 block">
+        <span className="text-2xl font-black text-[#181A18] mt-3 block">
           {totalOrdersCount}
         </span>
       </Link>
@@ -190,17 +190,17 @@ export default function AccountStatistics({
       {/* Active Orders */}
       <Link
         to="/orders?tab=active"
-        className="bg-white rounded-2xl p-5 border border-[#ECE9E6] hover:border-[#2563EB]/40 shadow-sm transition-all group flex flex-col justify-between"
+        className="bg-white rounded-2xl p-5 border border-[#E4E1D8] hover:border-[#2563EB]/40 shadow-sm transition-all group flex flex-col justify-between"
       >
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-[#595F69] group-hover:text-[#2563EB] transition-colors">
+          <span className="text-xs font-bold text-[#525855] group-hover:text-[#2563EB] transition-colors">
             {t('profile.statsActiveOrders', 'طلبات جارية')}
           </span>
           <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
             <Truck className="w-4 h-4" />
           </div>
         </div>
-        <span className="text-2xl font-black text-[#1F2329] mt-3 block">
+        <span className="text-2xl font-black text-[#181A18] mt-3 block">
           {activeOrdersCount}
         </span>
       </Link>
@@ -208,17 +208,17 @@ export default function AccountStatistics({
       {/* Completed Orders */}
       <Link
         to="/orders?tab=completed"
-        className="bg-white rounded-2xl p-5 border border-[#ECE9E6] hover:border-emerald-500/40 shadow-sm transition-all group flex flex-col justify-between"
+        className="bg-white rounded-2xl p-5 border border-[#E4E1D8] hover:border-emerald-500/40 shadow-sm transition-all group flex flex-col justify-between"
       >
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-[#595F69] group-hover:text-emerald-600 transition-colors">
+          <span className="text-xs font-bold text-[#525855] group-hover:text-emerald-600 transition-colors">
             {t('profile.statsCompletedOrders', 'طلبات مكتملة')}
           </span>
           <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
             <CheckCircle2 className="w-4 h-4" />
           </div>
         </div>
-        <span className="text-2xl font-black text-[#1F2329] mt-3 block">
+        <span className="text-2xl font-black text-[#181A18] mt-3 block">
           {completedOrdersCount}
         </span>
       </Link>
@@ -227,17 +227,17 @@ export default function AccountStatistics({
       <button
         type="button"
         onClick={onAddressClick}
-        className="bg-white rounded-2xl p-5 border border-[#ECE9E6] hover:border-[#D6A33A]/40 shadow-sm transition-all group flex flex-col justify-between text-start"
+        className="bg-white rounded-2xl p-5 border border-[#E4E1D8] hover:border-[#D95D39]/40 shadow-sm transition-all group flex flex-col justify-between text-start"
       >
         <div className="flex items-center justify-between w-full">
-          <span className="text-xs font-bold text-[#595F69] group-hover:text-[#D6A33A] transition-colors">
+          <span className="text-xs font-bold text-[#525855] group-hover:text-[#D95D39] transition-colors">
             {t('profile.addressesCountLabel', 'العناوين')}
           </span>
-          <div className="w-9 h-9 rounded-xl bg-amber-50 text-[#D6A33A] flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-amber-50 text-[#D95D39] flex items-center justify-center">
             <MapPin className="w-4 h-4" />
           </div>
         </div>
-        <span className="text-2xl font-black text-[#1F2329] mt-3 block">
+        <span className="text-2xl font-black text-[#181A18] mt-3 block">
           {addressesCount}
         </span>
       </button>

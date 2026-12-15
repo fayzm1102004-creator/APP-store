@@ -1,65 +1,118 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Arabic', sans-serif;
 
-  --color-primary: #C8102E;
-  --color-primary-hover: #A80D26;
-  --color-primary-soft: #FDF2F4;
-  --color-primary-border: #F8CAD1;
+  /* Core Brand Colors — Egy Shop */
+  --color-primary: #113932;
+  --color-primary-hover: #0C2924;
+  --color-primary-soft: #DCE7E3;
+  --color-primary-border: #B6CEC6;
 
-  --color-secondary: #1F2329;
-  --color-secondary-hover: #14171B;
-  --color-secondary-light: #2D323B;
-  --color-secondary-border: #3A3F4A;
+  --color-secondary: #181A18;
+  --color-secondary-hover: #0F110F;
+  --color-secondary-light: #212523;
+  --color-secondary-border: #2E3532;
 
-  --color-brand-bg: #FAF8F5;
+  --color-brand-bg: #F6F4EF;
   --color-brand-card: #FFFFFF;
 
-  --color-accent: #D6A33A;
-  --color-accent-hover: #C08F2D;
-  --color-accent-soft: #FBF6EC;
-  --color-accent-border: #EBD6A7;
-  --color-accent-text: #8A5A00;
-  --color-accent-contrast: #8A5A00;
+  --color-accent: #D95D39;
+  --color-accent-hover: #BF4B29;
+  --color-accent-soft: #FBEAE4;
+  --color-accent-border: #F3C9BA;
+  --color-accent-text: #A83E1E;
+  --color-accent-contrast: #FFFFFF;
 
-  --color-neutral: #ECE9E6;
-  --color-neutral-dark: #D8D4CF;
-  --color-neutral-text: #595F69;
+  --color-neutral: #DCE7E3;
+  --color-neutral-dark: #C4D6D0;
+  --color-neutral-text: #525855;
 
-  /* Aliasing legacy orange tokens to the deep Egyptian red palette */
-  --color-orange-50: #FDF2F4;
-  --color-orange-100: #FBE4E8;
-  --color-orange-200: #F8CAD1;
-  --color-orange-300: #F099A7;
-  --color-orange-400: #E24863;
-  --color-orange-500: #C8102E;
-  --color-orange-600: #A80D26;
-  --color-orange-700: #8D0A1F;
-  --color-orange-800: #750A1B;
-  --color-orange-900: #620A17;
-  --color-orange-950: #3B030D;
+  /* Semantic Status Colors */
+  --color-success: #1F7A5A;
+  --color-success-soft: #E6F4EE;
+  --color-warning: #D99B26;
+  --color-warning-soft: #FDF5E6;
+  --color-danger: #C43E3E;
+  --color-danger-soft: #FDECEC;
+  --color-info: #2B6C86;
+  --color-info-soft: #E8F3F7;
 
-  /* Aliasing amber to the muted Egyptian gold */
-  --color-amber-400: #E5B44E;
-  --color-amber-500: #D6A33A;
-  --color-amber-600: #C08F2D;
+  /* Aliasing legacy orange tokens to Egy Shop Deep Forest Green & Terracotta scale */
+  --color-orange-50: #FBEAE4;
+  --color-orange-100: #F7D8CC;
+  --color-orange-200: #F3C9BA;
+  --color-orange-300: #EB9B82;
+  --color-orange-400: #E36F4B;
+  --color-orange-500: #D95D39;
+  --color-orange-600: #BF4B29;
+  --color-orange-700: #A83E1E;
+  --color-orange-800: #873117;
+  --color-orange-900: #6B2612;
+  --color-orange-950: #3D1408;
+
+  /* Aliasing amber to muted warm gold (ratings & warnings) */
+  --color-amber-400: #E5B14B;
+  --color-amber-500: #D99B26;
+  --color-amber-600: #B8801A;
 }
 
 @layer base {
   :root {
-    --primary: #C8102E;
-    --primary-soft: #FDF2F4;
-    --secondary: #1F2329;
-    --accent: #D6A33A;
-    --accent-hover: #C08F2D;
-    --accent-text: #8A5A00;
-    --screen-bg: #FAF8F5;
+    color-scheme: light;
+    --primary: #113932;
+    --primary-hover: #0C2924;
+    --primary-soft: #DCE7E3;
+    --primary-border: #B6CEC6;
+    --secondary: #181A18;
+    --accent: #D95D39;
+    --accent-hover: #BF4B29;
+    --accent-soft: #FBEAE4;
+    --accent-text: #A83E1E;
+    --screen-bg: #F6F4EF;
     --card-bg: #FFFFFF;
-    --neutral: #ECE9E6;
-    --text-primary: #1F2329;
-    --text-secondary: #595F69;
-    --border-color: #ECE9E6;
+    --promo-bg: #113932;
+    --soft-surface: #DCE7E3;
+    --neutral: #DCE7E3;
+    --text-primary: #181A18;
+    --text-secondary: #525855;
+    --text-muted: #858C88;
+    --border-color: #E4E1D8;
+    --success: #1F7A5A;
+    --success-soft: #E6F4EE;
+    --warning: #D99B26;
+    --danger: #C43E3E;
+    --danger-soft: #FDECEC;
+    --info: #2B6C86;
+  }
+
+  .dark {
+    color-scheme: dark;
+    --primary: #2E8B78;
+    --primary-hover: #247262;
+    --primary-soft: #113932;
+    --primary-border: #235A4E;
+    --secondary: #113932;
+    --accent: #E36F4B;
+    --accent-hover: #EC8260;
+    --accent-soft: rgba(227, 111, 75, 0.16);
+    --accent-text: #F08A6B;
+    --screen-bg: #181A18;
+    --card-bg: #212523;
+    --promo-bg: #113932;
+    --soft-surface: #2A302D;
+    --neutral: #2A302D;
+    --text-primary: #F6F4EF;
+    --text-secondary: #A3ABA7;
+    --text-muted: #858C88;
+    --border-color: #2E3532;
+    --success: #2A9D74;
+    --success-soft: rgba(31, 122, 90, 0.2);
+    --warning: #E5AE3E;
+    --danger: #E05A5A;
+    --danger-soft: rgba(196, 62, 62, 0.2);
+    --info: #4696B5;
   }
 
   body {
@@ -69,7 +122,104 @@
     margin: 0;
     padding: 0;
     min-height: 100vh;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
+}
+
+/* ─── Egy Shop Dark Mode Surface & Token Remapping ─────────────────────────
+   Ensures EVERY card, surface, input, modal, border, and text element across
+   all storefront, buyer, seller, and admin views transforms to Dark Mode. */
+.dark .bg-\[\#F6F4EF\],
+.dark .bg-slate-50,
+.dark .bg-gray-50 {
+  background-color: #181A18 !important;
+}
+.dark .bg-white,
+.dark .bg-white\/95,
+.dark .bg-white\/90,
+.dark .bg-white\/80 {
+  background-color: #212523 !important;
+}
+.dark .bg-\[\#DCE7E3\],
+.dark .bg-\[\#E4E1D8\],
+.dark .bg-slate-100,
+.dark .bg-gray-100,
+.dark .bg-slate-200 {
+  background-color: #2A302D !important;
+}
+.dark .bg-\[\#FBEAE4\] {
+  background-color: rgba(227, 111, 75, 0.16) !important;
+}
+.dark .bg-\[\#E6F4EE\] {
+  background-color: rgba(31, 122, 90, 0.2) !important;
+}
+.dark .bg-\[\#FDECEC\] {
+  background-color: rgba(196, 62, 62, 0.2) !important;
+}
+.dark .text-\[\#181A18\],
+.dark .text-slate-900,
+.dark .text-slate-800,
+.dark .text-gray-900,
+.dark .text-gray-800 {
+  color: #F6F4EF !important;
+}
+.dark .text-\[\#525855\],
+.dark .text-slate-700,
+.dark .text-slate-600,
+.dark .text-slate-500,
+.dark .text-gray-700,
+.dark .text-gray-600,
+.dark .text-gray-500 {
+  color: #A3ABA7 !important;
+}
+.dark .text-\[\#113932\] {
+  color: #2E8B78 !important;
+}
+.dark .text-\[\#D95D39\] {
+  color: #E36F4B !important;
+}
+.dark .border-\[\#E4E1D8\],
+.dark .border-\[\#DCE7E3\],
+.dark .border-slate-100,
+.dark .border-slate-200,
+.dark .border-slate-300,
+.dark .border-gray-100,
+.dark .border-gray-200,
+.dark .border-gray-300,
+.dark .divide-slate-100 > :not(:last-child),
+.dark .divide-slate-200 > :not(:last-child),
+.dark .divide-gray-100 > :not(:last-child),
+.dark .divide-gray-200 > :not(:last-child) {
+  border-color: #2E3532 !important;
+}
+.dark .border-\[\#B6CEC6\] {
+  border-color: #235A4E !important;
+}
+.dark .hover\:bg-\[\#DCE7E3\]:hover,
+.dark .hover\:bg-\[\#F6F4EF\]:hover,
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-slate-100:hover,
+.dark .hover\:bg-gray-50:hover,
+.dark .hover\:bg-gray-100:hover,
+.dark .hover\:bg-white:hover {
+  background-color: #2A302D !important;
+}
+.dark .hover\:text-\[\#113932\]:hover {
+  color: #2E8B78 !important;
+}
+.dark .hover\:text-\[\#D95D39\]:hover {
+  color: #E36F4B !important;
+}
+.dark input:not(.luxury-input),
+.dark textarea:not(.luxury-input),
+.dark select:not(.luxury-input) {
+  background-color: #2A302D;
+  color: #F6F4EF;
+  border-color: #2E3532;
+}
+.dark input:not(.luxury-input)::placeholder,
+.dark textarea:not(.luxury-input)::placeholder {
+  color: #858C88;
 }
 
 /* Custom scrollbars */
@@ -78,25 +228,25 @@
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #FAF8F5;
+  background: var(--screen-bg);
 }
 ::-webkit-scrollbar-thumb {
-  background: #ECE9E6;
+  background: var(--border-color);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #D8D4CF;
+  background: var(--text-muted);
 }
 
-/* ─── Egypt Shop 3D Authentication Portal Styles ─────────────────────────── */
+/* ─── Egy Shop 3D Authentication Portal Styles ───────────────────────────── */
 .luxury-stage-bg {
-  background-color: #0E1114;
+  background-color: #181A18;
   background-image:
-    radial-gradient(circle at 82% 16%, rgba(150, 11, 33, 0.34), transparent 46%),
-    radial-gradient(circle at 18% 82%, rgba(214, 163, 58, 0.18), transparent 48%),
-    radial-gradient(circle at 50% 48%, rgba(200, 16, 46, 0.10), transparent 62%),
-    linear-gradient(to right, rgba(214, 163, 58, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(214, 163, 58, 0.045) 1px, transparent 1px);
+    radial-gradient(circle at 82% 16%, rgba(17, 57, 50, 0.55), transparent 48%),
+    radial-gradient(circle at 18% 82%, rgba(217, 93, 57, 0.22), transparent 48%),
+    radial-gradient(circle at 50% 48%, rgba(46, 139, 120, 0.14), transparent 62%),
+    linear-gradient(to right, rgba(220, 231, 227, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(220, 231, 227, 0.045) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 100% 100%, 48px 48px, 48px 48px;
 }
 
@@ -128,16 +278,27 @@
   width: 100%;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  background: linear-gradient(160deg, #F8F7F4 0%, #F3EFE9 65%, #E9E4DC 100%);
-  color: #0E1114;
-  border: 1.5px solid rgba(214, 163, 58, 0.55);
+  background: linear-gradient(160deg, #F6F4EF 0%, #EFECE5 65%, #E4E1D8 100%);
+  color: #181A18;
+  border: 1.5px solid rgba(17, 57, 50, 0.35);
   box-shadow:
     0 34px 75px -16px rgba(0, 0, 0, 0.88),
-    0 14px 36px -10px rgba(150, 11, 33, 0.32),
+    0 14px 36px -10px rgba(17, 57, 50, 0.38),
     0 0 0 1px rgba(255, 255, 255, 0.85) inset,
-    0 -3px 0 0 #E9E4DC inset;
+    0 -3px 0 0 #E4E1D8 inset;
   border-radius: 1.75rem;
   overflow: hidden;
+}
+
+.dark .luxury-card-face {
+  background: linear-gradient(160deg, #212523 0%, #1C201E 65%, #181A18 100%);
+  color: #F6F4EF;
+  border: 1.5px solid rgba(46, 139, 120, 0.4);
+  box-shadow:
+    0 34px 75px -16px rgba(0, 0, 0, 0.92),
+    0 14px 36px -10px rgba(17, 57, 50, 0.5),
+    0 0 0 1px rgba(46, 139, 120, 0.15) inset,
+    0 -3px 0 0 #2E3532 inset;
 }
 
 .card-face-front {
@@ -162,8 +323,8 @@
   border-radius: 1.75rem;
   background: radial-gradient(
     circle 290px at var(--mouse-x, 50%) var(--mouse-y, 25%),
-    rgba(214, 163, 58, 0.22),
-    rgba(200, 16, 46, 0.07) 45%,
+    rgba(217, 93, 57, 0.16),
+    rgba(17, 57, 50, 0.08) 45%,
     transparent 75%
   );
   opacity: 0.9;
@@ -172,59 +333,82 @@
 }
 
 .luxury-input {
-  background-color: #E9E4DC;
-  color: #0E1114;
-  border: 1.5px solid rgba(14, 17, 20, 0.12);
-  box-shadow: inset 0 2px 4px rgba(14, 17, 20, 0.06);
+  background-color: #DCE7E3;
+  color: #181A18;
+  border: 1.5px solid rgba(24, 26, 24, 0.14);
+  box-shadow: inset 0 2px 4px rgba(24, 26, 24, 0.05);
   transition: all 0.24s ease;
 }
 
+.dark .luxury-input {
+  background-color: #2A302D;
+  color: #F6F4EF;
+  border-color: #2E3532;
+}
+
 .luxury-input::placeholder {
-  color: rgba(14, 17, 20, 0.46);
+  color: #525855;
+}
+
+.dark .luxury-input::placeholder {
+  color: #A3ABA7;
 }
 
 .luxury-input:hover {
-  border-color: rgba(214, 163, 58, 0.65);
-  background-color: #EFECE6;
+  border-color: rgba(17, 57, 50, 0.55);
+  background-color: #E5EEEB;
+}
+
+.dark .luxury-input:hover {
+  border-color: rgba(46, 139, 120, 0.65);
+  background-color: #303734;
 }
 
 .luxury-input:focus {
   outline: none;
-  background-color: #F8F7F4;
-  border-color: #C8102E;
+  background-color: #FFFFFF;
+  border-color: #113932;
   box-shadow:
-    0 0 0 3.5px rgba(200, 16, 46, 0.16),
-    0 6px 16px -4px rgba(214, 163, 58, 0.24);
+    0 0 0 3.5px rgba(17, 57, 50, 0.16),
+    0 6px 16px -4px rgba(217, 93, 57, 0.2);
+}
+
+.dark .luxury-input:focus {
+  background-color: #212523;
+  border-color: #2E8B78;
+  box-shadow:
+    0 0 0 3.5px rgba(46, 139, 120, 0.25),
+    0 6px 16px -4px rgba(227, 111, 75, 0.2);
 }
 
 .btn-crimson-3d {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #C8102E 0%, #960B21 100%);
-  color: #F8F7F4;
-  border: 1.5px solid #D6A33A;
+  background: linear-gradient(135deg, #113932 0%, #0C2924 100%);
+  color: #F6F4EF;
+  border: 1.5px solid #D95D39;
   box-shadow:
-    0 12px 26px -6px rgba(200, 16, 46, 0.5),
-    0 4px 0 0 #660615,
-    0 1px 0 0 rgba(248, 247, 244, 0.35) inset;
+    0 12px 26px -6px rgba(17, 57, 50, 0.55),
+    0 4px 0 0 #071A17,
+    0 1px 0 0 rgba(246, 244, 239, 0.3) inset;
   transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.2s ease;
 }
 
 .btn-crimson-3d:hover:not(:disabled) {
   transform: translateY(-2px);
-  filter: brightness(1.06);
+  filter: brightness(1.08);
   box-shadow:
-    0 16px 32px -6px rgba(200, 16, 46, 0.62),
-    0 0 18px rgba(214, 163, 58, 0.35),
-    0 6px 0 0 #660615,
-    0 1px 0 0 rgba(248, 247, 244, 0.45) inset;
+    0 16px 32px -6px rgba(17, 57, 50, 0.65),
+    0 0 18px rgba(217, 93, 57, 0.32),
+    0 6px 0 0 #071A17,
+    0 1px 0 0 rgba(246, 244, 239, 0.4) inset;
 }
 
 .btn-crimson-3d:active:not(:disabled) {
   transform: translateY(3px);
   box-shadow:
-    0 5px 14px -2px rgba(200, 16, 46, 0.45),
-    0 1px 0 0 #660615;
+    0 5px 14px -2px rgba(17, 57, 50, 0.48),
+    0 1px 0 0 #071A17;
 }
 
 .btn-gold-sheen::after {
@@ -236,10 +420,10 @@
   height: 200%;
   background: linear-gradient(
     to left,
-    rgba(214, 163, 58, 0) 0%,
-    rgba(248, 247, 244, 0.32) 45%,
-    rgba(214, 163, 58, 0.36) 55%,
-    rgba(214, 163, 58, 0) 100%
+    rgba(217, 93, 57, 0) 0%,
+    rgba(246, 244, 239, 0.28) 45%,
+    rgba(217, 93, 57, 0.3) 55%,
+    rgba(217, 93, 57, 0) 100%
   );
   transform: rotate(25deg);
   animation: goldSheenSweep 4.2s infinite;
@@ -298,7 +482,7 @@
 
 .lock-engaged {
   animation: lockGoldEngage 0.52s ease-out;
-  filter: drop-shadow(0 0 18px rgba(214, 163, 58, 0.7));
+  filter: drop-shadow(0 0 18px rgba(217, 93, 57, 0.65));
 }
 
 @keyframes cartChassisBounce {

@@ -15,20 +15,20 @@ import { useTranslation } from 'react-i18next';
 import { getCategories } from '../../api/categoriesApi';
 import { getCategoryIconName } from '../../utils/categoryIcons';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 
 const CATEGORY_ACCENT_COLORS = {
-  all: { bg: colors.primarySoft, iconBg: colors.primary, iconColor: '#FFF', border: '#F8CAD1' },
+  all: { bg: colors.primarySoft, iconBg: colors.primary, iconColor: '#FFF', border: '#B6CEC6' },
   electronics: { bg: '#EFF6FF', iconBg: '#2563EB', iconColor: '#FFF', border: '#BFDBFE' },
   clothing: { bg: '#FDF2F8', iconBg: '#DB2777', iconColor: '#FFF', border: '#FBCFE8' },
-  shoes: { bg: '#FBF6EC', iconBg: '#D6A33A', iconColor: '#FFF', border: '#EBD6A7' },
+  shoes: { bg: '#FBEAE4', iconBg: '#D95D39', iconColor: '#FFF', border: '#F3C9BA' },
   home: { bg: '#ECFDF5', iconBg: '#059669', iconColor: '#FFF', border: '#A7F3D0' },
   beauty: { bg: '#FFF1F2', iconBg: '#F43F5E', iconColor: '#FFF', border: '#FECDD3' },
   kids: { bg: '#FFF7ED', iconBg: '#F97316', iconColor: '#FFF', border: '#FED7AA' },
   sports: { bg: '#F0FDFA', iconBg: '#0D9488', iconColor: '#FFF', border: '#99F6E4' },
   accessories: { bg: '#EEF2FF', iconBg: '#4F46E5', iconColor: '#FFF', border: '#C7D2FE' },
-  other: { bg: '#FAF8F5', iconBg: '#1F2329', iconColor: '#FFF', border: '#ECE9E6' },
+  other: { bg: '#F6F4EF', iconBg: '#181A18', iconColor: '#FFF', border: '#DCE7E3' },
 };
 
 export default function CategoriesScreen({ navigation }) {
@@ -86,7 +86,7 @@ export default function CategoriesScreen({ navigation }) {
   const renderHeader = () => (
     <View style={styles.bannerContainer}>
       <LinearGradient
-        colors={['#14171B', '#1F2329', '#2B1318']}
+        colors={['#212523', '#181A18', '#2B1318']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.bannerGradient}
@@ -192,7 +192,7 @@ export default function CategoriesScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   screen: {
     flex: 1,
   },
@@ -286,13 +286,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cardBg,
     borderColor: 'rgba(236, 233, 230, 0.95)',
     borderBottomWidth: 2.5,
-    borderBottomColor: '#D8D4CF',
+    borderBottomColor: colors.border,
   },
   allCategoryCard: {
     backgroundColor: colors.primarySoft,
     borderColor: colors.primaryBorder,
     borderBottomWidth: 2.5,
-    borderBottomColor: '#F8CAD1',
+    borderBottomColor: '#B6CEC6',
   },
 
   iconWrap: {
@@ -328,4 +328,4 @@ const styles = StyleSheet.create({
   arrowPillAll: {
     backgroundColor: 'rgba(200, 16, 46, 0.08)',
   },
-});
+}));

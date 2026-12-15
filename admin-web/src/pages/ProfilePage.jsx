@@ -595,27 +595,27 @@ export default function ProfilePage() {
           />
 
           {/* Optional Personal Addresses for Shopping */}
-          <div className="bg-white rounded-3xl p-5 border border-[#ECE9E6] shadow-sm">
+          <div className="bg-white rounded-3xl p-5 border border-[#E4E1D8] shadow-sm">
             <button
               type="button"
               onClick={() => setShowPersonalAddresses((prev) => !prev)}
               className="w-full flex items-center justify-between text-start"
             >
               <div>
-                <h3 className="text-xs font-black text-[#1F2329]">
+                <h3 className="text-xs font-black text-[#181A18]">
                   {t('profile.sellerPersonalAddresses', 'العناوين الشخصية للتسوق')} ({addresses.length})
                 </h3>
-                <p className="text-[11px] text-[#595F69] mt-0.5">
+                <p className="text-[11px] text-[#525855] mt-0.5">
                   {t('profile.sellerPersonalAddressesDesc', 'عناوينك الخاصة في حال قمت بالشراء من تجار آخرين')}
                 </p>
               </div>
-              <span className="text-xs font-bold text-[#C8102E] hover:underline">
+              <span className="text-xs font-bold text-[#113932] hover:underline">
                 {showPersonalAddresses ? (isRTL ? 'إخفاء' : 'Hide') : (isRTL ? 'عرض العناوين' : 'Show')}
               </span>
             </button>
 
             {showPersonalAddresses && (
-              <div className="mt-4 pt-4 border-t border-[#ECE9E6]">
+              <div className="mt-4 pt-4 border-t border-[#E4E1D8]">
                 <AddressBookCard
                   addresses={addresses}
                   loading={addressesLoading}
@@ -665,16 +665,16 @@ export default function ProfilePage() {
       {/* ─── MODAL 1: Edit Name ─── */}
       {showEditNameModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#ECE9E6] space-y-4">
-            <div className="flex items-center justify-between border-b border-[#ECE9E6] pb-3">
-              <h3 className="font-black text-sm text-[#1F2329] flex items-center gap-2">
-                <User className="w-4 h-4 text-[#C8102E]" />
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#E4E1D8] space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E4E1D8] pb-3">
+              <h3 className="font-black text-sm text-[#181A18] flex items-center gap-2">
+                <User className="w-4 h-4 text-[#113932]" />
                 <span>{t('profile.editName', 'تعديل الاسم')}</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setShowEditNameModal(false)}
-                className="text-[#595F69] hover:text-[#1F2329]"
+                className="text-[#525855] hover:text-[#181A18]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -694,7 +694,7 @@ export default function ProfilePage() {
 
             <form onSubmit={handleUpdateProfile} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#1F2329] mb-1">
+                <label className="block text-xs font-bold text-[#181A18] mb-1">
                   {t('auth.name')}
                 </label>
                 <input
@@ -702,22 +702,22 @@ export default function ProfilePage() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] text-xs text-[#1F2329] outline-none focus:ring-2 focus:ring-[#C8102E]/20 focus:border-[#C8102E]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] text-xs text-[#181A18] outline-none focus:ring-2 focus:ring-[#113932]/20 focus:border-[#113932]"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#ECE9E6]">
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#E4E1D8]">
                 <button
                   type="button"
                   onClick={() => setShowEditNameModal(false)}
-                  className="px-4 py-2 bg-[#FAF8F5] hover:bg-[#ECE9E6] text-[#595F69] text-xs font-bold rounded-xl transition-colors"
+                  className="px-4 py-2 bg-[#F6F4EF] hover:bg-[#DCE7E3] text-[#525855] text-xs font-bold rounded-xl transition-colors"
                 >
                   {t('common.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={profileSaving}
-                  className="px-5 py-2 bg-[#C8102E] hover:bg-[#A80D26] text-white text-xs font-bold rounded-xl shadow-md shadow-[#C8102E]/20 disabled:opacity-50 transition-all"
+                  className="px-5 py-2 bg-[#113932] hover:bg-[#0C2924] text-white text-xs font-bold rounded-xl shadow-md shadow-[#113932]/20 disabled:opacity-50 transition-all"
                 >
                   {profileSaving ? (isRTL ? 'جاري الحفظ...' : 'Saving...') : t('common.save')}
                 </button>
@@ -730,16 +730,16 @@ export default function ProfilePage() {
       {/* ─── MODAL 2: Change Password ─── */}
       {showPasswordModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#ECE9E6] space-y-4">
-            <div className="flex items-center justify-between border-b border-[#ECE9E6] pb-3">
-              <h3 className="font-black text-sm text-[#1F2329] flex items-center gap-2">
-                <Key className="w-4 h-4 text-[#C8102E]" />
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#E4E1D8] space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E4E1D8] pb-3">
+              <h3 className="font-black text-sm text-[#181A18] flex items-center gap-2">
+                <Key className="w-4 h-4 text-[#113932]" />
                 <span>{t('profile.changePassword', 'تغيير كلمة المرور')}</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setShowPasswordModal(false)}
-                className="text-[#595F69] hover:text-[#1F2329]"
+                className="text-[#525855] hover:text-[#181A18]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -759,7 +759,7 @@ export default function ProfilePage() {
 
             <form onSubmit={handleChangePassword} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-[#1F2329] mb-1">
+                <label className="block text-xs font-bold text-[#181A18] mb-1">
                   {t('profile.currentPassword', 'كلمة المرور الحالية')} *
                 </label>
                 <input
@@ -767,12 +767,12 @@ export default function ProfilePage() {
                   required
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] text-xs text-[#1F2329] outline-none focus:border-[#C8102E]"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] text-xs text-[#181A18] outline-none focus:border-[#113932]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#1F2329] mb-1">
+                <label className="block text-xs font-bold text-[#181A18] mb-1">
                   {t('profile.newPassword', 'كلمة المرور الجديدة')} *
                 </label>
                 <input
@@ -781,12 +781,12 @@ export default function ProfilePage() {
                   minLength={6}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] text-xs text-[#1F2329] outline-none focus:border-[#C8102E]"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] text-xs text-[#181A18] outline-none focus:border-[#113932]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#1F2329] mb-1">
+                <label className="block text-xs font-bold text-[#181A18] mb-1">
                   {t('profile.confirmNewPassword', 'تأكيد كلمة المرور الجديدة')} *
                 </label>
                 <input
@@ -795,22 +795,22 @@ export default function ProfilePage() {
                   minLength={6}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] text-xs text-[#1F2329] outline-none focus:border-[#C8102E]"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] text-xs text-[#181A18] outline-none focus:border-[#113932]"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#ECE9E6]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#E4E1D8]">
                 <button
                   type="button"
                   onClick={() => setShowPasswordModal(false)}
-                  className="px-4 py-2 bg-[#FAF8F5] hover:bg-[#ECE9E6] text-[#595F69] text-xs font-bold rounded-xl transition-colors"
+                  className="px-4 py-2 bg-[#F6F4EF] hover:bg-[#DCE7E3] text-[#525855] text-xs font-bold rounded-xl transition-colors"
                 >
                   {t('common.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={passwordLoading}
-                  className="px-5 py-2 bg-[#C8102E] hover:bg-[#A80D26] text-white text-xs font-bold rounded-xl shadow-md shadow-[#C8102E]/20 disabled:opacity-50 transition-all"
+                  className="px-5 py-2 bg-[#113932] hover:bg-[#0C2924] text-white text-xs font-bold rounded-xl shadow-md shadow-[#113932]/20 disabled:opacity-50 transition-all"
                 >
                   {passwordLoading ? (isRTL ? 'جاري التحديث...' : 'Updating...') : t('profile.updatePassword', 'تحديث كلمة المرور')}
                 </button>
@@ -823,10 +823,10 @@ export default function ProfilePage() {
       {/* ─── MODAL 3: Egyptian Address Book Create / Edit ─── */}
       {showAddressModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-[#ECE9E6] space-y-4 my-8 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center border-b border-[#ECE9E6] pb-3">
-              <h3 className="font-extrabold text-sm text-[#1F2329] flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-[#C8102E]" />
+          <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-[#E4E1D8] space-y-4 my-8 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center border-b border-[#E4E1D8] pb-3">
+              <h3 className="font-extrabold text-sm text-[#181A18] flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-[#113932]" />
                 <span>
                   {editingAddress
                     ? (isRTL ? 'تعديل بيانات العنوان' : 'Edit Saved Address')
@@ -836,7 +836,7 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={() => setShowAddressModal(false)}
-                className="text-[#595F69] hover:text-[#1F2329]"
+                className="text-[#525855] hover:text-[#181A18]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -853,13 +853,13 @@ export default function ProfilePage() {
               <button
                 type="button"
                 onClick={() => setShowMapPicker(!showMapPicker)}
-                className="w-full py-2.5 px-3.5 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] hover:bg-[#ECE9E6] text-[#1F2329] text-xs font-bold flex items-center justify-between transition-colors"
+                className="w-full py-2.5 px-3.5 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] hover:bg-[#DCE7E3] text-[#181A18] text-xs font-bold flex items-center justify-between transition-colors"
               >
                 <span className="flex items-center gap-2">
-                  <Compass className="w-4 h-4 text-[#C8102E]" />
+                  <Compass className="w-4 h-4 text-[#113932]" />
                   <span>{isRTL ? 'تحديد الموقع على الخريطة (GPS)' : 'Pin Exact Location on Map (GPS)'}</span>
                 </span>
-                <span className="text-[11px] text-[#C8102E] underline">
+                <span className="text-[11px] text-[#113932] underline">
                   {showMapPicker
                     ? (isRTL ? 'إخفاء الخريطة' : 'Hide Map')
                     : (isRTL ? 'إظهار الخريطة' : 'Show Map')}
@@ -867,7 +867,7 @@ export default function ProfilePage() {
               </button>
 
               {showMapPicker && (
-                <div className="rounded-2xl overflow-hidden border border-[#ECE9E6] h-64 w-full">
+                <div className="rounded-2xl overflow-hidden border border-[#E4E1D8] h-64 w-full">
                   <MapAddressPicker
                     initialLat={addrLat}
                     initialLng={addrLng}
@@ -889,7 +889,7 @@ export default function ProfilePage() {
             <form onSubmit={handleSaveAddress} className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#1F2329] mb-1">
+                  <label className="block text-[11px] font-bold text-[#181A18] mb-1">
                     {t('profile.addressModal.label', 'اسم العنوان (مثال: المنزل، العمل)')}
                   </label>
                   <input
@@ -897,11 +897,11 @@ export default function ProfilePage() {
                     required
                     value={addrLabel}
                     onChange={(e) => setAddrLabel(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] text-xs text-[#1F2329] outline-none focus:border-[#C8102E]"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] text-xs text-[#181A18] outline-none focus:border-[#113932]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#1F2329] mb-1">
+                  <label className="block text-[11px] font-bold text-[#181A18] mb-1">
                     {t('profile.addressModal.recipientName', 'اسم المستلم')}
                   </label>
                   <input
@@ -909,13 +909,13 @@ export default function ProfilePage() {
                     required
                     value={addrRecipient}
                     onChange={(e) => setAddrRecipient(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] text-xs text-[#1F2329] outline-none focus:border-[#C8102E]"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] text-xs text-[#181A18] outline-none focus:border-[#113932]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-[#1F2329] mb-1">
+                <label className="block text-[11px] font-bold text-[#181A18] mb-1">
                   {t('profile.addressModal.recipientPhone', 'رقم الموبايل المصري (010, 011, 012, 015)')} *
                 </label>
                 <input
@@ -925,13 +925,13 @@ export default function ProfilePage() {
                   value={addrPhone}
                   onChange={(e) => setAddrPhone(e.target.value)}
                   placeholder="01012345678"
-                  className="w-full px-3 py-2 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] text-xs text-[#1F2329] outline-none font-mono focus:border-[#C8102E]"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] text-xs text-[#181A18] outline-none font-mono focus:border-[#113932]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#1F2329] mb-1">
+                  <label className="block text-[11px] font-bold text-[#181A18] mb-1">
                     {t('profile.addressModal.governorate', 'المحافظة (مثال: القاهرة، الجيزة، الإسكندرية)')} *
                   </label>
                   <input
@@ -940,11 +940,11 @@ export default function ProfilePage() {
                     value={addrGov}
                     onChange={(e) => setAddrGov(e.target.value)}
                     placeholder={isRTL ? 'القاهرة' : 'Cairo'}
-                    className="w-full px-3 py-2 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] text-xs text-[#1F2329] outline-none focus:border-[#C8102E]"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] text-xs text-[#181A18] outline-none focus:border-[#113932]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#1F2329] mb-1">
+                  <label className="block text-[11px] font-bold text-[#181A18] mb-1">
                     {t('profile.addressModal.city', 'المدينة أو المركز (مثال: الدقي، مدينة نصر)')} *
                   </label>
                   <input
@@ -953,14 +953,14 @@ export default function ProfilePage() {
                     value={addrCity}
                     onChange={(e) => setAddrCity(e.target.value)}
                     placeholder={isRTL ? 'مدينة نصر' : 'Nasr City'}
-                    className="w-full px-3 py-2 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] text-xs text-[#1F2329] outline-none focus:border-[#C8102E]"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] text-xs text-[#181A18] outline-none focus:border-[#113932]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#1F2329] mb-1">
+                  <label className="block text-[11px] font-bold text-[#181A18] mb-1">
                     {t('profile.addressModal.area', 'الحي أو المنطقة')} *
                   </label>
                   <input
@@ -969,11 +969,11 @@ export default function ProfilePage() {
                     value={addrArea}
                     onChange={(e) => setAddrArea(e.target.value)}
                     placeholder={isRTL ? 'الحي السابع' : '7th District'}
-                    className="w-full px-3 py-2 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] text-xs text-[#1F2329] outline-none focus:border-[#C8102E]"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] text-xs text-[#181A18] outline-none focus:border-[#113932]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#1F2329] mb-1">
+                  <label className="block text-[11px] font-bold text-[#181A18] mb-1">
                     {t('profile.addressModal.streetBuilding', 'الشارع ورقم العمارة / رقم الشقة')} *
                   </label>
                   <input
@@ -982,14 +982,14 @@ export default function ProfilePage() {
                     value={addrStreet}
                     onChange={(e) => setAddrStreet(e.target.value)}
                     placeholder={isRTL ? 'شارع الطيران، عمارة 15' : '15 Tayaran St'}
-                    className="w-full px-3 py-2 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] text-xs text-[#1F2329] outline-none focus:border-[#C8102E]"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] text-xs text-[#181A18] outline-none focus:border-[#113932]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#1F2329] mb-1">
+                  <label className="block text-[11px] font-bold text-[#181A18] mb-1">
                     {isRTL ? 'رقم العمارة' : 'Bldg #'}
                   </label>
                   <input
@@ -997,11 +997,11 @@ export default function ProfilePage() {
                     value={addrBuildingNumber}
                     onChange={(e) => setAddrBuildingNumber(e.target.value)}
                     placeholder="15"
-                    className="w-full px-3 py-2 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] text-xs text-[#1F2329] outline-none focus:border-[#C8102E]"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] text-xs text-[#181A18] outline-none focus:border-[#113932]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#1F2329] mb-1">
+                  <label className="block text-[11px] font-bold text-[#181A18] mb-1">
                     {isRTL ? 'الطابق' : 'Floor'}
                   </label>
                   <input
@@ -1009,11 +1009,11 @@ export default function ProfilePage() {
                     value={addrFloor}
                     onChange={(e) => setAddrFloor(e.target.value)}
                     placeholder="3"
-                    className="w-full px-3 py-2 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] text-xs text-[#1F2329] outline-none focus:border-[#C8102E]"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] text-xs text-[#181A18] outline-none focus:border-[#113932]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#1F2329] mb-1">
+                  <label className="block text-[11px] font-bold text-[#181A18] mb-1">
                     {isRTL ? 'رقم الشقة' : 'Apt #'}
                   </label>
                   <input
@@ -1021,13 +1021,13 @@ export default function ProfilePage() {
                     value={addrApartment}
                     onChange={(e) => setAddrApartment(e.target.value)}
                     placeholder="12"
-                    className="w-full px-3 py-2 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] text-xs text-[#1F2329] outline-none focus:border-[#C8102E]"
+                    className="w-full px-3 py-2 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] text-xs text-[#181A18] outline-none focus:border-[#113932]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-[#1F2329] mb-1">
+                <label className="block text-[11px] font-bold text-[#181A18] mb-1">
                   {isRTL ? 'علامة مميزة (اختياري)' : 'Landmark (Optional)'}
                 </label>
                 <input
@@ -1035,7 +1035,7 @@ export default function ProfilePage() {
                   value={addrLandmark}
                   onChange={(e) => setAddrLandmark(e.target.value)}
                   placeholder={isRTL ? 'بجوار صيدلية العزبي' : 'Next to El-Ezaby Pharmacy'}
-                  className="w-full px-3 py-2 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] text-xs text-[#1F2329] outline-none focus:border-[#C8102E]"
+                  className="w-full px-3 py-2 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] text-xs text-[#181A18] outline-none focus:border-[#113932]"
                 />
               </div>
 
@@ -1044,25 +1044,25 @@ export default function ProfilePage() {
                   type="checkbox"
                   checked={addrIsDefault}
                   onChange={(e) => setAddrIsDefault(e.target.checked)}
-                  className="rounded accent-[#C8102E]"
+                  className="rounded accent-[#113932]"
                 />
-                <span className="text-xs text-[#595F69] font-medium">
+                <span className="text-xs text-[#525855] font-medium">
                   {t('profile.addressModal.isDefault', 'تعيين كعنوان افتراضي رئيسي')}
                 </span>
               </label>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-[#ECE9E6]">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#E4E1D8]">
                 <button
                   type="button"
                   onClick={() => setShowAddressModal(false)}
-                  className="px-4 py-2 bg-[#FAF8F5] hover:bg-[#ECE9E6] text-[#595F69] text-xs font-bold rounded-xl transition-colors"
+                  className="px-4 py-2 bg-[#F6F4EF] hover:bg-[#DCE7E3] text-[#525855] text-xs font-bold rounded-xl transition-colors"
                 >
                   {t('common.cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={addrSaving}
-                  className="px-5 py-2 bg-[#C8102E] hover:bg-[#A80D26] text-white text-xs font-bold rounded-xl shadow-md shadow-[#C8102E]/20 disabled:opacity-50 transition-all"
+                  className="px-5 py-2 bg-[#113932] hover:bg-[#0C2924] text-white text-xs font-bold rounded-xl shadow-md shadow-[#113932]/20 disabled:opacity-50 transition-all"
                 >
                   {addrSaving ? (isRTL ? 'جاري الحفظ...' : 'Saving...') : t('common.save')}
                 </button>
@@ -1075,16 +1075,16 @@ export default function ProfilePage() {
       {/* ─── MODAL 4: Help Center & FAQs ─── */}
       {showHelpModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-[#ECE9E6] space-y-4 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#ECE9E6] pb-3">
-              <h3 className="font-black text-sm text-[#1F2329] flex items-center gap-2">
-                <HelpCircle className="w-5 h-5 text-[#C8102E]" />
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-[#E4E1D8] space-y-4 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#E4E1D8] pb-3">
+              <h3 className="font-black text-sm text-[#181A18] flex items-center gap-2">
+                <HelpCircle className="w-5 h-5 text-[#113932]" />
                 <span>{t('profile.helpCenter', 'مركز المساعدة والأسئلة الشائعة')}</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setShowHelpModal(false)}
-                className="text-[#595F69] hover:text-[#1F2329]"
+                className="text-[#525855] hover:text-[#181A18]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1092,34 +1092,34 @@ export default function ProfilePage() {
 
             <div className="space-y-3 text-xs">
               {/* FAQ 1: Shipping */}
-              <div className="p-4 bg-[#FAF8F5] rounded-2xl border border-[#ECE9E6] space-y-1">
-                <h4 className="font-bold text-[#1F2329] flex items-center gap-2">
-                  <Truck className="w-4 h-4 text-[#C8102E]" />
+              <div className="p-4 bg-[#F6F4EF] rounded-2xl border border-[#E4E1D8] space-y-1">
+                <h4 className="font-bold text-[#181A18] flex items-center gap-2">
+                  <Truck className="w-4 h-4 text-[#113932]" />
                   <span>{t('profile.faqShipping', 'الشحن والتوصيل')}</span>
                 </h4>
-                <p className="text-[#595F69] leading-relaxed text-[11px]">
+                <p className="text-[#525855] leading-relaxed text-[11px]">
                   {t('profile.faqShippingAnswer', 'نوفر شحن سريع لجميع محافظات جمهورية مصر العربية بالتعاون مع بوسطة إكسبريس خلال 2 إلى 5 أيام عمل.')}
                 </p>
               </div>
 
               {/* FAQ 2: 14-day Returns */}
-              <div className="p-4 bg-[#FAF8F5] rounded-2xl border border-[#ECE9E6] space-y-1">
-                <h4 className="font-bold text-[#1F2329] flex items-center gap-2">
+              <div className="p-4 bg-[#F6F4EF] rounded-2xl border border-[#E4E1D8] space-y-1">
+                <h4 className="font-bold text-[#181A18] flex items-center gap-2">
                   <RotateCcw className="w-4 h-4 text-amber-600" />
                   <span>{t('profile.faqReturns', 'سياسة الاسترجاع 14 يوماً')}</span>
                 </h4>
-                <p className="text-[#595F69] leading-relaxed text-[11px]">
+                <p className="text-[#525855] leading-relaxed text-[11px]">
                   {t('profile.faqReturnsAnswer', 'يحق لك استرجاع المنتجات خلال 14 يوماً من الاستلام وفقاً لقانون حماية المستهلك المصري، ويتم إيداع القيمة في محفظتك.')}
                 </p>
               </div>
 
               {/* FAQ 3: COD */}
-              <div className="p-4 bg-[#FAF8F5] rounded-2xl border border-[#ECE9E6] space-y-1">
-                <h4 className="font-bold text-[#1F2329] flex items-center gap-2">
+              <div className="p-4 bg-[#F6F4EF] rounded-2xl border border-[#E4E1D8] space-y-1">
+                <h4 className="font-bold text-[#181A18] flex items-center gap-2">
                   <Banknote className="w-4 h-4 text-emerald-600" />
                   <span>{t('profile.faqCod', 'الدفع عند الاستلام')}</span>
                 </h4>
-                <p className="text-[#595F69] leading-relaxed text-[11px]">
+                <p className="text-[#525855] leading-relaxed text-[11px]">
                   {t('profile.faqCodAnswer', 'يمكنك الدفع كاش عند استلام الشحنة من مندوب التوصيل بعد فحص الطرد ظاهرياً.')}
                 </p>
               </div>
@@ -1143,16 +1143,16 @@ export default function ProfilePage() {
       {/* ─── MODAL 5: Store Credit Wallet ─── */}
       {showWalletModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-[#ECE9E6] space-y-4 max-h-[85vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#ECE9E6] pb-3">
-              <h3 className="font-black text-sm text-[#1F2329] flex items-center gap-2">
-                <Wallet className="w-5 h-5 text-[#D6A33A]" />
+          <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-[#E4E1D8] space-y-4 max-h-[85vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#E4E1D8] pb-3">
+              <h3 className="font-black text-sm text-[#181A18] flex items-center gap-2">
+                <Wallet className="w-5 h-5 text-[#D95D39]" />
                 <span>{t('profile.walletTxModalTitle', 'محفظة المشتري وسجل المعاملات')}</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setShowWalletModal(false)}
-                className="text-[#595F69] hover:text-[#1F2329]"
+                className="text-[#525855] hover:text-[#181A18]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1164,30 +1164,30 @@ export default function ProfilePage() {
                 <span className="text-xs font-bold text-amber-900 block">
                   {t('profile.availableBalanceLabel', 'الرصيد المتاح:')}
                 </span>
-                <span className="text-2xl font-black text-[#1F2329] font-mono mt-0.5 block">
+                <span className="text-2xl font-black text-[#181A18] font-mono mt-0.5 block">
                   {formatCurrency(walletData?.balance || 0)}
                 </span>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-amber-100 text-[#D6A33A] flex items-center justify-center">
+              <div className="w-12 h-12 rounded-xl bg-amber-100 text-[#D95D39] flex items-center justify-center">
                 <Coins className="w-6 h-6" />
               </div>
             </div>
 
-            <p className="text-[11px] text-[#595F69] leading-relaxed">
+            <p className="text-[11px] text-[#525855] leading-relaxed">
               {t('profile.buyerWalletNotice', 'يتم إيداع مبالغ المرتجعات (خلال 14 يوم) في محفظتك تلقائياً، ويمكنك خصمها مباشرة عند إتمام أي طلب جديد.')}
             </p>
 
-            <div className="border-t border-[#ECE9E6] pt-3">
-              <h4 className="text-xs font-bold text-[#1F2329] mb-2">
+            <div className="border-t border-[#E4E1D8] pt-3">
+              <h4 className="text-xs font-bold text-[#181A18] mb-2">
                 {t('profile.previousTxLabel', { count: walletData?.transactions?.length || 0 })}
               </h4>
 
               {!walletData?.transactions || walletData.transactions.length === 0 ? (
-                <div className="py-8 text-center text-xs text-[#595F69]">
+                <div className="py-8 text-center text-xs text-[#525855]">
                   {t('profile.noPreviousTx', 'لا توجد معاملات سابقة في محفظتك حتى الآن.')}
                 </div>
               ) : (
-                <div className="divide-y divide-[#ECE9E6] max-h-60 overflow-y-auto">
+                <div className="divide-y divide-[#E4E1D8] max-h-60 overflow-y-auto">
                   {walletData.transactions.map((tx) => {
                     const isPositive = Number(tx.amount) > 0;
                     return (
@@ -1210,10 +1210,10 @@ export default function ProfilePage() {
                             )}
                           </div>
                           <div>
-                            <span className="font-bold text-[#1F2329] block text-[11px]">
+                            <span className="font-bold text-[#181A18] block text-[11px]">
                               {tx.description || (isPositive ? t('profile.refundCredit', 'إيداع استرداد مرتجع') : t('profile.orderRedemption', 'خصم مشتريات بالرصيد'))}
                             </span>
-                            <span className="text-[10px] text-[#8C929B]">
+                            <span className="text-[10px] text-[#858C88]">
                               {tx.createdAt ? new Date(tx.createdAt).toLocaleDateString(isRTL ? 'ar-EG' : 'en-US') : ''}
                             </span>
                           </div>
@@ -1221,7 +1221,7 @@ export default function ProfilePage() {
 
                         <span
                           className={`font-mono font-bold text-xs ${
-                            isPositive ? 'text-emerald-700' : 'text-[#C8102E]'
+                            isPositive ? 'text-emerald-700' : 'text-[#113932]'
                           }`}
                         >
                           {isPositive ? '+' : ''}{formatCurrency(tx.amount)}
@@ -1239,22 +1239,22 @@ export default function ProfilePage() {
       {/* ─── MODAL 6: Google SSO Account Linking ─── */}
       {showGoogleModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#ECE9E6] space-y-4">
-            <div className="flex items-center justify-between border-b border-[#ECE9E6] pb-3">
-              <h3 className="font-black text-sm text-[#1F2329] flex items-center gap-2">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#E4E1D8] space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E4E1D8] pb-3">
+              <h3 className="font-black text-sm text-[#181A18] flex items-center gap-2">
                 <Link2 className="w-4 h-4 text-blue-600" />
                 <span>{t('profile.googleLinkingTitle', 'ربط الحساب بـ Google')}</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setShowGoogleModal(false)}
-                className="text-[#595F69] hover:text-[#1F2329]"
+                className="text-[#525855] hover:text-[#181A18]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <p className="text-xs text-[#595F69] leading-relaxed">
+            <p className="text-xs text-[#525855] leading-relaxed">
               {t('profile.googleLinkingDesc', 'يمكنك ربط حسابك الحالي بحساب Google لتسجيل الدخول السريع مستقبلاً بأمان تام.')}
             </p>
 
@@ -1272,7 +1272,7 @@ export default function ProfilePage() {
 
             <form onSubmit={handleLinkGoogleAccount} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-[#1F2329] mb-1">
+                <label className="block text-xs font-bold text-[#181A18] mb-1">
                   {t('profile.googleIdTokenLabel', 'رمز تعريف Google ID Token')}:
                 </label>
                 <textarea
@@ -1281,15 +1281,15 @@ export default function ProfilePage() {
                   value={linkGoogleToken}
                   onChange={(e) => setLinkGoogleToken(e.target.value)}
                   placeholder={t('profile.googleIdTokenPlaceholder', 'ألصق رمز Google ID Token هنا')}
-                  className="w-full px-3.5 py-2 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] text-xs font-mono text-[#1F2329] outline-none focus:border-[#C8102E]"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] text-xs font-mono text-[#181A18] outline-none focus:border-[#113932]"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#ECE9E6]">
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#E4E1D8]">
                 <button
                   type="button"
                   onClick={() => setShowGoogleModal(false)}
-                  className="px-4 py-2 bg-[#FAF8F5] hover:bg-[#ECE9E6] text-[#595F69] text-xs font-bold rounded-xl transition-colors"
+                  className="px-4 py-2 bg-[#F6F4EF] hover:bg-[#DCE7E3] text-[#525855] text-xs font-bold rounded-xl transition-colors"
                 >
                   {t('common.cancel')}
                 </button>
@@ -1316,7 +1316,7 @@ export default function ProfilePage() {
                 <AlertTriangle className="w-5 h-5 text-red-600" />
               </div>
               <div>
-                <h3 className="font-black text-sm text-[#1F2329]">
+                <h3 className="font-black text-sm text-[#181A18]">
                   {t('profile.deleteConfirmTitle', 'تأكيد حذف الحساب')}
                 </h3>
                 <span className="text-[11px] text-red-600 font-bold">
@@ -1325,7 +1325,7 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <p className="text-xs text-[#595F69] leading-relaxed">
+            <p className="text-xs text-[#525855] leading-relaxed">
               {t('profile.deleteWarning', 'سيتم حذف بياناتك وتشفيرها نهائياً. لا يمكن التراجع عن هذا الإجراء.')}
             </p>
 
@@ -1336,7 +1336,7 @@ export default function ProfilePage() {
             )}
 
             {googleEnabled && (
-              <div className="flex border border-[#ECE9E6] rounded-xl p-1 bg-[#FAF8F5] text-xs font-bold">
+              <div className="flex border border-[#E4E1D8] rounded-xl p-1 bg-[#F6F4EF] text-xs font-bold">
                 <button
                   type="button"
                   onClick={() => {
@@ -1345,8 +1345,8 @@ export default function ProfilePage() {
                   }}
                   className={`flex-1 py-1.5 rounded-lg transition-all ${
                     deleteAuthMethod === 'password'
-                      ? 'bg-white shadow text-[#1F2329] font-black'
-                      : 'text-[#595F69] hover:text-[#1F2329]'
+                      ? 'bg-white shadow text-[#181A18] font-black'
+                      : 'text-[#525855] hover:text-[#181A18]'
                   }`}
                 >
                   {t('profile.currentPassword', 'كلمة المرور الحالية')}
@@ -1359,8 +1359,8 @@ export default function ProfilePage() {
                   }}
                   className={`flex-1 py-1.5 rounded-lg transition-all ${
                     deleteAuthMethod === 'google'
-                      ? 'bg-white shadow text-[#1F2329] font-black'
-                      : 'text-[#595F69] hover:text-[#1F2329]'
+                      ? 'bg-white shadow text-[#181A18] font-black'
+                      : 'text-[#525855] hover:text-[#181A18]'
                   }`}
                 >
                   {isRTL ? 'رمز Google ID Token' : 'Google ID Token'}
@@ -1371,7 +1371,7 @@ export default function ProfilePage() {
             <form onSubmit={handleDeleteAccount} className="space-y-4">
               {deleteAuthMethod === 'password' ? (
                 <div>
-                  <label className="block text-xs font-bold text-[#1F2329] mb-1">
+                  <label className="block text-xs font-bold text-[#181A18] mb-1">
                     {t('profile.deleteConfirmText', 'أدخل كلمة المرور الحالية لتأكيد حذف حسابك نهائياً:')}
                   </label>
                   <input
@@ -1380,12 +1380,12 @@ export default function ProfilePage() {
                     value={deletePassword}
                     onChange={(e) => setDeletePassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] text-xs text-[#1F2329] outline-none focus:ring-2 focus:ring-red-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] text-xs text-[#181A18] outline-none focus:ring-2 focus:ring-red-500"
                   />
                 </div>
               ) : (
                 <div>
-                  <label className="block text-xs font-bold text-[#1F2329] mb-1">
+                  <label className="block text-xs font-bold text-[#181A18] mb-1">
                     {isRTL
                       ? 'أدخل رمز Google ID Token (لحسابات تسجيل الدخول بـ Google):'
                       : 'Enter Google ID Token (For Google SSO accounts):'}
@@ -1396,16 +1396,16 @@ export default function ProfilePage() {
                     value={deleteGoogleToken}
                     onChange={(e) => setDeleteGoogleToken(e.target.value)}
                     placeholder="eyJhbGciOiJSUzI1NiIs..."
-                    className="w-full px-3.5 py-2 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] text-xs font-mono text-[#1F2329] outline-none focus:ring-2 focus:ring-red-500"
+                    className="w-full px-3.5 py-2 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] text-xs font-mono text-[#181A18] outline-none focus:ring-2 focus:ring-red-500"
                   />
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#ECE9E6]">
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#E4E1D8]">
                 <button
                   type="button"
                   onClick={() => setShowDeleteModal(false)}
-                  className="px-4 py-2 bg-[#FAF8F5] hover:bg-[#ECE9E6] text-[#595F69] text-xs font-bold rounded-xl transition-colors"
+                  className="px-4 py-2 bg-[#F6F4EF] hover:bg-[#DCE7E3] text-[#525855] text-xs font-bold rounded-xl transition-colors"
                 >
                   {t('common.cancel')}
                 </button>
@@ -1424,16 +1424,16 @@ export default function ProfilePage() {
       {/* ─── MODAL 8: Edit Seller Dispatch Warehouse Settings ─── */}
       {showDispatchModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-[#ECE9E6] space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#ECE9E6] pb-3">
-              <h3 className="font-black text-sm text-[#1F2329] flex items-center gap-2">
-                <Truck className="w-4 h-4 text-[#D6A33A]" />
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-[#E4E1D8] space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#E4E1D8] pb-3">
+              <h3 className="font-black text-sm text-[#181A18] flex items-center gap-2">
+                <Truck className="w-4 h-4 text-[#D95D39]" />
                 <span>{t('profile.editDispatchSettings', 'تعديل بيانات المخزن والشحن')}</span>
               </h3>
               <button
                 type="button"
                 onClick={() => setShowDispatchModal(false)}
-                className="text-[#595F69] hover:text-[#1F2329]"
+                className="text-[#525855] hover:text-[#181A18]"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1453,7 +1453,7 @@ export default function ProfilePage() {
 
             <form onSubmit={handleSaveDispatch} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#1F2329] mb-1">
+                <label className="block text-xs font-bold text-[#181A18] mb-1">
                   {t('profile.mainDispatchCity', 'محافظة الشحن الرئيسية *')}
                 </label>
                 <input
@@ -1462,12 +1462,12 @@ export default function ProfilePage() {
                   value={dispatchCity}
                   onChange={(e) => setDispatchCity(e.target.value)}
                   placeholder={isRTL ? 'مثال: القاهرة، الجيزة، الإسكندرية' : 'e.g., Cairo, Giza, Alexandria'}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] text-xs text-[#1F2329] outline-none focus:ring-2 focus:ring-[#D6A33A]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] text-xs text-[#181A18] outline-none focus:ring-2 focus:ring-[#D95D39]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#1F2329] mb-1">
+                <label className="block text-xs font-bold text-[#181A18] mb-1">
                   {t('profile.detailedDispatchAddress', 'عنوان المخزن أو المعرض بالتفصيل')}
                 </label>
                 <textarea
@@ -1475,12 +1475,12 @@ export default function ProfilePage() {
                   value={dispatchAddress}
                   onChange={(e) => setDispatchAddress(e.target.value)}
                   placeholder={isRTL ? 'الشارع، رقم المبنى، الحي، أقرب علامة مميزة لمندوب بوسطة' : 'Street, building, area, landmark for courier pickup'}
-                  className="w-full px-3.5 py-2 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] text-xs text-[#1F2329] outline-none focus:ring-2 focus:ring-[#D6A33A]"
+                  className="w-full px-3.5 py-2 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] text-xs text-[#181A18] outline-none focus:ring-2 focus:ring-[#D95D39]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#1F2329] mb-1">
+                <label className="block text-xs font-bold text-[#181A18] mb-1">
                   {t('profile.contactPhoneRepresentative', 'موبايل مندوب الاستلام')}
                 </label>
                 <input
@@ -1489,7 +1489,7 @@ export default function ProfilePage() {
                   value={contactPhone}
                   onChange={(e) => setContactPhone(e.target.value)}
                   placeholder="01012345678"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#ECE9E6] bg-[#FAF8F5] text-xs text-[#1F2329] font-mono outline-none focus:ring-2 focus:ring-[#D6A33A]"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4E1D8] bg-[#F6F4EF] text-xs text-[#181A18] font-mono outline-none focus:ring-2 focus:ring-[#D95D39]"
                 />
               </div>
 
@@ -1498,7 +1498,7 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   onClick={() => setShowDispatchMapPicker((prev) => !prev)}
-                  className="text-xs font-bold text-[#C8102E] hover:underline flex items-center gap-1.5"
+                  className="text-xs font-bold text-[#113932] hover:underline flex items-center gap-1.5"
                 >
                   <MapPin className="w-3.5 h-3.5" />
                   <span>
@@ -1509,7 +1509,7 @@ export default function ProfilePage() {
                 </button>
 
                 {showDispatchMapPicker && (
-                  <div className="rounded-2xl overflow-hidden border border-[#ECE9E6] h-60 w-full mt-2">
+                  <div className="rounded-2xl overflow-hidden border border-[#E4E1D8] h-60 w-full mt-2">
                     <MapAddressPicker
                       initialLat={addrLat}
                       initialLng={addrLng}
@@ -1529,18 +1529,18 @@ export default function ProfilePage() {
                 )}
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#ECE9E6]">
+              <div className="flex justify-end gap-2 pt-2 border-t border-[#E4E1D8]">
                 <button
                   type="button"
                   onClick={() => setShowDispatchModal(false)}
-                  className="px-4 py-2 bg-[#FAF8F5] hover:bg-[#ECE9E6] text-[#595F69] text-xs font-bold rounded-xl transition-colors"
+                  className="px-4 py-2 bg-[#F6F4EF] hover:bg-[#DCE7E3] text-[#525855] text-xs font-bold rounded-xl transition-colors"
                 >
                   {t('common.cancel', 'إلغاء')}
                 </button>
                 <button
                   type="submit"
                   disabled={dispatchSaving}
-                  className="px-5 py-2 bg-[#C8102E] hover:bg-[#A50D25] text-white text-xs font-bold rounded-xl shadow-md disabled:opacity-50 transition-all flex items-center gap-2"
+                  className="px-5 py-2 bg-[#113932] hover:bg-[#0C2924] text-white text-xs font-bold rounded-xl shadow-md disabled:opacity-50 transition-all flex items-center gap-2"
                 >
                   {dispatchSaving ? (
                     <span>{t('common.loading', 'جاري الحفظ...')}</span>

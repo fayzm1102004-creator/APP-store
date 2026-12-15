@@ -134,13 +134,13 @@ export default function ResetPasswordPage() {
         <div className="glare-overlay" aria-hidden="true" />
         {/* Header */}
         <div className="relative z-10 text-center space-y-2">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#C8102E] to-[#960B21] text-[#F8F7F4] border border-[#D6A33A] flex items-center justify-center mx-auto shadow-lg shadow-[#C8102E]/25">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#113932] to-[#0C2924] text-[#F6F4EF] border border-[#D95D39] flex items-center justify-center mx-auto shadow-lg shadow-[#113932]/25">
             <ShieldCheck className="w-7 h-7" />
           </div>
-          <h1 className="text-2xl font-black text-[#0E1114]">
+          <h1 className="text-2xl font-black text-[#181A18]">
             {t('auth.resetPasswordTitle')}
           </h1>
-          <p className="text-xs text-[#0E1114]/70 max-w-xs mx-auto leading-relaxed font-medium">
+          <p className="text-xs text-[#181A18]/70 max-w-xs mx-auto leading-relaxed font-medium">
             {t('auth.resetSubtitle', {
               target: maskedTarget ? `\u2066${maskedTarget}\u2069` : '',
             })}
@@ -148,8 +148,8 @@ export default function ResetPasswordPage() {
         </div>
 
         {error && (
-          <div role="alert" className="relative z-10 bg-[#FDF2F4] border border-[#C8102E]/35 text-[#960B21] rounded-xl p-3 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-[#C8102E] flex-shrink-0" />
+          <div role="alert" className="relative z-10 bg-[#FDECEC] border border-[#113932]/35 text-[#0C2924] rounded-xl p-3 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-[#C43E3E] flex-shrink-0" />
             <span className="font-semibold">{error}</span>
           </div>
         )}
@@ -165,7 +165,7 @@ export default function ResetPasswordPage() {
         <form onSubmit={handleResetPassword} className="relative z-10 space-y-4">
           {/* OTP Input */}
           <div>
-            <label className="block text-xs font-bold text-[#0E1114] text-center mb-1.5">
+            <label className="block text-xs font-bold text-[#181A18] text-center mb-1.5">
               {t('auth.enterVerificationCode')}
             </label>
             <OtpInput
@@ -178,10 +178,10 @@ export default function ResetPasswordPage() {
           </div>
 
           {/* Resend Code Action */}
-          <div className="flex items-center justify-between text-xs pt-1 pb-2 border-b border-[#0E1114]/10">
-            <span className="text-[#0E1114]/70">{t('auth.didNotReceiveCode')}</span>
+          <div className="flex items-center justify-between text-xs pt-1 pb-2 border-b border-[#181A18]/10">
+            <span className="text-[#181A18]/70">{t('auth.didNotReceiveCode')}</span>
             {countdown > 0 ? (
-              <span className="font-semibold text-[#0E1114]/50 font-mono">
+              <span className="font-semibold text-[#181A18]/50 font-mono">
                 {t('auth.resendCodeIn', { seconds: countdown })}
               </span>
             ) : (
@@ -189,7 +189,7 @@ export default function ResetPasswordPage() {
                 type="button"
                 disabled={resending}
                 onClick={handleResend}
-                className="font-bold text-[#C8102E] hover:text-[#960B21] flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                className="font-bold text-[#113932] hover:text-[#0C2924] flex items-center gap-1 disabled:opacity-50 cursor-pointer"
               >
                 <RotateCcw className={`w-3.5 h-3.5 ${resending ? 'animate-spin' : ''}`} />
                 <span>{t('auth.resendCode')}</span>
@@ -199,11 +199,11 @@ export default function ResetPasswordPage() {
 
           {/* New Password */}
           <div>
-            <label className="block text-xs font-bold text-[#0E1114] mb-1.5">
+            <label className="block text-xs font-bold text-[#181A18] mb-1.5">
               {t('auth.newPassword')}
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-[#0E1114]/50 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+              <Lock className="w-4 h-4 text-[#181A18]/50 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
               <input
                 type={showPassword ? 'text' : 'password'}
                 required
@@ -215,7 +215,7 @@ export default function ResetPasswordPage() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute top-1/2 -translate-y-1/2 end-2.5 p-1.5 text-[#0E1114]/55 hover:text-[#0E1114] rounded-lg cursor-pointer"
+                className="absolute top-1/2 -translate-y-1/2 end-2.5 p-1.5 text-[#181A18]/55 hover:text-[#181A18] rounded-lg cursor-pointer"
                 tabIndex={-1}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -225,11 +225,11 @@ export default function ResetPasswordPage() {
 
           {/* Confirm Password */}
           <div>
-            <label className="block text-xs font-bold text-[#0E1114] mb-1.5">
+            <label className="block text-xs font-bold text-[#181A18] mb-1.5">
               {t('auth.confirmPassword')}
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-[#0E1114]/50 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+              <Lock className="w-4 h-4 text-[#181A18]/50 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
               <input
                 type={showConfirmPassword ? 'text' : 'password'}
                 required
@@ -241,7 +241,7 @@ export default function ResetPasswordPage() {
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute top-1/2 -translate-y-1/2 end-2.5 p-1.5 text-[#0E1114]/55 hover:text-[#0E1114] rounded-lg cursor-pointer"
+                className="absolute top-1/2 -translate-y-1/2 end-2.5 p-1.5 text-[#181A18]/55 hover:text-[#181A18] rounded-lg cursor-pointer"
                 tabIndex={-1}
               >
                 {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -266,10 +266,10 @@ export default function ResetPasswordPage() {
         </form>
 
         {/* Back to Login */}
-        <div className="relative z-10 text-center text-xs text-[#0E1114]/70 border-t border-[#0E1114]/10 pt-4">
+        <div className="relative z-10 text-center text-xs text-[#181A18]/70 border-t border-[#181A18]/10 pt-4">
           <Link
             to="/login"
-            className="font-extrabold text-[#C8102E] hover:text-[#960B21] hover:underline transition-colors inline-flex items-center gap-1.5"
+            className="font-extrabold text-[#113932] hover:text-[#0C2924] hover:underline transition-colors inline-flex items-center gap-1.5"
           >
             {isRTL ? <ArrowRight className="w-3.5 h-3.5" /> : <ArrowLeft className="w-3.5 h-3.5" />}
             <span>{t('auth.backToLogin')}</span>

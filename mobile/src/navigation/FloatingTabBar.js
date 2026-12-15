@@ -8,7 +8,8 @@ import {
   I18nManager,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors } from '../theme/colors';
+import { colors, createThemedStyles } from '../theme/colors';
+import { useTheme } from '../context/ThemeContext';
 import { shadows } from '../theme/shadows';
 
 /**
@@ -29,6 +30,7 @@ export default function FloatingTabBar({
   prominentRouteName = 'Cart',
 }) {
   const insets = useSafeAreaInsets();
+  useTheme(); // Subscribe FloatingTabBar to Light/Dark Mode changes
   const isRTL = I18nManager.isRTL;
 
   // Compute safe bottom spacing so the floating bar never obstructs gesture pill or hardware nav
@@ -178,7 +180,7 @@ export default function FloatingTabBar({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   floatingWrapper: {
     position: 'absolute',
     left: 14,
@@ -314,4 +316,4 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     fontWeight: '900',
   },
-});
+}));

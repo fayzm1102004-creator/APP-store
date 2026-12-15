@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 
 export default function AccountQuickAction({
   icon,
@@ -11,7 +11,7 @@ export default function AccountQuickAction({
   value = null,
   badge = null,
   iconColor = colors.primary,
-  iconBgColor = '#FDF2F4',
+  iconBgColor = '#DCE7E3',
   onPress = null,
   isDestructive = false,
   showChevron = true,
@@ -117,7 +117,7 @@ export default function AccountQuickAction({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrapper: {
     backgroundColor: colors.cardBg,
   },
@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.softSurface,
     marginHorizontal: 16,
   },
-});
+}));

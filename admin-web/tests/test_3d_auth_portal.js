@@ -41,11 +41,11 @@ pass('ForgotPasswordPage, ResetPasswordPage, and VerifyPage use Auth3DStage');
 assert(appCode.includes('luxury-stage-bg') && appCode.includes('isAuthPage'));
 pass('App.jsx scopes luxury-stage-bg to auth routes only');
 
-// 2. Official Egypt Shop Brand Palette & 3D CSS
-for (const hex of ['#C8102E', '#960B21', '#D6A33A', '#0E1114', '#F8F7F4', '#E9E4DC']) {
+// 2. Official Egy Shop Brand Palette & 3D CSS
+for (const hex of ['#113932', '#0C2924', '#D95D39', '#181A18', '#F6F4EF', '#DCE7E3']) {
   assert(cssCode.includes(hex), `Missing brand color ${hex} in index.css`);
 }
-pass('All 6 official Egypt Shop brand colors defined in index.css');
+pass('All 6 official Egy Shop brand colors defined in index.css');
 
 assert(cssCode.includes('perspective: 1400px') && cssCode.includes('rotateY(180deg)') && cssCode.includes('prefers-reduced-motion'));
 pass('3D perspective, 180-deg flip, and reduced-motion/mobile fallbacks present');

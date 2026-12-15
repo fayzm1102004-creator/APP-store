@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 
 export default function SellerDispatchCard({
   sellerProfile,
@@ -132,7 +132,7 @@ export default function SellerDispatchCard({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   card: {
     backgroundColor: colors.white,
     borderRadius: 20,
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#ECE9E6',
+    borderColor: colors.border,
     ...Platform.select({
       ios: {
         shadowColor: '#000',
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-y-between',
     paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#ECE9E6',
+    borderBottomColor: colors.border,
   },
   headerLeft: {
     flex: 1,
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
   titleText: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#1F2329',
+    color: colors.textPrimary,
   },
   activePill: {
     paddingHorizontal: 8,
@@ -196,16 +196,16 @@ const styles = StyleSheet.create({
   },
   subtitleText: {
     fontSize: 11,
-    color: '#595F69',
+    color: colors.textSecondary,
     marginTop: 2,
   },
   editBtn: {
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: '#FAF8F5',
+    backgroundColor: colors.screenBg,
     borderWidth: 1,
-    borderColor: '#ECE9E6',
+    borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -214,11 +214,11 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   infoBox: {
-    backgroundColor: '#FAF8F5',
+    backgroundColor: colors.screenBg,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#ECE9E6',
+    borderColor: colors.border,
   },
   boxLabelRow: {
     alignItems: 'center',
@@ -228,17 +228,17 @@ const styles = StyleSheet.create({
   boxLabel: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#595F69',
+    color: colors.textSecondary,
   },
   boxValue: {
     fontSize: 14,
     fontWeight: '900',
-    color: '#1F2329',
+    color: colors.textPrimary,
   },
   boxValueSecondary: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#1F2329',
+    color: colors.textPrimary,
     lineHeight: 17,
   },
   footerRow: {
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#ECE9E6',
+    borderTopColor: colors.border,
   },
   phoneCol: {
     alignItems: 'center',
@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
   phoneText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#1F2329',
+    color: colors.textPrimary,
     fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
   },
   mapActionBtn: {
@@ -287,4 +287,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#7C3AED',
   },
-});
+}));

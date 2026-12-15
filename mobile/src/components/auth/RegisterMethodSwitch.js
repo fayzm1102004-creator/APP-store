@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { AUTH_PALETTE } from './authTheme';
 
+import { colors, createThemedStyles } from '../../theme/colors';
 /**
  * Segmented control for Email vs Egyptian Mobile Number registration.
  * Features a smooth RTL-aware sliding crimson gradient indicator.
@@ -130,7 +131,7 @@ export default function RegisterMethodSwitch({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: {
     marginBottom: 16,
   },
@@ -204,4 +205,4 @@ const styles = StyleSheet.create({
     color: AUTH_PALETTE.white,
     fontWeight: '800',
   },
-});
+}));

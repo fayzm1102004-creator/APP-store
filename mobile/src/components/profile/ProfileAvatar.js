@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 
 const getInitials = (name) => {
   if (!name || typeof name !== 'string') return 'EM';
@@ -62,7 +62,7 @@ export default function ProfileAvatar({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   outerContainer: {
     justifyContent: 'center',
     alignItems: 'center',
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#1F2329',
+    backgroundColor: '#181A18',
   },
   fallbackCircle: {
     justifyContent: 'center',
@@ -82,4 +82,4 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0.5,
   },
-});
+}));

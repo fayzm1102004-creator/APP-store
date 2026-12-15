@@ -39,8 +39,8 @@ const CATEGORY_THEMES = {
     icon: Grid,
     bg: 'bg-rose-50 hover:bg-rose-100/80',
     border: 'border-rose-200',
-    iconBg: 'bg-[#C8102E] text-white',
-    badge: 'bg-[#FDF2F4] text-[#C8102E]',
+    iconBg: 'bg-[#113932] text-white',
+    badge: 'bg-[#DCE7E3] text-[#113932]',
   },
   electronics: {
     icon: Smartphone,
@@ -60,7 +60,7 @@ const CATEGORY_THEMES = {
     icon: Footprints,
     bg: 'bg-amber-50/80 hover:bg-amber-100/80',
     border: 'border-amber-200',
-    iconBg: 'bg-[#D6A33A] text-white',
+    iconBg: 'bg-[#D95D39] text-white',
     badge: 'bg-amber-100 text-amber-800',
   },
   home: {
@@ -102,7 +102,7 @@ const CATEGORY_THEMES = {
     icon: Package,
     bg: 'bg-slate-50 hover:bg-slate-100',
     border: 'border-slate-200',
-    iconBg: 'bg-[#1F2329] text-white',
+    iconBg: 'bg-[#181A18] text-white',
     badge: 'bg-slate-100 text-slate-700',
   },
 };
@@ -493,7 +493,7 @@ export default function HomePage() {
     <div className="space-y-10 sm:space-y-12 md:space-y-16 pb-16">
       {/* =========================================================================
           1. WIDE PROMOTIONAL HERO BANNER (Egyptian Brand Authority & Global Polish)
-          Max width 1440px container, Charcoal #1F2329, Primary Red #C8102E, Gold #D6A33A
+          Max width 1440px container, Charcoal #181A18, Primary Red #113932, Gold #D95D39
           ========================================================================= */}
       <section
         role="region"
@@ -503,23 +503,23 @@ export default function HomePage() {
         onMouseLeave={() => setIsHeroPaused(false)}
         onFocus={() => setIsHeroPaused(true)}
         onBlur={() => setIsHeroPaused(false)}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#1F2329] via-[#1B1E24] to-[#15181D] text-white shadow-2xl border border-[#2D323B]"
+        className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#181A18] via-[#212523] to-[#212523] text-white shadow-2xl border border-[#2E3532]"
       >
         {/* Egyptian atmospheric ambient lighting */}
-        <div className="absolute -top-32 -end-32 w-[550px] h-[550px] bg-[#C8102E]/20 rounded-full blur-[110px] pointer-events-none" />
-        <div className="absolute -bottom-32 -start-32 w-[550px] h-[550px] bg-[#D6A33A]/15 rounded-full blur-[110px] pointer-events-none" />
+        <div className="absolute -top-32 -end-32 w-[550px] h-[550px] bg-[#113932]/20 rounded-full blur-[110px] pointer-events-none" />
+        <div className="absolute -bottom-32 -start-32 w-[550px] h-[550px] bg-[#D95D39]/15 rounded-full blur-[110px] pointer-events-none" />
         <div className="absolute inset-0 bg-[radial-gradient(#ffffff0a_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
 
         <div className="relative px-6 py-10 sm:px-10 sm:py-12 lg:px-14 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* Start Column (7 cols in RTL: Right side) - Marketing Content */}
           <div className="lg:col-span-7 space-y-5">
             {/* Egyptian Brand Eyebrow Badge */}
-            <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-[#ECE9E6] text-xs font-bold backdrop-blur-md shadow-xs">
+            <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-[#DCE7E3] text-xs font-bold backdrop-blur-md shadow-xs">
               <span className="text-base select-none">🇪🇬</span>
-              <span className="text-[#D6A33A] font-black">
+              <span className="text-[#D95D39] font-black">
                 {isRTL ? activeSlide.eyebrowAr : activeSlide.eyebrowEn}
               </span>
-              <Sparkles className="w-3.5 h-3.5 text-[#D6A33A]" />
+              <Sparkles className="w-3.5 h-3.5 text-[#D95D39]" />
             </div>
 
             {/* Main Arabic Headline with Gold Highlight */}
@@ -527,14 +527,14 @@ export default function HomePage() {
               {isRTL ? (
                 <>
                   {activeSlide.headlineArPrefix}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#D6A33A] via-[#F3CE79] to-[#D6A33A]">
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#D95D39] via-[#F3C9BA] to-[#D95D39]">
                     {activeSlide.headlineArHighlight}
                   </span>
                 </>
               ) : (
                 <>
                   {activeSlide.headlineEnPrefix}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#D6A33A] via-[#F3CE79] to-[#D6A33A]">
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#D95D39] via-[#F3C9BA] to-[#D95D39]">
                     {activeSlide.headlineEnHighlight}
                   </span>
                 </>
@@ -542,12 +542,12 @@ export default function HomePage() {
             </h1>
 
             {/* Supporting Headline */}
-            <p className="text-base sm:text-lg font-bold text-[#D6A33A]/90 tracking-wide">
+            <p className="text-base sm:text-lg font-bold text-[#D95D39]/90 tracking-wide">
               {isRTL ? activeSlide.subheadlineAr : activeSlide.subheadlineEn}
             </p>
 
             {/* Short Persuasive Description */}
-            <p className="text-sm sm:text-base text-[#ECE9E6]/85 max-w-xl leading-relaxed">
+            <p className="text-sm sm:text-base text-[#DCE7E3]/85 max-w-xl leading-relaxed">
               {isRTL ? activeSlide.descAr : activeSlide.descEn}
             </p>
 
@@ -556,9 +556,9 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={handleCtaPrimaryClick}
-                className="bg-[#C8102E] hover:bg-[#A80D26] text-white font-black text-sm sm:text-base px-6 sm:px-7 py-3.5 rounded-xl shadow-lg shadow-[#C8102E]/35 hover:shadow-xl hover:shadow-[#C8102E]/45 transition-all active:scale-[0.98] flex items-center gap-2.5"
+                className="bg-[#113932] hover:bg-[#0C2924] text-white font-black text-sm sm:text-base px-6 sm:px-7 py-3.5 rounded-xl shadow-lg shadow-[#113932]/35 hover:shadow-xl hover:shadow-[#113932]/45 transition-all active:scale-[0.98] flex items-center gap-2.5"
               >
-                <Flame className="w-4 h-4 text-[#D6A33A]" />
+                <Flame className="w-4 h-4 text-[#D95D39]" />
                 <span>{isRTL ? activeSlide.ctaPrimaryAr : activeSlide.ctaPrimaryEn}</span>
                 {isRTL ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
               </button>
@@ -568,7 +568,7 @@ export default function HomePage() {
                 onClick={handleCtaSecondaryClick}
                 className="bg-white/10 hover:bg-white/15 text-white border border-white/20 font-bold text-sm sm:text-base px-5 sm:px-6 py-3.5 rounded-xl backdrop-blur-md transition-all active:scale-[0.98] flex items-center gap-2"
               >
-                <Grid className="w-4 h-4 text-[#ECE9E6]" />
+                <Grid className="w-4 h-4 text-[#DCE7E3]" />
                 <span>{isRTL ? activeSlide.ctaSecondaryAr : activeSlide.ctaSecondaryEn}</span>
               </button>
             </div>
@@ -578,15 +578,15 @@ export default function HomePage() {
           <div className="lg:col-span-5 flex flex-col justify-center">
             <div className="relative w-full max-w-lg mx-auto">
               {/* Editorial Showcase Card with Ambient Glow */}
-              <div className="relative rounded-3xl bg-gradient-to-br from-[#2D323B]/85 via-[#242933]/90 to-[#181B20]/95 p-5 sm:p-6 border border-white/10 backdrop-blur-xl shadow-2xl overflow-hidden group">
+              <div className="relative rounded-3xl bg-gradient-to-br from-[#2A302D]/85 via-[#212523]/90 to-[#212523]/95 p-5 sm:p-6 border border-white/10 backdrop-blur-xl shadow-2xl overflow-hidden group">
                 {/* Dynamic Ambient Color Wash */}
-                <div className="absolute -top-16 -end-16 w-48 h-48 bg-[#D6A33A]/15 rounded-full blur-3xl pointer-events-none" />
-                <div className="absolute -bottom-16 -start-16 w-48 h-48 bg-[#C8102E]/20 rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute -top-16 -end-16 w-48 h-48 bg-[#D95D39]/15 rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute -bottom-16 -start-16 w-48 h-48 bg-[#113932]/20 rounded-full blur-3xl pointer-events-none" />
 
                 {/* Top Banner Bar: Campaign Badge + Slide Controls */}
                 <div className="relative z-10 flex items-center justify-between pb-3.5 mb-4 border-b border-white/10">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-[#D6A33A]">
-                    <Sparkles className="w-3.5 h-3.5 text-[#D6A33A]" />
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-[#D95D39]">
+                    <Sparkles className="w-3.5 h-3.5 text-[#D95D39]" />
                     <span>{isRTL ? activeSlide.tagAr : activeSlide.tagEn}</span>
                   </div>
 
@@ -618,21 +618,21 @@ export default function HomePage() {
                     onClick={() => handleShowcaseItemClick(activeSlide.heroProduct.category)}
                     role="button"
                     tabIndex={0}
-                    className="col-span-7 relative group/hero cursor-pointer rounded-2xl bg-gradient-to-b from-white/10 to-white/5 border border-white/15 p-3.5 backdrop-blur-md hover:border-[#D6A33A]/60 transition-all duration-300 hover:shadow-xl hover:shadow-black/40 flex flex-col justify-between"
+                    className="col-span-7 relative group/hero cursor-pointer rounded-2xl bg-gradient-to-b from-white/10 to-white/5 border border-white/15 p-3.5 backdrop-blur-md hover:border-[#D95D39]/60 transition-all duration-300 hover:shadow-xl hover:shadow-black/40 flex flex-col justify-between"
                   >
                     {/* Badge */}
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#C8102E] text-white shadow-xs">
+                      <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#113932] text-white shadow-xs">
                         {isRTL ? activeSlide.heroProduct.badgeAr : activeSlide.heroProduct.badgeEn}
                       </span>
-                      <span className="text-[10px] text-[#ECE9E6]/70 font-semibold flex items-center gap-1 group-hover/hero:text-white transition-colors">
+                      <span className="text-[10px] text-[#DCE7E3]/70 font-semibold flex items-center gap-1 group-hover/hero:text-white transition-colors">
                         <span>{isRTL ? 'عرض' : 'View'}</span>
                         {isRTL ? <ChevronLeft className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
                       </span>
                     </div>
 
                     {/* Focal Image Container with realistic drop shadow */}
-                    <div className="relative w-full h-32 sm:h-36 my-1 flex items-center justify-center overflow-hidden rounded-xl bg-[#1F2329]/40">
+                    <div className="relative w-full h-32 sm:h-36 my-1 flex items-center justify-center overflow-hidden rounded-xl bg-[#181A18]/40">
                       <img
                         src={activeSlide.heroProduct.image}
                         alt={isRTL ? activeSlide.heroProduct.titleAr : activeSlide.heroProduct.titleEn}
@@ -647,7 +647,7 @@ export default function HomePage() {
 
                     {/* Title */}
                     <div className="pt-2">
-                      <h4 className="font-extrabold text-xs sm:text-sm text-white group-hover/hero:text-[#D6A33A] transition-colors truncate">
+                      <h4 className="font-extrabold text-xs sm:text-sm text-white group-hover/hero:text-[#D95D39] transition-colors truncate">
                         {isRTL ? activeSlide.heroProduct.titleAr : activeSlide.heroProduct.titleEn}
                       </h4>
                     </div>
@@ -660,14 +660,14 @@ export default function HomePage() {
                       onClick={() => handleShowcaseItemClick(activeSlide.sideProductTop.category)}
                       role="button"
                       tabIndex={0}
-                      className="group/side cursor-pointer rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#D6A33A]/40 p-2.5 backdrop-blur-md transition-all duration-200 flex flex-col justify-between flex-1"
+                      className="group/side cursor-pointer rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#D95D39]/40 p-2.5 backdrop-blur-md transition-all duration-200 flex flex-col justify-between flex-1"
                     >
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-[#D6A33A]">
+                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-[#D95D39]">
                           {isRTL ? activeSlide.sideProductTop.badgeAr : activeSlide.sideProductTop.badgeEn}
                         </span>
                       </div>
-                      <div className="w-full h-14 sm:h-16 my-1 flex items-center justify-center overflow-hidden rounded-lg bg-[#1F2329]/30">
+                      <div className="w-full h-14 sm:h-16 my-1 flex items-center justify-center overflow-hidden rounded-lg bg-[#181A18]/30">
                         <img
                           src={activeSlide.sideProductTop.image}
                           alt={isRTL ? activeSlide.sideProductTop.titleAr : activeSlide.sideProductTop.titleEn}
@@ -678,7 +678,7 @@ export default function HomePage() {
                           }}
                         />
                       </div>
-                      <h5 className="font-bold text-[11px] text-white/90 group-hover/side:text-[#D6A33A] transition-colors truncate">
+                      <h5 className="font-bold text-[11px] text-white/90 group-hover/side:text-[#D95D39] transition-colors truncate">
                         {isRTL ? activeSlide.sideProductTop.titleAr : activeSlide.sideProductTop.titleEn}
                       </h5>
                     </div>
@@ -688,14 +688,14 @@ export default function HomePage() {
                       onClick={() => handleShowcaseItemClick(activeSlide.sideProductBottom.category)}
                       role="button"
                       tabIndex={0}
-                      className="group/side cursor-pointer rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#D6A33A]/40 p-2.5 backdrop-blur-md transition-all duration-200 flex flex-col justify-between flex-1"
+                      className="group/side cursor-pointer rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#D95D39]/40 p-2.5 backdrop-blur-md transition-all duration-200 flex flex-col justify-between flex-1"
                     >
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-emerald-400">
                           {isRTL ? activeSlide.sideProductBottom.badgeAr : activeSlide.sideProductBottom.badgeEn}
                         </span>
                       </div>
-                      <div className="w-full h-14 sm:h-16 my-1 flex items-center justify-center overflow-hidden rounded-lg bg-[#1F2329]/30">
+                      <div className="w-full h-14 sm:h-16 my-1 flex items-center justify-center overflow-hidden rounded-lg bg-[#181A18]/30">
                         <img
                           src={activeSlide.sideProductBottom.image}
                           alt={isRTL ? activeSlide.sideProductBottom.titleAr : activeSlide.sideProductBottom.titleEn}
@@ -706,7 +706,7 @@ export default function HomePage() {
                           }}
                         />
                       </div>
-                      <h5 className="font-bold text-[11px] text-white/90 group-hover/side:text-[#D6A33A] transition-colors truncate">
+                      <h5 className="font-bold text-[11px] text-white/90 group-hover/side:text-[#D95D39] transition-colors truncate">
                         {isRTL ? activeSlide.sideProductBottom.titleAr : activeSlide.sideProductBottom.titleEn}
                       </h5>
                     </div>
@@ -715,7 +715,7 @@ export default function HomePage() {
 
                 {/* Floating Glassmorphic Trust Footer Tag inside Showcase */}
                 <div className="relative z-10 mt-3.5 pt-3 border-t border-white/10 flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-1.5 text-[#D6A33A] font-semibold text-[11px]">
+                  <div className="flex items-center gap-1.5 text-[#D95D39] font-semibold text-[11px]">
                     <Award className="w-3.5 h-3.5 flex-shrink-0" />
                     <span>{isRTL ? activeSlide.floatBadge.textAr : activeSlide.floatBadge.textEn}</span>
                   </div>
@@ -730,7 +730,7 @@ export default function HomePage() {
                         aria-label={`Go to slide ${idx + 1}`}
                         className={`h-1.5 rounded-full transition-all duration-300 ${
                           currentSlideIndex === idx
-                            ? 'w-6 bg-[#D6A33A]'
+                            ? 'w-6 bg-[#D95D39]'
                             : 'w-2 bg-white/25 hover:bg-white/50'
                         }`}
                       />
@@ -747,17 +747,17 @@ export default function HomePage() {
             1. الشحن داخل مصر  2. الدفع عند الاستلام  3. تتبع الشحنات  4. تجار موثقون
             ========================================================================= */}
         <div className="relative border-t border-white/10 bg-black/25 backdrop-blur-md px-6 py-4 sm:px-10 lg:px-14">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs text-[#ECE9E6]">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs text-[#DCE7E3]">
             {/* Benefit 1 */}
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center flex-shrink-0 text-[#D6A33A]">
+              <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center flex-shrink-0 text-[#D95D39]">
                 <Truck className="w-4 h-4" />
               </div>
               <div>
                 <div className="font-bold text-white text-xs sm:text-sm">
                   {isRTL ? 'الشحن داخل مصر' : 'Egypt Delivery'}
                 </div>
-                <div className="text-[11px] text-[#ECE9E6]/60">
+                <div className="text-[11px] text-[#DCE7E3]/60">
                   {isRTL ? 'توصيل مباشر لباب منزلك' : 'Door-to-door delivery'}
                 </div>
               </div>
@@ -772,7 +772,7 @@ export default function HomePage() {
                 <div className="font-bold text-white text-xs sm:text-sm">
                   {isRTL ? 'الدفع عند الاستلام' : 'Cash on Delivery'}
                 </div>
-                <div className="text-[11px] text-[#ECE9E6]/60">
+                <div className="text-[11px] text-[#DCE7E3]/60">
                   {isRTL ? 'معاينة الطلب عند الباب' : 'Pay after order check'}
                 </div>
               </div>
@@ -787,7 +787,7 @@ export default function HomePage() {
                 <div className="font-bold text-white text-xs sm:text-sm">
                   {isRTL ? 'تتبع الشحنات' : 'Shipment Tracking'}
                 </div>
-                <div className="text-[11px] text-[#ECE9E6]/60">
+                <div className="text-[11px] text-[#DCE7E3]/60">
                   {isRTL ? 'متابعة مباشرة لحالة الطلب' : 'Live tracking updates'}
                 </div>
               </div>
@@ -795,14 +795,14 @@ export default function HomePage() {
 
             {/* Benefit 4 */}
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center flex-shrink-0 text-[#D6A33A]">
+              <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center flex-shrink-0 text-[#D95D39]">
                 <Award className="w-4 h-4" />
               </div>
               <div>
                 <div className="font-bold text-white text-xs sm:text-sm">
                   {isRTL ? 'تجار موثقون' : 'Verified Merchants'}
                 </div>
-                <div className="text-[11px] text-[#ECE9E6]/60">
+                <div className="text-[11px] text-[#DCE7E3]/60">
                   {isRTL ? 'بائعون معتمدون رسمياً' : 'Audited local sellers'}
                 </div>
               </div>
@@ -821,14 +821,14 @@ export default function HomePage() {
         {/* Section Heading */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FDF2F4] border border-[#F8CAD1] text-[#C8102E] text-xs font-bold mb-1.5">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#DCE7E3] border border-[#B6CEC6] text-[#113932] text-xs font-bold mb-1.5">
               <Tag className="w-3.5 h-3.5" />
               <span>{isRTL ? 'الكتالوج وسوق المنتجات' : 'Marketplace Catalog'}</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black text-[#1F2329] tracking-tight">
+            <h2 className="text-2xl sm:text-3xl font-black text-[#181A18] tracking-tight">
               {t('home.featuredProducts')}
             </h2>
-            <p className="text-xs sm:text-sm text-[#595F69] mt-0.5">
+            <p className="text-xs sm:text-sm text-[#525855] mt-0.5">
               {isRTL
                 ? 'منتجات أصلية بأسعار الجنيه المصري المعتمدة مع إمكانية الدفع عند الاستلام'
                 : 'Authentic items with verified EGP pricing and Cash on Delivery'}
@@ -842,8 +842,8 @@ export default function HomePage() {
             onClick={() => handleCategorySelect('')}
             className={`px-4 py-2 rounded-xl text-xs font-black transition-all flex-shrink-0 flex items-center gap-2 ${
               !selectedCategoryId
-                ? 'bg-[#C8102E] text-white shadow-sm shadow-[#C8102E]/25'
-                : 'bg-white text-[#1F2329] border border-[#ECE9E6] hover:bg-slate-50'
+                ? 'bg-[#113932] text-white shadow-sm shadow-[#113932]/25'
+                : 'bg-white text-[#181A18] border border-[#E4E1D8] hover:bg-slate-50'
             }`}
           >
             <Grid className="w-3.5 h-3.5" />
@@ -862,8 +862,8 @@ export default function HomePage() {
                 onClick={() => handleCategorySelect(cat.id)}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex-shrink-0 flex items-center gap-1.5 ${
                   isSelected
-                    ? 'bg-[#C8102E] text-white shadow-sm shadow-[#C8102E]/25'
-                    : 'bg-white text-[#1F2329] border border-[#ECE9E6] hover:bg-slate-50'
+                    ? 'bg-[#113932] text-white shadow-sm shadow-[#113932]/25'
+                    : 'bg-white text-[#181A18] border border-[#E4E1D8] hover:bg-slate-50'
                 }`}
               >
                 <IconComp className="w-3.5 h-3.5" />
@@ -874,17 +874,17 @@ export default function HomePage() {
         </div>
 
         {/* Controls Bar: Results count, toggles, sorting */}
-        <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#ECE9E6] shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div className="bg-white rounded-2xl p-4 sm:p-5 border border-[#E4E1D8] shadow-sm flex flex-wrap items-center justify-between gap-4">
           {/* Results count & Active filters info */}
-          <div className="flex flex-wrap items-center gap-2 text-sm text-[#595F69]">
-            <span className="font-black text-[#1F2329] text-base">
+          <div className="flex flex-wrap items-center gap-2 text-sm text-[#525855]">
+            <span className="font-black text-[#181A18] text-base">
               {filteredProducts.length}
             </span>
             <span>{t('filters.resultsFound', { count: filteredProducts.length })}</span>
 
             {/* Active search query pill */}
             {searchQuery && (
-              <span className="inline-flex items-center gap-1 text-xs bg-[#FDF2F4] text-[#C8102E] border border-[#F8CAD1] font-bold px-2.5 py-1 rounded-lg">
+              <span className="inline-flex items-center gap-1 text-xs bg-[#DCE7E3] text-[#113932] border border-[#B6CEC6] font-bold px-2.5 py-1 rounded-lg">
                 <span>{isRTL ? `بحث: "${searchQuery}"` : `Search: "${searchQuery}"`}</span>
                 <button
                   onClick={() => {
@@ -892,7 +892,7 @@ export default function HomePage() {
                     params.delete('search');
                     setSearchParams(params);
                   }}
-                  className="hover:text-[#A80D26]"
+                  className="hover:text-[#0C2924]"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -901,11 +901,11 @@ export default function HomePage() {
 
             {/* Active category pill */}
             {selectedCategoryName && (
-              <span className="inline-flex items-center gap-1 text-xs bg-[#FAF8F5] text-[#1F2329] border border-[#ECE9E6] font-bold px-2.5 py-1 rounded-lg">
+              <span className="inline-flex items-center gap-1 text-xs bg-[#F6F4EF] text-[#181A18] border border-[#E4E1D8] font-bold px-2.5 py-1 rounded-lg">
                 <span>{selectedCategoryName}</span>
                 <button
                   onClick={() => handleCategorySelect('')}
-                  className="hover:text-[#C8102E]"
+                  className="hover:text-[#113932]"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -921,11 +921,11 @@ export default function HomePage() {
               type="button"
               className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all ${
                 onlyDiscounted
-                  ? 'bg-[#FDF2F4] text-[#C8102E] border-[#F8CAD1] shadow-sm'
-                  : 'bg-white text-[#1F2329] border-[#ECE9E6] hover:bg-[#FAF8F5]'
+                  ? 'bg-[#DCE7E3] text-[#113932] border-[#B6CEC6] shadow-sm'
+                  : 'bg-white text-[#181A18] border-[#E4E1D8] hover:bg-[#F6F4EF]'
               }`}
             >
-              <Tag className={`w-3.5 h-3.5 ${onlyDiscounted ? 'text-[#C8102E]' : 'text-[#595F69]'}`} />
+              <Tag className={`w-3.5 h-3.5 ${onlyDiscounted ? 'text-[#113932]' : 'text-[#525855]'}`} />
               <span>{t('filters.discountDeals')}</span>
             </button>
 
@@ -936,20 +936,20 @@ export default function HomePage() {
               className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-all ${
                 onlyInStock
                   ? 'bg-emerald-50 text-emerald-700 border-emerald-300 shadow-sm'
-                  : 'bg-white text-[#1F2329] border-[#ECE9E6] hover:bg-[#FAF8F5]'
+                  : 'bg-white text-[#181A18] border-[#E4E1D8] hover:bg-[#F6F4EF]'
               }`}
             >
-              <CheckCircle2 className={`w-3.5 h-3.5 ${onlyInStock ? 'text-emerald-600' : 'text-[#595F69]'}`} />
+              <CheckCircle2 className={`w-3.5 h-3.5 ${onlyInStock ? 'text-emerald-600' : 'text-[#525855]'}`} />
               <span>{t('filters.inStockOnly')}</span>
             </button>
 
             {/* Sort Select */}
-            <div className="flex items-center gap-1.5 bg-[#FAF8F5] px-3.5 py-2 rounded-xl border border-[#ECE9E6] text-xs">
-              <ArrowUpDown className="w-3.5 h-3.5 text-[#595F69]" />
+            <div className="flex items-center gap-1.5 bg-[#F6F4EF] px-3.5 py-2 rounded-xl border border-[#E4E1D8] text-xs">
+              <ArrowUpDown className="w-3.5 h-3.5 text-[#525855]" />
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="bg-transparent font-bold text-[#1F2329] outline-none cursor-pointer"
+                className="bg-transparent font-bold text-[#181A18] outline-none cursor-pointer"
               >
                 <option value="newest">{t('filters.newest')}</option>
                 <option value="price_asc">{t('filters.priceAsc')}</option>
@@ -961,7 +961,7 @@ export default function HomePage() {
             {hasActiveFilters && (
               <button
                 onClick={handleResetFilters}
-                className="px-3 py-2 text-xs font-bold text-[#595F69] hover:text-[#C8102E] transition-colors"
+                className="px-3 py-2 text-xs font-bold text-[#525855] hover:text-[#113932] transition-colors"
                 title={t('common.clearAll')}
               >
                 {t('common.clearAll')}
@@ -976,7 +976,7 @@ export default function HomePage() {
             {[...Array(10)].map((_, i) => (
               <div
                 key={`skeleton-${i}`}
-                className="bg-white rounded-2xl border border-[#ECE9E6] p-4 space-y-3 animate-pulse"
+                className="bg-white rounded-2xl border border-[#E4E1D8] p-4 space-y-3 animate-pulse"
               >
                 <div className="aspect-square bg-slate-100 rounded-xl"></div>
                 <div className="h-3.5 bg-slate-100 rounded w-2/5"></div>
@@ -993,19 +993,19 @@ export default function HomePage() {
             ))}
           </div>
         ) : (
-          <div className="bg-white rounded-3xl border border-[#ECE9E6] p-12 text-center space-y-4 shadow-sm">
-            <div className="w-16 h-16 bg-[#FDF2F4] text-[#C8102E] rounded-2xl flex items-center justify-center mx-auto text-2xl border border-[#F8CAD1]">
+          <div className="bg-white rounded-3xl border border-[#E4E1D8] p-12 text-center space-y-4 shadow-sm">
+            <div className="w-16 h-16 bg-[#DCE7E3] text-[#113932] rounded-2xl flex items-center justify-center mx-auto text-2xl border border-[#B6CEC6]">
               📦
             </div>
-            <h3 className="font-black text-lg text-[#1F2329]">
+            <h3 className="font-black text-lg text-[#181A18]">
               {t('filters.noResults')}
             </h3>
-            <p className="text-[#595F69] text-xs max-w-sm mx-auto leading-relaxed">
+            <p className="text-[#525855] text-xs max-w-sm mx-auto leading-relaxed">
               {t('filters.tryDifferentSearch')}
             </p>
             <button
               onClick={handleResetFilters}
-              className="px-6 py-2.5 bg-[#C8102E] hover:bg-[#A80D26] text-white font-bold text-xs rounded-xl transition-all shadow-md shadow-[#C8102E]/20"
+              className="px-6 py-2.5 bg-[#113932] hover:bg-[#0C2924] text-white font-bold text-xs rounded-xl transition-all shadow-md shadow-[#113932]/20"
             >
               {t('common.clearAll')}
             </button>

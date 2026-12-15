@@ -42,11 +42,11 @@ module.exports = {
     scheme: 'marketplacemobile',
     orientation: 'portrait',
     icon: './assets/icon.png',
-    userInterfaceStyle: 'light',
+    userInterfaceStyle: 'automatic',
     splash: {
       image: './assets/splash-icon.png',
       resizeMode: 'contain',
-      backgroundColor: '#FFFFFF',
+      backgroundColor: '#F6F4EF',
     },
     runtimeVersion: {
       policy: 'appVersion',
@@ -89,7 +89,7 @@ module.exports = {
         'android.permission.ACCESS_BACKGROUND_LOCATION',
       ],
       adaptiveIcon: {
-        backgroundColor: '#E6F4FE',
+        backgroundColor: '#DCE7E3',
         foregroundImage: './assets/android-icon-foreground.png',
         backgroundImage: './assets/android-icon-background.png',
         monochromeImage: './assets/android-icon-monochrome.png',

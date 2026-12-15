@@ -21,7 +21,7 @@ import { CartContext } from '../../context/CartContext';
 import { AuthContext } from '../../context/AuthContext';
 import { formatCurrency } from '../../utils/currency';
 import { getImageUrl } from '../../utils/imageUrl';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
 
@@ -321,9 +321,9 @@ export default function WishlistScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   headerBox: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.cardBg,
     paddingHorizontal: 20,
     paddingBottom: 14,
     borderBottomWidth: 1,
@@ -336,26 +336,26 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 14,
-    backgroundColor: '#FDF2F4',
+    backgroundColor: colors.softSurface,
     borderWidth: 1,
-    borderColor: '#F8CAD1',
+    borderColor: '#B6CEC6',
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: '900',
-    color: '#0F172A',
+    color: colors.textPrimary,
     letterSpacing: -0.2,
   },
   headerSubtitle: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: colors.textMuted,
     marginTop: 1,
     fontWeight: '600',
   },
   itemCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.cardBg,
     borderRadius: 20,
     padding: 14,
     marginBottom: 12,
@@ -368,7 +368,7 @@ const styles = StyleSheet.create({
     width: 96,
     height: 96,
     borderRadius: 16,
-    backgroundColor: '#FAF8F5',
+    backgroundColor: colors.screenBg,
     borderWidth: 1,
     borderColor: 'rgba(236, 233, 230, 0.95)',
     overflow: 'hidden',
@@ -411,7 +411,7 @@ const styles = StyleSheet.create({
   productName: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#0F172A',
+    color: colors.textPrimary,
     flex: 1,
     lineHeight: 18,
   },
@@ -421,7 +421,7 @@ const styles = StyleSheet.create({
   },
   sellerName: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: colors.textMuted,
     marginTop: 3,
     fontWeight: '600',
   },
@@ -448,12 +448,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.primary,
     borderBottomWidth: 2,
-    borderBottomColor: '#960B21',
+    borderBottomColor: '#0C2924',
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.28)',
   },
   moveToCartBtnDisabled: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.softSurface,
     borderBottomWidth: 0,
     borderTopWidth: 0,
   },
@@ -465,9 +465,9 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#FDF2F4',
+    backgroundColor: colors.softSurface,
     borderWidth: 1,
-    borderColor: '#F8CAD1',
+    borderColor: '#B6CEC6',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
@@ -482,7 +482,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 12,
     borderBottomWidth: 3,
-    borderBottomColor: '#960B21',
+    borderBottomColor: '#0C2924',
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.28)',
   },
@@ -496,16 +496,16 @@ const styles = StyleSheet.create({
     maxWidth: 280,
     height: 48,
     borderRadius: 14,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.cardBg,
     borderWidth: 1,
     borderColor: 'rgba(236, 233, 230, 0.95)',
     borderBottomWidth: 3,
-    borderBottomColor: '#CBD5E1',
+    borderBottomColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
   secondaryActionBtnText: {
-    color: '#0F172A',
+    color: colors.textPrimary,
     fontWeight: '800',
     fontSize: 15,
   },
@@ -517,7 +517,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderBottomWidth: 3,
-    borderBottomColor: '#960B21',
+    borderBottomColor: '#0C2924',
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.28)',
   },
@@ -526,4 +526,4 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     fontSize: 13,
   },
-});
+}));

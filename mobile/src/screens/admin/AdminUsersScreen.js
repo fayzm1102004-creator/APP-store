@@ -20,7 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import tw from 'twrnc';
 
 import { getAdminUsers, updateAdminUserStatus } from '../../api/adminApi';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
 import {
@@ -431,7 +431,7 @@ export default function AdminUsersScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   listContent: {
     padding: 16,
     paddingBottom: 32,
@@ -555,4 +555,4 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: colors.white,
   },
-});
+}));

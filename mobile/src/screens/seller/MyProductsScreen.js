@@ -20,7 +20,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { getMyProducts, deleteProduct } from '../../api/productsApi';
 import { getSellerReviews, replyToReview } from '../../api/reviewsApi';
 import ProductCard from '../../components/ProductCard';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -505,7 +505,7 @@ export default function MyProductsScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   listContent: {
     padding: 10,
     paddingBottom: 30,
@@ -527,7 +527,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     overflow: 'hidden',
     borderBottomWidth: 3,
-    borderBottomColor: '#960B21',
+    borderBottomColor: '#0C2924',
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.28)',
     ...shadows.tactilePrimary,
@@ -571,4 +571,4 @@ const styles = StyleSheet.create({
     fontSize: 15,
     marginLeft: 6,
   },
-});
+}));

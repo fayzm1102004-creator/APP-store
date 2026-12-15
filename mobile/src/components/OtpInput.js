@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { View, TextInput, StyleSheet, Platform } from 'react-native';
-import { colors } from '../theme/colors';
+import { colors, createThemedStyles } from '../theme/colors';
 
 /**
  * OtpInput - Modern, accessible 6-digit OTP Input for Egypt Shop Mobile
@@ -96,7 +96,7 @@ const OtpInput = ({ length = 6, value = '', onChange, onComplete, disabled = fal
   );
 };
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: {
     flexDirection: 'row',
     justifyContent: 'center',
@@ -148,6 +148,6 @@ const styles = StyleSheet.create({
     color: colors.disabledText,
     opacity: 0.6,
   },
-});
+}));
 
 export default OtpInput;

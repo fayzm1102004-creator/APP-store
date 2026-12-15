@@ -34,12 +34,12 @@ const roleCode = readSrc('components/auth/RegisterRoleSelector.js');
 const methodCode = readSrc('components/auth/RegisterMethodSwitch.js');
 const inputCode = readSrc('components/auth/RegisterFormInput.js');
 
-// 2. Official Egypt Shop Brand Identity Colors
-const brandHexes = ['#C8102E', '#960B21', '#D6A33A', '#0E1114', '#F8F7F4', '#E9E4DC'];
+// 2. Official Egy Shop Brand Identity Colors
+const brandHexes = ['#113932', '#0C2924', '#D95D39', '#181A18', '#F6F4EF', '#DCE7E3'];
 for (const hex of brandHexes) {
   assert.ok(themeCode.includes(hex), `Missing brand color ${hex} in authTheme.js`);
 }
-pass('All 6 official Egypt Shop brand colors configured in authTheme.js');
+pass('All 6 official Egy Shop brand colors configured in authTheme.js');
 
 // 3. Preserved Auth, Security & Feature-Flag Behavior
 assert.ok(

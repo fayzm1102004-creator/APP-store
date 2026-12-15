@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 import ProfileAvatar from './ProfileAvatar';
 import VerificationBadge from './VerificationBadge';
 
@@ -132,9 +132,9 @@ export default function ProfileHeaderCard({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   cardContainer: {
-    backgroundColor: '#1F2329',
+    backgroundColor: '#181A18',
     borderRadius: 20,
     marginHorizontal: 16,
     marginTop: 12,
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
   },
   brandAccentLine: {
     height: 3,
-    backgroundColor: '#C8102E',
+    backgroundColor: colors.primary,
     width: '100%',
   },
   mainRow: {
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
   },
   subText: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: colors.textMuted,
     fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
   },
   storefrontChip: {
@@ -238,4 +238,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

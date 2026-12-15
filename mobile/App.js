@@ -1,10 +1,12 @@
 import React, { useContext, useEffect } from 'react';
 import { View, StyleSheet, ActivityIndicator, Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 import './src/locales/i18n'; // Initialize i18next
 import { AuthProvider, AuthContext } from './src/context/AuthContext';
 import { CartProvider } from './src/context/CartContext';
 import { WishlistProvider } from './src/context/WishlistContext';
+import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import AppNavigator from './src/navigation/AppNavigator';
 import UnlockScreen from './src/screens/auth/UnlockScreen';
 import ErrorBoundary from './src/components/ErrorBoundary';
@@ -13,6 +15,7 @@ import { colors } from './src/theme/colors';
 import { parseAndValidateDeepLink } from './src/utils/deepLinkValidator';
 
 function AppContent() {
+  const { isDark, colors: themeColors } = useTheme();
   const {
     isLocked,
     isLoading,
@@ -58,8 +61,9 @@ function AppContent() {
   // Requirement 4: Prevent brief rendering of protected screens during startup
   if (isLoading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
+      <View style={[styles.loadingContainer, { backgroundColor: themeColors.screenBg }]}>
+        <StatusBar style={isDark ? 'light' : 'dark'} />
+        <ActivityIndicator size="large" color={themeColors.primary} />
       </View>
     );
   }
@@ -78,7 +82,8 @@ function AppContent() {
 
   // Mount authenticated NavigationContainer tree only after unlock succeeds
   return (
-    <View style={styles.contentContainer}>
+    <View style={[styles.contentContainer, { backgroundColor: themeColors.screenBg }]}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
       <OfflineBanner />
       <AppNavigator
         userRole={userRole}
@@ -93,13 +98,15 @@ export default function App() {
   return (
     <SafeAreaProvider style={styles.root}>
       <ErrorBoundary>
-        <AuthProvider>
-          <CartProvider>
-            <WishlistProvider>
-              <AppContent />
-            </WishlistProvider>
-          </CartProvider>
-        </AuthProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <CartProvider>
+              <WishlistProvider>
+                <AppContent />
+              </WishlistProvider>
+            </CartProvider>
+          </AuthProvider>
+        </ThemeProvider>
       </ErrorBoundary>
     </SafeAreaProvider>
   );

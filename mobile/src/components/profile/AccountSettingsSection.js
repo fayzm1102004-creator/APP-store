@@ -2,7 +2,8 @@ import React from 'react';
 import { View, Text, Switch, StyleSheet, Platform, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
 import AccountQuickAction from './AccountQuickAction';
 import ProfileSectionHeader from './ProfileSectionHeader';
 
@@ -38,6 +39,7 @@ export default function AccountSettingsSection({
   onLogout,
 }) {
   const { t, i18n } = useTranslation();
+  const { isDark, toggleTheme } = useTheme();
   const isRTL = i18n.language?.startsWith('ar');
   const isSeller = role === 'Seller';
 
@@ -199,7 +201,7 @@ export default function AccountSettingsSection({
               : t(biometricSupport.messageKey || 'biometrics.hardwareUnavailable', 'البصمة غير متوفرة بهذا الجهاز')
           }
           iconColor={colors.primary}
-          iconBgColor="#FDF2F4"
+          iconBgColor="#DCE7E3"
           showChevron={false}
           rightElement={
             biometricSupport.available ? (
@@ -226,7 +228,7 @@ export default function AccountSettingsSection({
           icon="headset"
           title={t('profile.contactUs', 'تواصل معنا')}
           subtitle={t('profile.contactUsDesc', 'فريق الدعم الفني وخدمة العملاء في خدمتك')}
-          iconColor="#C8102E"
+          iconColor="#113932"
           iconBgColor="rgba(200, 16, 46, 0.08)"
           onPress={onOpenHelpCenter}
         />
@@ -259,6 +261,42 @@ export default function AccountSettingsSection({
         icon="tune"
       />
       <View style={styles.cardGroup}>
+        {/* Dark / Light Mode Toggle */}
+        <View style={[styles.langRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <View style={[styles.langTextGroup, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            <View
+              style={[
+                styles.iconWrap,
+                { backgroundColor: isDark ? 'rgba(46, 139, 120, 0.2)' : colors.primarySoft },
+                isRTL ? { marginLeft: 12 } : { marginRight: 12 },
+              ]}
+            >
+              <MaterialCommunityIcons
+                name={isDark ? 'weather-night' : 'white-balance-sunny'}
+                size={18}
+                color={isDark ? colors.gold : colors.primary}
+              />
+            </View>
+            <View style={{ alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
+              <Text style={styles.settingTitle}>
+                {isDark ? t('common.darkMode') : t('common.lightMode')}
+              </Text>
+              <Text style={styles.settingSubtitle}>
+                {isDark ? t('common.darkMode') : t('common.lightMode')}
+              </Text>
+            </View>
+          </View>
+
+          <Switch
+            value={isDark}
+            onValueChange={toggleTheme}
+            trackColor={{ false: colors.border, true: colors.primary }}
+            thumbColor={isDark ? colors.accent : '#FFFFFF'}
+            accessibilityLabel={isDark ? t('common.lightMode') : t('common.darkMode')}
+          />
+        </View>
+        <View style={styles.divider} />
+
         {/* Language Switcher */}
         <View style={styles.langRow}>
           <View style={[styles.langTextGroup, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
@@ -348,7 +386,7 @@ export default function AccountSettingsSection({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: {
     marginBottom: 20,
   },
@@ -402,7 +440,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   langPillContainer: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.softSurface,
     borderRadius: 8,
     padding: 2,
   },
@@ -425,7 +463,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.softSurface,
     marginHorizontal: 16,
   },
   deleteAccountLink: {
@@ -440,4 +478,4 @@ const styles = StyleSheet.create({
     color: '#DC2626',
     opacity: 0.8,
   },
-});
+}));

@@ -62,20 +62,20 @@ export default function ForgotPasswordPage() {
         <div className="glare-overlay" aria-hidden="true" />
         {/* Header */}
         <div className="relative z-10 text-center space-y-2">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#C8102E] to-[#960B21] text-[#F8F7F4] border border-[#D6A33A] flex items-center justify-center mx-auto shadow-lg shadow-[#C8102E]/25">
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#113932] to-[#0C2924] text-[#F6F4EF] border border-[#D95D39] flex items-center justify-center mx-auto shadow-lg shadow-[#113932]/25">
             <KeyRound className="w-7 h-7" />
           </div>
-          <h1 className="text-2xl font-black text-[#0E1114]">
+          <h1 className="text-2xl font-black text-[#181A18]">
             {t('auth.forgotPasswordTitle')}
           </h1>
-          <p className="text-xs text-[#0E1114]/70 max-w-xs mx-auto leading-relaxed font-medium">
+          <p className="text-xs text-[#181A18]/70 max-w-xs mx-auto leading-relaxed font-medium">
             {t('auth.forgotPasswordSubtitle')}
           </p>
         </div>
 
         {error && (
-          <div role="alert" className="relative z-10 bg-[#FDF2F4] border border-[#C8102E]/35 text-[#960B21] rounded-xl p-3 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-[#C8102E] flex-shrink-0" />
+          <div role="alert" className="relative z-10 bg-[#FDECEC] border border-[#113932]/35 text-[#0C2924] rounded-xl p-3 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-[#C43E3E] flex-shrink-0" />
             <span className="font-semibold">{error}</span>
           </div>
         )}
@@ -83,11 +83,11 @@ export default function ForgotPasswordPage() {
         {/* Form */}
         <form onSubmit={handleSubmit} className="relative z-10 space-y-4">
           <div>
-            <label className="block text-xs font-bold text-[#0E1114] mb-1.5">
+            <label className="block text-xs font-bold text-[#181A18] mb-1.5">
               {t('auth.emailOrPhone')}
             </label>
             <div className="relative">
-              <div className="absolute top-1/2 -translate-y-1/2 start-3.5 text-[#0E1114]/50 pointer-events-none">
+              <div className="absolute top-1/2 -translate-y-1/2 start-3.5 text-[#181A18]/50 pointer-events-none">
                 <Mail className="w-4 h-4" />
               </div>
               <input
@@ -101,7 +101,7 @@ export default function ForgotPasswordPage() {
                 className="luxury-input w-full h-11 ps-10 pe-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-start"
               />
             </div>
-            <span className="text-[11px] text-[#0E1114]/60 mt-1.5 block">
+            <span className="text-[11px] text-[#181A18]/60 mt-1.5 block">
               {isRTL
                 ? 'مثال: user@example.com أو 01012345678'
                 : 'e.g. user@example.com or 01012345678'}
@@ -128,10 +128,10 @@ export default function ForgotPasswordPage() {
         </form>
 
         {/* Back to Login */}
-        <div className="relative z-10 text-center text-xs text-[#0E1114]/70 border-t border-[#0E1114]/10 pt-4">
+        <div className="relative z-10 text-center text-xs text-[#181A18]/70 border-t border-[#181A18]/10 pt-4">
           <Link
             to="/login"
-            className="font-extrabold text-[#C8102E] hover:text-[#960B21] hover:underline transition-colors inline-flex items-center gap-1.5"
+            className="font-extrabold text-[#113932] hover:text-[#0C2924] hover:underline transition-colors inline-flex items-center gap-1.5"
           >
             {isRTL ? <ArrowRight className="w-3.5 h-3.5" /> : <ArrowLeft className="w-3.5 h-3.5" />}
             <span>{t('auth.backToLogin')}</span>

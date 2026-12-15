@@ -224,7 +224,7 @@ export default function NotificationsScreen({ navigation }) {
   return (
     <View style={[tw`flex-1`, { backgroundColor: colors.screenBg }]}>
       {/* Header */}
-      <View style={tw`bg-white px-5 pt-12 pb-4 border-b border-[#ECE9E6] flex-row items-center justify-between`}>
+      <View style={tw`bg-white px-5 pt-12 pb-4 border-b border-[#DCE7E3] flex-row items-center justify-between`}>
         <View style={tw`flex-row items-center gap-2`}>
           <TouchableOpacity accessible={true} accessibilityRole="button"
             onPress={() => navigation.goBack()}

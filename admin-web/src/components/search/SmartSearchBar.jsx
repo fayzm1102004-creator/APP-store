@@ -43,7 +43,7 @@ function HighlightedText({ text, query }) {
         return isMatch ? (
           <span
             key={index}
-            className="font-bold text-[#C8102E] bg-[#FDF2F4] rounded px-0.5"
+            className="font-bold text-[#113932] bg-[#DCE7E3] rounded px-0.5"
             dir="auto"
           >
             {part}
@@ -262,14 +262,14 @@ export default function SmartSearchBar({
       {/* Search Input Bar */}
       <form
         onSubmit={handleSubmit}
-        className="flex items-center w-full bg-white rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.04)] border border-[#ECE9E6] hover:border-[#D8D4CF] focus-within:border-[#C8102E] focus-within:ring-4 focus-within:ring-[#C8102E]/10 transition-all overflow-hidden text-[#1F2329]"
+        className="flex items-center w-full bg-white rounded-xl shadow-[0_2px_8px_rgba(0,0,0,0.04)] border border-[#E4E1D8] hover:border-[#E4E1D8] focus-within:border-[#113932] focus-within:ring-4 focus-within:ring-[#113932]/10 transition-all overflow-hidden text-[#181A18]"
       >
         {/* Category Picker (if categories provided) */}
         {categories.length > 0 && (
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="bg-[#FAF8F5] text-xs font-semibold px-3.5 py-3 border-r rtl:border-r-0 rtl:border-l border-[#ECE9E6] outline-none text-[#1F2329] cursor-pointer hover:bg-[#ECE9E6]/60 transition-colors max-w-[130px] sm:max-w-[160px] truncate"
+            className="bg-[#F6F4EF] text-xs font-semibold px-3.5 py-3 border-r rtl:border-r-0 rtl:border-l border-[#E4E1D8] outline-none text-[#181A18] cursor-pointer hover:bg-[#DCE7E3]/60 transition-colors max-w-[130px] sm:max-w-[160px] truncate"
             title={t('filters.allCategories') || 'Category'}
           >
             <option value="">{t('filters.allCategories') || (isRTL ? 'جميع الأقسام' : 'All Categories')}</option>
@@ -301,7 +301,7 @@ export default function SmartSearchBar({
                 ? 'ابحث بالاسم، الماركة، أو القسم (مثال: ايفون، شاحن سريع، سامسونج)...'
                 : 'Search products, brands, or categories (e.g., iPhone, Charger)...')
             }
-            className="w-full px-4 py-2.5 text-sm outline-none bg-transparent placeholder-[#8C929B] text-[#1F2329]"
+            className="w-full px-4 py-2.5 text-sm outline-none bg-transparent placeholder-[#858C88] text-[#181A18]"
             autoComplete="off"
             spellCheck="false"
           />
@@ -309,13 +309,13 @@ export default function SmartSearchBar({
           {/* Action / State Icons (Clear, Loading) */}
           <div className="flex items-center pe-2 gap-1">
             {isLoading && (
-              <Loader2 className="w-4 h-4 text-[#C8102E] animate-spin" />
+              <Loader2 className="w-4 h-4 text-[#113932] animate-spin" />
             )}
             {query.trim().length > 0 && (
               <button
                 type="button"
                 onClick={handleClearQuery}
-                className="p-1 rounded-full text-[#8C929B] hover:text-[#1F2329] hover:bg-[#FAF8F5] transition-colors"
+                className="p-1 rounded-full text-[#858C88] hover:text-[#181A18] hover:bg-[#F6F4EF] transition-colors"
                 title={isRTL ? 'مسح' : 'Clear'}
               >
                 <X className="w-4 h-4" />
@@ -327,7 +327,7 @@ export default function SmartSearchBar({
         {/* Submit Search Button */}
         <button
           type="submit"
-          className="bg-[#C8102E] hover:bg-[#A80D26] text-white px-5 py-3 flex items-center justify-center transition-colors font-semibold shadow-sm"
+          className="bg-[#113932] hover:bg-[#0C2924] text-white px-5 py-3 flex items-center justify-center transition-colors font-semibold shadow-sm"
           title={isRTL ? 'بحث' : 'Search'}
         >
           <Search className="w-4 h-4" />
@@ -338,7 +338,7 @@ export default function SmartSearchBar({
       {showDropdown && (
         <div
           ref={listRef}
-          className="absolute z-50 top-full mt-2 inset-x-0 bg-white rounded-2xl shadow-2xl border border-[#ECE9E6] overflow-hidden divide-y divide-[#ECE9E6] max-h-[82vh] overflow-y-auto animate-in fade-in slide-in-from-top-1 duration-150"
+          className="absolute z-50 top-full mt-2 inset-x-0 bg-white rounded-2xl shadow-2xl border border-[#E4E1D8] overflow-hidden divide-y divide-[#E4E1D8] max-h-[82vh] overflow-y-auto animate-in fade-in slide-in-from-top-1 duration-150"
         >
           {/* SECTION 1: "Did you mean?" (هل تقصد) */}
           {suggestions.didYouMean && (
@@ -349,27 +349,27 @@ export default function SmartSearchBar({
                   value: suggestions.didYouMean,
                 })
               }
-              className={`p-3.5 bg-[#FAF8F5] hover:bg-[#FDF2F4] cursor-pointer transition-colors flex items-center justify-between border-b border-[#D6A33A]/30 ${
+              className={`p-3.5 bg-[#F6F4EF] hover:bg-[#DCE7E3] cursor-pointer transition-colors flex items-center justify-between border-b border-[#D95D39]/30 ${
                 activeIndex >= 0 &&
                 navigationItems[activeIndex]?.type === 'didYouMean'
-                  ? 'ring-2 ring-[#C8102E] bg-[#FDF2F4]'
+                  ? 'ring-2 ring-[#113932] bg-[#DCE7E3]'
                   : ''
               }`}
             >
               <div className="flex items-center gap-2.5">
-                <span className="w-7 h-7 rounded-lg bg-[#D6A33A]/20 text-[#D6A33A] flex items-center justify-center flex-shrink-0">
+                <span className="w-7 h-7 rounded-lg bg-[#D95D39]/20 text-[#D95D39] flex items-center justify-center flex-shrink-0">
                   <Sparkles className="w-4 h-4" />
                 </span>
                 <div>
-                  <span className="text-xs text-[#595F69] font-medium">
+                  <span className="text-xs text-[#525855] font-medium">
                     {isRTL ? 'هل تقصد:' : 'Did you mean:'}{' '}
                   </span>
-                  <span className="text-sm font-bold text-[#1F2329] underline decoration-[#D6A33A] underline-offset-2">
+                  <span className="text-sm font-bold text-[#181A18] underline decoration-[#D95D39] underline-offset-2">
                     {suggestions.didYouMean}
                   </span>
                 </div>
               </div>
-              <span className="text-xs text-[#D6A33A] flex items-center gap-1 font-bold">
+              <span className="text-xs text-[#D95D39] flex items-center gap-1 font-bold">
                 {isRTL ? 'بحث الآن' : 'Search now'}
                 <ArrowUpRight className="w-3.5 h-3.5 rtl:rotate-90" />
               </span>
@@ -379,8 +379,8 @@ export default function SmartSearchBar({
           {/* SECTION 2: Suggested Close Keywords (اقتراحات بحث قريبة) */}
           {suggestions.suggestedKeywords?.length > 0 && (
             <div className="p-2">
-              <div className="px-3 py-1.5 text-[11px] font-bold text-[#8C929B] uppercase tracking-wider flex items-center gap-1.5">
-                <Search className="w-3.5 h-3.5 text-[#C8102E]" />
+              <div className="px-3 py-1.5 text-[11px] font-bold text-[#858C88] uppercase tracking-wider flex items-center gap-1.5">
+                <Search className="w-3.5 h-3.5 text-[#113932]" />
                 <span>{isRTL ? 'اقتراحات بحث قريبة' : 'Suggested Searches'}</span>
               </div>
               <div className="space-y-0.5">
@@ -402,17 +402,17 @@ export default function SmartSearchBar({
                       }
                       className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-start text-sm transition-colors ${
                         isSelected
-                          ? 'bg-[#FDF2F4] text-[#C8102E] font-semibold'
-                          : 'text-[#1F2329] hover:bg-[#FAF8F5]'
+                          ? 'bg-[#DCE7E3] text-[#113932] font-semibold'
+                          : 'text-[#181A18] hover:bg-[#F6F4EF]'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 truncate">
-                        <Search className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-[#C8102E]' : 'text-[#8C929B]'}`} />
+                        <Search className={`w-4 h-4 flex-shrink-0 ${isSelected ? 'text-[#113932]' : 'text-[#858C88]'}`} />
                         <HighlightedText text={kw.keyword} query={query} />
                       </div>
 
                       {kw.source === 'cross_language' && (
-                        <span className="text-[10px] bg-[#ECE9E6] text-[#595F69] px-2 py-0.5 rounded-full font-medium">
+                        <span className="text-[10px] bg-[#DCE7E3] text-[#525855] px-2 py-0.5 rounded-full font-medium">
                           {isRTL ? 'ترجمة تلقائية' : 'Translated'}
                         </span>
                       )}
@@ -425,9 +425,9 @@ export default function SmartSearchBar({
 
           {/* SECTION 3: Matching Categories (الأقسام) */}
           {suggestions.matchingCategories?.length > 0 && (
-            <div className="p-3 bg-[#FAF8F5]/80">
-              <div className="px-1 pb-2 text-[11px] font-bold text-[#8C929B] uppercase tracking-wider flex items-center gap-1.5">
-                <Tag className="w-3.5 h-3.5 text-[#C8102E]" />
+            <div className="p-3 bg-[#F6F4EF]/80">
+              <div className="px-1 pb-2 text-[11px] font-bold text-[#858C88] uppercase tracking-wider flex items-center gap-1.5">
+                <Tag className="w-3.5 h-3.5 text-[#113932]" />
                 <span>{isRTL ? 'الأقسام المطابقة' : 'Matching Categories'}</span>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -450,13 +450,13 @@ export default function SmartSearchBar({
                       }
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
                         isSelected
-                          ? 'bg-[#C8102E] text-white border-[#C8102E] shadow-sm'
-                          : 'bg-white text-[#1F2329] border-[#ECE9E6] hover:border-[#C8102E] hover:text-[#C8102E]'
+                          ? 'bg-[#113932] text-white border-[#113932] shadow-sm'
+                          : 'bg-white text-[#181A18] border-[#E4E1D8] hover:border-[#113932] hover:text-[#113932]'
                       }`}
                     >
                       <Grid className="w-3.5 h-3.5" />
                       <span>{catName}</span>
-                      <span className={`text-[10px] px-1 rounded-full ${isSelected ? 'bg-[#A80D26] text-white' : 'bg-[#FAF8F5] text-[#595F69]'}`}>
+                      <span className={`text-[10px] px-1 rounded-full ${isSelected ? 'bg-[#0C2924] text-white' : 'bg-[#F6F4EF] text-[#525855]'}`}>
                         {isRTL ? 'في هذا القسم' : 'In this section'}
                       </span>
                     </button>
@@ -469,8 +469,8 @@ export default function SmartSearchBar({
           {/* SECTION 4: Instant Product Previews (منتجات مقترحة) */}
           {suggestions.topProducts?.length > 0 && (
             <div className="p-2">
-              <div className="px-3 py-1.5 text-[11px] font-bold text-[#8C929B] uppercase tracking-wider flex items-center gap-1.5">
-                <Package className="w-3.5 h-3.5 text-[#C8102E]" />
+              <div className="px-3 py-1.5 text-[11px] font-bold text-[#858C88] uppercase tracking-wider flex items-center gap-1.5">
+                <Package className="w-3.5 h-3.5 text-[#113932]" />
                 <span>{isRTL ? 'منتجات مقترحة' : 'Product Previews'}</span>
               </div>
               <div className="space-y-1">
@@ -492,11 +492,11 @@ export default function SmartSearchBar({
                         })
                       }
                       className={`flex items-center gap-3 p-2 rounded-xl cursor-pointer transition-colors ${
-                        isSelected ? 'bg-[#FDF2F4] ring-1 ring-[#C8102E]' : 'hover:bg-[#FAF8F5]'
+                        isSelected ? 'bg-[#DCE7E3] ring-1 ring-[#113932]' : 'hover:bg-[#F6F4EF]'
                       }`}
                     >
                       {/* Product Thumbnail */}
-                      <div className="w-12 h-12 rounded-lg bg-[#FAF8F5] border border-[#ECE9E6] overflow-hidden flex-shrink-0 flex items-center justify-center">
+                      <div className="w-12 h-12 rounded-lg bg-[#F6F4EF] border border-[#E4E1D8] overflow-hidden flex-shrink-0 flex items-center justify-center">
                         {imageUrl ? (
                           <img
                             src={imageUrl}
@@ -508,23 +508,23 @@ export default function SmartSearchBar({
                             }}
                           />
                         ) : (
-                          <Package className="w-6 h-6 text-[#8C929B]" />
+                          <Package className="w-6 h-6 text-[#858C88]" />
                         )}
                       </div>
 
                       {/* Product Details */}
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium text-[#1F2329] truncate">
+                        <div className="text-sm font-medium text-[#181A18] truncate">
                           <HighlightedText text={prodName} query={query} />
                         </div>
-                        <div className="flex items-center gap-2 mt-0.5 text-xs text-[#595F69]">
+                        <div className="flex items-center gap-2 mt-0.5 text-xs text-[#525855]">
                           {prod.categoryKey && (
-                            <span className="bg-[#FAF8F5] border border-[#ECE9E6] px-1.5 py-0.2 rounded text-[10px] text-[#595F69]">
+                            <span className="bg-[#F6F4EF] border border-[#E4E1D8] px-1.5 py-0.2 rounded text-[10px] text-[#525855]">
                               {prod.categoryKey}
                             </span>
                           )}
                           {prod.averageRating > 0 && (
-                            <span className="text-[#D6A33A] font-bold">
+                            <span className="text-[#D95D39] font-bold">
                               ★ {prod.averageRating.toFixed(1)}
                             </span>
                           )}
@@ -533,7 +533,7 @@ export default function SmartSearchBar({
 
                       {/* Product Price */}
                       <div className="text-end flex-shrink-0">
-                        <span className="text-sm font-bold text-[#C8102E] block">
+                        <span className="text-sm font-bold text-[#113932] block">
                           {formatCurrency(prod.price)}
                         </span>
                       </div>
@@ -547,9 +547,9 @@ export default function SmartSearchBar({
           {/* SECTION: Recent Searches (When query is empty) */}
           {showRecentSection && (
             <div className="p-2">
-              <div className="flex items-center justify-between px-3 py-1.5 text-[11px] font-bold text-[#8C929B] uppercase tracking-wider">
+              <div className="flex items-center justify-between px-3 py-1.5 text-[11px] font-bold text-[#858C88] uppercase tracking-wider">
                 <span className="flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-[#8C929B]" />
+                  <Clock className="w-3.5 h-3.5 text-[#858C88]" />
                   {isRTL ? 'عمليات البحث السابقة' : 'Recent Searches'}
                 </span>
                 <button
@@ -558,7 +558,7 @@ export default function SmartSearchBar({
                     e.stopPropagation();
                     clearRecentSearches();
                   }}
-                  className="text-xs text-[#8C929B] hover:text-[#C8102E] transition-colors normal-case font-normal flex items-center gap-1"
+                  className="text-xs text-[#858C88] hover:text-[#113932] transition-colors normal-case font-normal flex items-center gap-1"
                 >
                   <Trash2 className="w-3 h-3" />
                   {isRTL ? 'مسح السجل' : 'Clear'}
@@ -576,7 +576,7 @@ export default function SmartSearchBar({
                     <div
                       key={`recent-${term}-${idx}`}
                       className={`flex items-center justify-between px-3 py-2 rounded-xl text-sm transition-colors cursor-pointer ${
-                        isSelected ? 'bg-[#FAF8F5] text-[#1F2329] font-medium ring-1 ring-[#ECE9E6]' : 'hover:bg-[#FAF8F5] text-[#1F2329]'
+                        isSelected ? 'bg-[#F6F4EF] text-[#181A18] font-medium ring-1 ring-[#E4E1D8]' : 'hover:bg-[#F6F4EF] text-[#181A18]'
                       }`}
                       onClick={() =>
                         handleSelectItem({
@@ -586,7 +586,7 @@ export default function SmartSearchBar({
                       }
                     >
                       <span className="flex items-center gap-2.5 truncate">
-                        <Clock className="w-4 h-4 text-[#8C929B] flex-shrink-0" />
+                        <Clock className="w-4 h-4 text-[#858C88] flex-shrink-0" />
                         <span className="truncate">{term}</span>
                       </span>
 
@@ -596,7 +596,7 @@ export default function SmartSearchBar({
                           e.stopPropagation();
                           removeRecentSearch(term);
                         }}
-                        className="text-[#8C929B] hover:text-[#C8102E] p-1 rounded-full transition-colors"
+                        className="text-[#858C88] hover:text-[#113932] p-1 rounded-full transition-colors"
                         title={isRTL ? 'حذف من السجل' : 'Remove'}
                       >
                         <X className="w-3.5 h-3.5" />
@@ -610,11 +610,11 @@ export default function SmartSearchBar({
 
           {/* Quick See All Results Footer Button */}
           {query.trim().length >= 2 && (
-            <div className="p-2 bg-[#FAF8F5] text-center border-t border-[#ECE9E6]">
+            <div className="p-2 bg-[#F6F4EF] text-center border-t border-[#E4E1D8]">
               <button
                 type="button"
                 onClick={handleSubmit}
-                className="w-full py-2 px-4 rounded-xl text-xs font-bold text-[#C8102E] hover:bg-[#FDF2F4] transition-colors flex items-center justify-center gap-1.5"
+                className="w-full py-2 px-4 rounded-xl text-xs font-bold text-[#113932] hover:bg-[#DCE7E3] transition-colors flex items-center justify-center gap-1.5"
               >
                 <span>
                   {isRTL

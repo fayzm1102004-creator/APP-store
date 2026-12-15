@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import AnimatedPressable from '../common/AnimatedPressable';
 import { AUTH_PALETTE } from './authTheme';
 
+import { colors, createThemedStyles } from '../../theme/colors';
 const ROLE_CONFIG = [
   {
     key: 'Buyer',
@@ -197,7 +198,7 @@ export default function RegisterRoleSelector({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   sectionWrap: {
     marginBottom: 16,
   },
@@ -308,4 +309,4 @@ const styles = StyleSheet.create({
     color: AUTH_PALETTE.deepCrimson,
     fontWeight: '600',
   },
-});
+}));

@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { colors } from '../theme/colors';
+import { colors, createThemedStyles } from '../theme/colors';
 
 const GoogleSignInButton = ({
   onPress,
@@ -56,7 +56,7 @@ const GoogleSignInButton = ({
   );
 };
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   fullButton: {
     height: 50,
     borderRadius: 14,
@@ -106,6 +106,6 @@ const styles = StyleSheet.create({
   disabled: {
     opacity: 0.6,
   },
-});
+}));
 
 export default GoogleSignInButton;

@@ -14,11 +14,11 @@ function evaluatePasswordStrength(password) {
 }
 
 const BAR_STYLES = [
-  'bg-[#E9E4DC] border border-[#0E1114]/10',
-  'bg-[#C8102E]',
-  'bg-[#960B21]',
-  'bg-[#D6A33A]',
-  'bg-gradient-to-r from-[#C8102E] to-[#D6A33A]',
+  'bg-[#E4E1D8] border border-[#181A18]/10',
+  'bg-[#113932]',
+  'bg-[#0C2924]',
+  'bg-[#D95D39]',
+  'bg-gradient-to-r from-[#113932] to-[#D95D39]',
 ];
 
 export default function PasswordStrengthBar({ password }) {
@@ -47,7 +47,7 @@ export default function PasswordStrengthBar({ password }) {
           />
         ))}
       </div>
-      <p className="text-[11px] font-semibold text-[#0E1114]/70">
+      <p className="text-[11px] font-semibold text-[#181A18]/70">
         {labels[score]}
       </p>
     </div>

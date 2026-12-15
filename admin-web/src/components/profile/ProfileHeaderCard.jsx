@@ -48,9 +48,9 @@ export default function ProfileHeaderCard({
   const kybStatus = profile?.kybStatus || 'Unverified';
 
   return (
-    <div className="bg-[#1F2329] rounded-3xl border border-white/10 shadow-xl overflow-hidden relative text-white">
+    <div className="bg-[#181A18] rounded-3xl border border-white/10 shadow-xl overflow-hidden relative text-white">
       {/* Top Brand Red Accent Line */}
-      <div className="h-1 bg-[#C8102E] w-full" />
+      <div className="h-1 bg-[#113932] w-full" />
 
       <div className="p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         {/* Left: Avatar & Identity Details */}
@@ -60,8 +60,8 @@ export default function ProfileHeaderCard({
             <div
               className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center font-black text-xl sm:text-2xl shadow-lg border-2 ${
                 isSeller
-                  ? 'border-[#D6A33A] bg-[#2A303A] text-[#D6A33A]'
-                  : 'border-[#C8102E] bg-[#2A303A] text-white'
+                  ? 'border-[#D95D39] bg-[#2A302D] text-[#D95D39]'
+                  : 'border-[#113932] bg-[#2A302D] text-white'
               }`}
             >
               {profile?.imageUrl || profile?.avatarUrl ? (
@@ -120,9 +120,9 @@ export default function ProfileHeaderCard({
               {/* Role Chip */}
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-white/10 text-white border border-white/10">
                 {isAdmin ? (
-                  <ShieldCheck className="w-3 h-3 text-[#C8102E]" />
+                  <ShieldCheck className="w-3 h-3 text-[#113932]" />
                 ) : isSeller ? (
-                  <Store className="w-3 h-3 text-[#D6A33A]" />
+                  <Store className="w-3 h-3 text-[#D95D39]" />
                 ) : (
                   <ShoppingBag className="w-3 h-3 text-white" />
                 )}
@@ -131,7 +131,7 @@ export default function ProfileHeaderCard({
 
               {/* Seller Store Name */}
               {isSeller && storeName && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#D6A33A]/15 text-[#D6A33A] border border-[#D6A33A]/30 truncate max-w-xs">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#D95D39]/15 text-[#D95D39] border border-[#D95D39]/30 truncate max-w-xs">
                   <Store className="w-3 h-3" />
                   <span>{storeName}</span>
                 </span>
@@ -148,7 +148,7 @@ export default function ProfileHeaderCard({
               {/* Dispatch City */}
               {isSeller && dispatchCity && (
                 <span className="inline-flex items-center gap-1 text-slate-300 text-[11px] bg-white/5 px-2 py-0.5 rounded-md border border-white/10">
-                  <MapPin className="w-3 h-3 text-[#C8102E]" />
+                  <MapPin className="w-3 h-3 text-[#113932]" />
                   <span>{dispatchCity}</span>
                 </span>
               )}
@@ -162,7 +162,7 @@ export default function ProfileHeaderCard({
           {isSeller && sellerId && (
             <Link
               to={`/store/${sellerId}`}
-              className="px-3.5 py-2 rounded-xl bg-[#D6A33A]/15 hover:bg-[#D6A33A]/25 text-[#D6A33A] font-bold text-xs flex items-center gap-1.5 border border-[#D6A33A]/30 transition-all shadow-sm"
+              className="px-3.5 py-2 rounded-xl bg-[#D95D39]/15 hover:bg-[#D95D39]/25 text-[#D95D39] font-bold text-xs flex items-center gap-1.5 border border-[#D95D39]/30 transition-all shadow-sm"
               title={t('profile.viewPublicStore', 'معاينة متجري في السوق')}
             >
               <ExternalLink className="w-3.5 h-3.5" />

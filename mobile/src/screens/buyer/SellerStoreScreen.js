@@ -103,7 +103,7 @@ export default function SellerStoreScreen({ route, navigation }) {
       <View style={tw`mb-3`}>
         {/* Seller Info Card */}
         <LinearGradient
-          colors={['#14171B', '#1F2329']}
+          colors={['#212523', '#181A18']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={[tw`rounded-2xl p-4 shadow-md mb-3 border`, { borderColor: colors.secondaryBorder }]}

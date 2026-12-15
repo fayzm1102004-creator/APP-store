@@ -10,6 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { AUTH_PALETTE } from './authTheme';
 
+import { colors, createThemedStyles } from '../../theme/colors';
 const getPasswordStrength = (pwd, t) => {
   if (!pwd) {
     return { score: 0, label: t('auth.strengthIdle'), color: AUTH_PALETTE.softNeutral };
@@ -241,7 +242,7 @@ const RegisterFormInput = forwardRef(function RegisterFormInput(
   );
 });
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   inputGroup: {
     marginBottom: 14,
   },
@@ -357,6 +358,6 @@ const styles = StyleSheet.create({
     color: AUTH_PALETTE.deepCrimson,
     lineHeight: 16,
   },
-});
+}));
 
 export default RegisterFormInput;

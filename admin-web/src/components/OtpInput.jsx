@@ -127,12 +127,12 @@ export default function OtpInput({
             onBlur={() => setFocusedIndex(null)}
             className={`w-11 h-14 sm:w-12 sm:h-16 text-center text-xl sm:text-2xl font-black font-mono rounded-2xl border-2 transition-all outline-none ${
               disabled
-                ? 'bg-[#ECE9E6] border-[#ECE9E6] text-slate-400 cursor-not-allowed opacity-60'
+                ? 'bg-[#DCE7E3] border-[#E4E1D8] text-slate-400 cursor-not-allowed opacity-60'
                 : isFocused
-                ? 'bg-white border-[#C8102E] shadow-md shadow-[#C8102E]/20 ring-2 ring-[#C8102E]/20 text-[#C8102E] scale-105'
+                ? 'bg-white border-[#113932] shadow-md shadow-[#113932]/20 ring-2 ring-[#113932]/20 text-[#113932] scale-105'
                 : isFilled
-                ? 'bg-[#FDF2F4] border-[#C8102E]/50 text-[#C8102E]'
-                : 'bg-[#FAF8F5] border-[#ECE9E6] text-[#1F2329] hover:border-[#C8102E]/30'
+                ? 'bg-[#DCE7E3] border-[#113932]/50 text-[#113932]'
+                : 'bg-[#F6F4EF] border-[#E4E1D8] text-[#181A18] hover:border-[#113932]/30'
             }`}
             autoComplete={index === 0 ? 'one-time-code' : 'off'}
           />

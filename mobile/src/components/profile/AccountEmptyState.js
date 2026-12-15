@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform, StatusBar } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 
 export default function AccountEmptyState({
   navigation,
@@ -156,12 +156,12 @@ export default function AccountEmptyState({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: {
     flex: 1,
   },
   heroBanner: {
-    backgroundColor: '#1F2329',
+    backgroundColor: '#181A18',
     paddingTop: Platform.OS === 'ios' ? 52 : 36,
     paddingBottom: 18,
     paddingHorizontal: 16,
@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
   },
   heroSubtitle: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: colors.textMuted,
     marginTop: 2,
   },
   mainCard: {
@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   langPillContainer: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.softSurface,
     borderRadius: 8,
     padding: 2,
   },
@@ -339,4 +339,4 @@ const styles = StyleSheet.create({
     color: colors.white,
     fontWeight: '800',
   },
-});
+}));

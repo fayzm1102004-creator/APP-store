@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 
 export default function AddressBookCard({
   addresses = [],
@@ -187,7 +187,7 @@ export default function AddressBookCard({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   cardContainer: {
     backgroundColor: colors.cardBg,
     borderRadius: 16,
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 25,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.screenBg,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 8,
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   addressItem: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.screenBg,
     borderRadius: 12,
     padding: 10,
     marginBottom: 8,
@@ -382,4 +382,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.primary,
   },
-});
+}));

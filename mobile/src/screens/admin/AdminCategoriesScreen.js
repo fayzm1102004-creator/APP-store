@@ -268,7 +268,7 @@ export default function AdminCategoriesScreen({ navigation }) {
             tw`bg-red-600 px-4 py-2.5 rounded-xl flex-row items-center gap-1.5`,
             {
               borderBottomWidth: 3,
-              borderBottomColor: '#960B21',
+              borderBottomColor: '#0C2924',
               borderTopWidth: 1,
               borderTopColor: 'rgba(255, 255, 255, 0.28)',
               ...shadows.tactilePrimary,

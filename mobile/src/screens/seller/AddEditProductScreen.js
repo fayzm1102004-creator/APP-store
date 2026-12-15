@@ -1078,7 +1078,7 @@ export default function AddEditProductScreen({ route, navigation }) {
             overflow: 'hidden',
             marginTop: 10,
             borderBottomWidth: 3,
-            borderBottomColor: '#960B21',
+            borderBottomColor: '#0C2924',
             borderTopWidth: 1,
             borderTopColor: 'rgba(255, 255, 255, 0.28)',
           },

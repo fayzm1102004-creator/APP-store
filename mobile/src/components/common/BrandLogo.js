@@ -1,15 +1,15 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 
 /**
  * Egypt Shop Official Brand Logo Component (Mobile)
  * 1:1 Synchronized with the Web Brand Identity (Navbar.jsx / AuthHeader.jsx)
  * 
  * Features:
- * - Red rounded emblem (#C8102E) with Arabic 'س' or English 'E'
- * - Gold crown accent dot (#D6A33A)
+ * - Red rounded emblem (#113932) with Arabic 'س' or English 'E'
+ * - Gold crown accent dot (#D95D39)
  * - Bilingual Typography: "سوق مصر" / "Egypt Shop"
  * - Subtitle: "المتجر المصري الرائد" / "Premium Egyptian Marketplace"
  * - Supports light & dark surface variants
@@ -33,7 +33,7 @@ export default function BrandLogo({
   }[size] || { box: 42, radius: 14, letter: 22, dot: 9, title: 20, sub: 10 };
 
   const titleColor = isDark ? colors.white : colors.textPrimary;
-  const subColor = isDark ? '#D8D4CF' : colors.textSecondary;
+  const subColor = isDark ? '#E4E1D8' : colors.textSecondary;
 
   return (
     <View
@@ -118,7 +118,7 @@ export default function BrandLogo({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   container: {
     alignItems: 'center',
     gap: 10,
@@ -165,4 +165,4 @@ const styles = StyleSheet.create({
     marginTop: 2,
     includeFontPadding: false,
   },
-});
+}));

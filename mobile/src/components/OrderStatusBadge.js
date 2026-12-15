@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { colors } from '../theme/colors';
+import { colors, createThemedStyles } from '../theme/colors';
 
 export default function OrderStatusBadge({ status }) {
   const { t } = useTranslation();
@@ -87,7 +87,7 @@ export default function OrderStatusBadge({ status }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -105,4 +105,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     includeFontPadding: false,
   },
-});
+}));
