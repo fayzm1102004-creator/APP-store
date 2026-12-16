@@ -5,9 +5,39 @@ public class SmsSettings
     public const string SectionName = "Sms";
 
     /// <summary>
-    /// Provider type: "Console", "HttpGateway", or "NotConfigured".
+    /// Provider type: "Console", "Zadx", "HttpGateway", or "NotConfigured".
     /// </summary>
     public string Provider { get; set; } = "Console";
+
+    /// <summary>
+    /// Base URL for JSON REST providers such as ZADX (default: https://smsapi.zadx.net/api/v1).
+    /// </summary>
+    public string? BaseUrl { get; set; }
+
+    /// <summary>
+    /// Public API key (e.g., ZADX X-Api-Key). Must come from user-secrets or environment variables.
+    /// </summary>
+    public string? ApiKey { get; set; }
+
+    /// <summary>
+    /// Private API secret (e.g., ZADX X-Api-Secret). Must come from user-secrets or environment variables.
+    /// </summary>
+    public string? ApiSecret { get; set; }
+
+    /// <summary>
+    /// Optional approved OTP template ID for ZADX. Omit/null to use the app default template.
+    /// </summary>
+    public int? TemplateId { get; set; }
+
+    /// <summary>
+    /// Locale for OTP standard wording ("ar" or "en").
+    /// </summary>
+    public string? Locale { get; set; } = "ar";
+
+    /// <summary>
+    /// Optional HMAC-SHA256 request signing (X-Timestamp + X-Signature) for ZADX.
+    /// </summary>
+    public bool UseSignedRequests { get; set; } = false;
 
     /// <summary>
     /// Gateway endpoint URL (e.g., https://smsmisr.com/api/webapi/ or VictoryLink URL).

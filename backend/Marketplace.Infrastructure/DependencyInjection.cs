@@ -79,31 +79,33 @@ public static class DependencyInjection
         if (string.Equals(emailProvider, "Console", StringComparison.OrdinalIgnoreCase) || isDev || isTest)
         {
             services.AddSingleton<IEmailSender, ConsoleEmailSender>();
-            services.AddSingleton<ISmsSender, ConsoleSmsSender>();
+        }
+        else if (string.Equals(emailProvider, "Smtp", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddTransient<IEmailSender, SmtpEmailSender>();
         }
         else
         {
-            if (string.Equals(emailProvider, "Smtp", StringComparison.OrdinalIgnoreCase))
-            {
-                services.AddTransient<IEmailSender, SmtpEmailSender>();
-            }
-            else
-            {
-                services.AddHttpClient<IEmailSender, ResendEmailSender>();
-            }
-            var smsProvider = configuration["Sms:Provider"] ?? "NotConfigured";
-            if (string.Equals(smsProvider, "HttpGateway", StringComparison.OrdinalIgnoreCase))
-            {
-                services.AddHttpClient<ISmsSender, Marketplace.Infrastructure.Notifications.ConfigurableHttpSmsSender>();
-            }
-            else if (string.Equals(smsProvider, "Console", StringComparison.OrdinalIgnoreCase))
-            {
-                services.AddSingleton<ISmsSender, ConsoleSmsSender>();
-            }
-            else
-            {
-                services.AddSingleton<ISmsSender, Marketplace.Infrastructure.Notifications.NotConfiguredSmsSender>();
-            }
+            services.AddHttpClient<IEmailSender, ResendEmailSender>();
+        }
+
+        // SMS Sender (decoupled from Email:Provider; Testing always stays on Console)
+        var smsProvider = configuration["Sms:Provider"] ?? ((isDev || isTest) ? "Console" : "NotConfigured");
+        if (isTest || string.Equals(smsProvider, "Console", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSingleton<ISmsSender, ConsoleSmsSender>();
+        }
+        else if (string.Equals(smsProvider, "Zadx", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddHttpClient<ISmsSender, Marketplace.Infrastructure.Notifications.ZadxSmsSender>();
+        }
+        else if (string.Equals(smsProvider, "HttpGateway", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddHttpClient<ISmsSender, Marketplace.Infrastructure.Notifications.ConfigurableHttpSmsSender>();
+        }
+        else
+        {
+            services.AddSingleton<ISmsSender, Marketplace.Infrastructure.Notifications.NotConfiguredSmsSender>();
         }
 
         // Delivery Provider
