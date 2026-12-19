@@ -76,9 +76,13 @@ public static class DependencyInjection
         var isTest = (environment?.IsEnvironment("Testing") ?? false) || string.Equals(Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"), "Testing", StringComparison.OrdinalIgnoreCase);
         var emailProvider = configuration["Email:Provider"] ?? ((isDev || isTest) ? "Console" : "Resend");
 
-        if (string.Equals(emailProvider, "Console", StringComparison.OrdinalIgnoreCase) || isDev || isTest)
+        if (isTest || string.Equals(emailProvider, "Console", StringComparison.OrdinalIgnoreCase))
         {
             services.AddSingleton<IEmailSender, ConsoleEmailSender>();
+        }
+        else if (string.Equals(emailProvider, "Brevo", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddHttpClient<IEmailSender, BrevoEmailSender>();
         }
         else if (string.Equals(emailProvider, "Smtp", StringComparison.OrdinalIgnoreCase))
         {
