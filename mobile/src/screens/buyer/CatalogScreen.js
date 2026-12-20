@@ -1,4 +1,4 @@
-import tw from 'twrnc';
+import tw from '../../theme/tw';
 import React, { useState, useEffect, useCallback, useMemo, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import {
@@ -22,7 +22,10 @@ import ProductCard from '../../components/ProductCard';
 import BrandLogo from '../../components/common/BrandLogo';
 import HeroCampaignBanner from '../../components/buyer/HeroCampaignBanner';
 import { useWishlist } from '../../context/WishlistContext';
-import { colors, createThemedStyles } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
+import StoreLoader from '../../components/common/StoreLoader';
+import { colors, createThemedStyles } from '../../theme/colors';
+import { themeHex, getActiveThemeName } from '../../theme/colors';
 
 const CATEGORY_THEMES = {
   all: {
@@ -109,7 +112,15 @@ const CATEGORY_THEMES = {
 
 const getCategoryTheme = (key) => {
   const normalized = (key || '').toLowerCase().trim();
-  return CATEGORY_THEMES[normalized] || CATEGORY_THEMES.other;
+  const base = CATEGORY_THEMES[normalized] || CATEGORY_THEMES.other;
+  if (getActiveThemeName() !== 'dark') return base;
+  return {
+    ...base,
+    bg: themeHex(base.bg),
+    border: themeHex(base.border),
+    text: colors.textPrimary,
+    iconBg: base.iconBg === '#181A18' || base.iconBg === '#113932' ? colors.primary : base.iconBg,
+  };
 };
 
 const SORT_OPTIONS = [
@@ -119,6 +130,7 @@ const SORT_OPTIONS = [
 ];
 
 export default function CatalogScreen({ route, navigation }) {
+  useTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const isRTL = i18n?.language === 'ar';
@@ -516,7 +528,7 @@ export default function CatalogScreen({ route, navigation }) {
           ========================================================================= */}
       {loading && !refreshing ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
+          <StoreLoader />
         </View>
       ) : (
         <FlatList
@@ -648,7 +660,7 @@ const styles = createThemedStyles(() => ({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: colors.white,
+    backgroundColor: colors.cardBg,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',

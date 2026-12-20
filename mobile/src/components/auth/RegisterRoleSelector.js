@@ -3,7 +3,7 @@ import { View, Text, Animated, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AnimatedPressable from '../common/AnimatedPressable';
 import { AUTH_PALETTE } from './authTheme';
-
+import { useTheme } from '../../context/ThemeContext';
 import { colors, createThemedStyles } from '../../theme/colors';
 const ROLE_CONFIG = [
   {
@@ -63,7 +63,7 @@ function RoleOptionCard({
 
   const backgroundColor = colorAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [AUTH_PALETTE.warmOffWhite, AUTH_PALETTE.crimsonSoft],
+    outputRange: [AUTH_PALETTE.inputBg, AUTH_PALETTE.crimsonSoft],
   });
 
   const iconScale = popAnim.interpolate({
@@ -168,6 +168,7 @@ export default function RegisterRoleSelector({
   reduceMotion = false,
   t,
 }) {
+  useTheme();
   return (
     <View style={styles.sectionWrap}>
       <View style={styles.sectionHeaderRow}>
@@ -216,7 +217,7 @@ const styles = createThemedStyles(() => ({
   sectionLabel: {
     fontSize: 12.5,
     fontWeight: '800',
-    color: AUTH_PALETTE.darkSlate,
+    color: AUTH_PALETTE.textPrimary,
     letterSpacing: 0.1,
   },
   roleRow: {
@@ -265,7 +266,7 @@ const styles = createThemedStyles(() => ({
     position: 'absolute',
     top: 8,
     end: 8,
-    backgroundColor: AUTH_PALETTE.white,
+    backgroundColor: AUTH_PALETTE.cardBg,
     borderRadius: 12,
   },
   iconWrap: {
@@ -278,24 +279,24 @@ const styles = createThemedStyles(() => ({
     marginBottom: 8,
   },
   iconWrapIdle: {
-    backgroundColor: AUTH_PALETTE.white,
+    backgroundColor: AUTH_PALETTE.cardBg,
     borderColor: AUTH_PALETTE.softNeutral,
   },
   iconWrapSelected: {
-    backgroundColor: AUTH_PALETTE.white,
+    backgroundColor: AUTH_PALETTE.cardBg,
     borderColor: AUTH_PALETTE.crimsonBorder,
   },
   roleTitle: {
     width: '100%',
     fontSize: 13.5,
     fontWeight: '800',
-    color: AUTH_PALETTE.darkSlate,
+    color: AUTH_PALETTE.textPrimary,
     textAlign: 'center',
     marginBottom: 4,
     flexShrink: 1,
   },
   roleTitleSelected: {
-    color: AUTH_PALETTE.deepCrimson,
+    color: AUTH_PALETTE.crimson,
   },
   roleSub: {
     width: '100%',
@@ -306,7 +307,7 @@ const styles = createThemedStyles(() => ({
     flexShrink: 1,
   },
   roleSubSelected: {
-    color: AUTH_PALETTE.deepCrimson,
+    color: AUTH_PALETTE.crimson,
     fontWeight: '600',
   },
 }));

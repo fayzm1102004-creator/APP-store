@@ -17,12 +17,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { resetPassword as resetPasswordApi, forgotPassword as forgotPasswordApi } from '../../api/authApi';
 import { colors, createThemedStyles } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
 import { shadows } from '../../theme/shadows';
 import OtpInput from '../../components/OtpInput';
 import BrandLogo from '../../components/common/BrandLogo';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
 
 const ResetPasswordScreen = ({ route, navigation }) => {
+  useTheme();
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
   const identifier = route?.params?.identifier || '';
@@ -433,7 +435,7 @@ const styles = createThemedStyles(() => ({
   },
   inputFocused: {
     borderColor: colors.primary,
-    backgroundColor: colors.white,
+    backgroundColor: colors.cardBg,
   },
   inputIcon: {
     marginRight: 10,

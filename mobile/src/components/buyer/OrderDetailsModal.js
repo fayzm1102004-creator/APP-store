@@ -11,7 +11,8 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { formatCurrency } from '../../utils/currency';
-import { colors } from '../../theme/colors';
+import { colors } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
 
 const formatDate = (isoString, isRTL) => {
   if (!isoString) return '';
@@ -35,6 +36,7 @@ export default function OrderDetailsModal({
   order,
   onClose,
 }) {
+  useTheme();
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language?.startsWith('ar');
 

@@ -57,8 +57,8 @@ export default function AccountSettingsSection({
               icon="clipboard-list-outline"
               title={t('profile.myOrdersCount', 'طلباتي')}
               subtitle={isRTL ? 'متابعة الشحنات وسجل الطلبات' : 'Track shipments & order history'}
-              iconColor="#2563EB"
-              iconBgColor="#EFF6FF"
+              iconColor={colors.blue}
+              iconBgColor={colors.blueSoft}
               onPress={() => navigation?.navigate('MyOrders', { filterStatus: 'All' })}
             />
 
@@ -66,8 +66,8 @@ export default function AccountSettingsSection({
               icon="heart-outline"
               title={t('profile.myFavorites', 'قائمة المفضلة')}
               subtitle={t('profile.myFavoritesDesc', 'المنتجات المحفوظة للشراء لاحقاً')}
-              iconColor="#E11D48"
-              iconBgColor="#FFF1F2"
+              iconColor={colors.rose}
+              iconBgColor={colors.roseSoft}
               onPress={() => navigation?.navigate('Wishlist')}
             />
 
@@ -75,8 +75,8 @@ export default function AccountSettingsSection({
               icon="cart-outline"
               title={t('profile.myCart', 'عربة التسوق')}
               subtitle={t('profile.myCartDesc', 'عرض المنتجات الجاهزة للشراء')}
-              iconColor="#D97706"
-              iconBgColor="#FEF3C7"
+              iconColor={colors.amber}
+              iconBgColor={colors.amberSoft}
               onPress={() => navigation?.navigate('Cart')}
             />
 
@@ -84,8 +84,8 @@ export default function AccountSettingsSection({
               icon="keyboard-return"
               title={t('profile.returnsExchanges', 'المرتجعات والاستبدال')}
               subtitle={t('profile.returnsExchangesDesc', 'متابعة طلبات المرتجعات وحالتها')}
-              iconColor="#DC2626"
-              iconBgColor="#FEE2E2"
+              iconColor={colors.danger}
+              iconBgColor={colors.dangerSoft}
               onPress={() => navigation?.navigate('MyOrders', { filterStatus: 'Returned' })}
             />
 
@@ -118,8 +118,8 @@ export default function AccountSettingsSection({
               icon="package-variant-closed"
               title={t('profile.sellerMyProducts', 'كتالوج المنتجات')}
               subtitle={isRTL ? 'إدارة وتحديث مخزون منتجاتك' : 'Manage catalog & stock levels'}
-              iconColor="#7C3AED"
-              iconBgColor="#F3E8FF"
+              iconColor={colors.purple}
+              iconBgColor={colors.purpleSoft}
               onPress={() => navigation?.navigate('MyProducts')}
             />
 
@@ -127,8 +127,8 @@ export default function AccountSettingsSection({
               icon="plus-box-outline"
               title={t('profile.sellerAddProduct', 'إضافة منتج جديد')}
               subtitle={isRTL ? 'إضافة منتج جديد للبيع بالمنصة' : 'List a new item for sale'}
-              iconColor="#16A34A"
-              iconBgColor="#DCFCE7"
+              iconColor={colors.success}
+              iconBgColor={colors.successSoft}
               onPress={() => navigation?.navigate('AddEditProduct')}
             />
 
@@ -136,8 +136,8 @@ export default function AccountSettingsSection({
               icon="clipboard-check-outline"
               title={t('profile.sellerOrdersAction', 'طلبات المتجر والشحنات')}
               subtitle={isRTL ? 'تجهيز الشحنات ومتابعة المناديب' : 'Prepare shipments & dispatch'}
-              iconColor="#2563EB"
-              iconBgColor="#EFF6FF"
+              iconColor={colors.blue}
+              iconBgColor={colors.blueSoft}
               onPress={() => navigation?.navigate('SellerOrders')}
             />
 
@@ -147,7 +147,7 @@ export default function AccountSettingsSection({
                 title={t('profile.sellerWalletAction', 'محفظة التاجر والأرباح')}
                 subtitle={isRTL ? 'رصيد المبيعات وطلبات السحب' : 'Sales balance & payout requests'}
                 iconColor={colors.gold}
-                iconBgColor="rgba(214, 163, 58, 0.15)"
+                iconBgColor={colors.goldSoft}
                 onPress={() => navigation?.navigate('SellerWallet')}
               />
             )}
@@ -156,8 +156,8 @@ export default function AccountSettingsSection({
               icon="ticket-percent-outline"
               title={t('profile.sellerCouponsAction', 'كوبونات الخصم والعروض')}
               subtitle={isRTL ? 'إدارة قسائم التخفيض لمتجرك' : 'Create store discount vouchers'}
-              iconColor="#EA580C"
-              iconBgColor="#FFF7ED"
+              iconColor={colors.orange}
+              iconBgColor={colors.orangeSoft}
               onPress={() => navigation?.navigate('SellerCoupons')}
               showBottomDivider={false}
             />
@@ -176,8 +176,8 @@ export default function AccountSettingsSection({
           icon="account-edit-outline"
           title={t('profile.editName', 'تعديل الاسم')}
           subtitle={t('profile.editProfileDesc', 'تعديل الاسم والبيانات الأساسية')}
-          iconColor="#2563EB"
-          iconBgColor="#EFF6FF"
+          iconColor={colors.blue}
+          iconBgColor={colors.blueSoft}
           onPress={onEditName}
         />
 
@@ -186,8 +186,8 @@ export default function AccountSettingsSection({
           icon="lock-reset"
           title={t('profile.changePassword', 'تغيير كلمة المرور')}
           subtitle={t('profile.changePasswordDesc', 'تحديث كلمة مرور الحساب')}
-          iconColor="#D97706"
-          iconBgColor="#FEF3C7"
+          iconColor={colors.amber}
+          iconBgColor={colors.amberSoft}
           onPress={onToggleChangePassword}
         />
 
@@ -201,14 +201,14 @@ export default function AccountSettingsSection({
               : t(biometricSupport.messageKey || 'biometrics.hardwareUnavailable', 'البصمة غير متوفرة بهذا الجهاز')
           }
           iconColor={colors.primary}
-          iconBgColor="#DCE7E3"
+          iconBgColor={colors.primarySoft}
           showChevron={false}
           rightElement={
             biometricSupport.available ? (
               <Switch
                 value={biometricsEnabled}
                 onValueChange={onToggleBiometrics}
-                trackColor={{ false: '#CBD5E1', true: colors.primary }}
+                trackColor={{ false: colors.border, true: colors.primary }}
                 thumbColor={colors.white}
               />
             ) : null
@@ -228,8 +228,8 @@ export default function AccountSettingsSection({
           icon="headset"
           title={t('profile.contactUs', 'تواصل معنا')}
           subtitle={t('profile.contactUsDesc', 'فريق الدعم الفني وخدمة العملاء في خدمتك')}
-          iconColor="#113932"
-          iconBgColor="rgba(200, 16, 46, 0.08)"
+          iconColor={colors.primary}
+          iconBgColor={colors.primarySoft}
           onPress={onOpenHelpCenter}
         />
 
@@ -238,8 +238,8 @@ export default function AccountSettingsSection({
           icon="frequently-asked-questions"
           title={t('profile.helpCenter', 'مركز المساعدة والأسئلة الشائعة')}
           subtitle={t('profile.helpCenterDesc', 'سياسات الشحن والاسترجاع والضمان')}
-          iconColor="#7C3AED"
-          iconBgColor="#F3E8FF"
+          iconColor={colors.purple}
+          iconBgColor={colors.purpleSoft}
           onPress={onOpenHelpCenter}
         />
 
@@ -248,8 +248,8 @@ export default function AccountSettingsSection({
           icon="bell-outline"
           title={t('profile.notificationsAction', 'إشعارات التطبيق')}
           subtitle={t('profile.notificationsActionDesc', 'تنبيهات العروض والشحنات والحساب')}
-          iconColor="#2563EB"
-          iconBgColor="#EFF6FF"
+          iconColor={colors.blue}
+          iconBgColor={colors.blueSoft}
           onPress={() => navigation?.navigate('Notifications')}
           showBottomDivider={false}
         />
@@ -279,7 +279,7 @@ export default function AccountSettingsSection({
             </View>
             <View style={{ alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
               <Text style={styles.settingTitle}>
-                {isDark ? t('common.darkMode') : t('common.lightMode')}
+                {isRTL ? 'مظهر التطبيق' : 'App Appearance'}
               </Text>
               <Text style={styles.settingSubtitle}>
                 {isDark ? t('common.darkMode') : t('common.lightMode')}
@@ -300,8 +300,8 @@ export default function AccountSettingsSection({
         {/* Language Switcher */}
         <View style={styles.langRow}>
           <View style={[styles.langTextGroup, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-            <View style={[styles.iconWrap, { backgroundColor: '#F3E8FF' }, isRTL ? { marginLeft: 12 } : { marginRight: 12 }]}>
-              <MaterialCommunityIcons name="translate" size={18} color="#7C3AED" />
+            <View style={[styles.iconWrap, { backgroundColor: colors.purpleSoft }, isRTL ? { marginLeft: 12 } : { marginRight: 12 }]}>
+              <MaterialCommunityIcons name="translate" size={18} color={colors.purple} />
             </View>
             <View style={{ alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
               <Text style={styles.settingTitle}>{t('profile.appLanguageAndDir', 'لغة التطبيق واتجاه الواجهة')}</Text>
@@ -346,12 +346,12 @@ export default function AccountSettingsSection({
               icon="google"
               title={t('profile.googleLinkingTitle', 'ربط الحساب بـ Google')}
               subtitle={t('profile.googleLinkingDesc', 'تسجيل الدخول السريع بأمان')}
-              iconColor="#2563EB"
-              iconBgColor="#EFF6FF"
+              iconColor={colors.blue}
+              iconBgColor={colors.blueSoft}
               onPress={onLinkGoogle}
               rightElement={
                 linkGoogleLoading ? (
-                  <ActivityIndicator size="small" color="#2563EB" />
+                  <ActivityIndicator size="small" color={colors.blue} />
                 ) : null
               }
             />
@@ -475,7 +475,7 @@ const styles = createThemedStyles(() => ({
   deleteAccountLinkText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#DC2626',
-    opacity: 0.8,
+    color: colors.danger,
+    opacity: 0.9,
   },
 }));

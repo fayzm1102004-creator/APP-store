@@ -29,9 +29,12 @@ import { isValidEgyptianPhone, normalizeEgyptianPhone } from '../../utils/egypti
 import { getImageUrl } from '../../utils/imageUrl';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
 import { colors, createThemedStyles } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
 import { shadows } from '../../theme/shadows';
+import { themeHex } from '../../theme/colors';
 
 export default function CheckoutScreen({ route, navigation }) {
+  const { isDark } = useTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const { removeItems } = useContext(CartContext);
@@ -440,7 +443,7 @@ export default function CheckoutScreen({ route, navigation }) {
   if (checkoutItems.length === 0) {
     return (
       <View style={styles.emptyContainer}>
-        <StatusBar barStyle="dark-content" backgroundColor={colors.screenBg} />
+        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.screenBg} />
         <MaterialCommunityIcons name="cart-off" size={60} color={colors.textSecondary} />
         <Text style={styles.emptyTitle}>{t('cart.emptyTitle')}</Text>
         <TouchableOpacity
@@ -460,7 +463,7 @@ export default function CheckoutScreen({ route, navigation }) {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <StatusBar barStyle="dark-content" backgroundColor={colors.screenBg} />
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.screenBg} />
 
       <ScrollView
         style={styles.scrollWrapper}
@@ -491,12 +494,12 @@ export default function CheckoutScreen({ route, navigation }) {
               <MaterialCommunityIcons
                 name={isFreeShipping ? 'truck-check' : 'truck-fast-outline'}
                 size={22}
-                color={isFreeShipping ? '#059669' : colors.gold}
+                color={isFreeShipping ? colors.success : colors.gold}
               />
               <Text
                 style={[
                   styles.freeShippingTitle,
-                  { color: isFreeShipping ? '#059669' : colors.textPrimary },
+                  { color: isFreeShipping ? colors.success : colors.textPrimary },
                 ]}
               >
                 {isFreeShipping
@@ -509,7 +512,7 @@ export default function CheckoutScreen({ route, navigation }) {
             <Text
               style={[
                 styles.freeShippingPercent,
-                { color: isFreeShipping ? '#059669' : colors.gold },
+                { color: isFreeShipping ? colors.success : colors.gold },
               ]}
             >
               {freeShippingProgress}%
@@ -523,7 +526,7 @@ export default function CheckoutScreen({ route, navigation }) {
                 styles.progressBarFill,
                 {
                   width: `${freeShippingProgress}%`,
-                  backgroundColor: isFreeShipping ? '#059669' : colors.gold,
+                  backgroundColor: isFreeShipping ? colors.success : colors.gold,
                 },
               ]}
             />
@@ -1089,7 +1092,7 @@ export default function CheckoutScreen({ route, navigation }) {
                     {imageUrl ? (
                       <Image source={{ uri: imageUrl }} style={styles.summaryThumb} contentFit="contain" />
                     ) : (
-                      <MaterialCommunityIcons name="cube-outline" size={20} color="#94A3B8" />
+                      <MaterialCommunityIcons name="cube-outline" size={20} color={themeHex('#94A3B8')} />
                     )}
                   </View>
 
@@ -1267,7 +1270,7 @@ export default function CheckoutScreen({ route, navigation }) {
 
           {/* Consumer Protection Notice */}
           <View style={styles.trustFooterBox}>
-            <MaterialCommunityIcons name="shield-check" size={16} color="#059669" />
+            <MaterialCommunityIcons name="shield-check" size={16} color={themeHex('#059669')} />
             <Text style={styles.trustFooterText}>
               {isRTL
                 ? 'دفع آمن 100% نقداً عند الاستلام مع حق المعاينة وفقاً لقانون حماية المستهلك'
@@ -1276,9 +1279,9 @@ export default function CheckoutScreen({ route, navigation }) {
           </View>
 
           {/* Inspection Badge (GAP-BUY-01) */}
-          <View style={[styles.trustFooterBox, { marginTop: 6, backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}>
-            <MaterialCommunityIcons name="check-decagram" size={16} color="#059669" />
-            <Text style={[styles.trustFooterText, { color: '#065F46', fontWeight: 'bold' }]}>
+          <View style={[styles.trustFooterBox, { marginTop: 6, backgroundColor: themeHex('#ECFDF5'), borderColor: themeHex('#A7F3D0') }]}>
+            <MaterialCommunityIcons name="check-decagram" size={16} color={themeHex('#059669')} />
+            <Text style={[styles.trustFooterText, { color: themeHex('#065F46'), fontWeight: 'bold' }]}>
               {t('product.allowInspectionTitle', isRTL ? 'معاينة الطرد عند الاستلام أمام المندوب' : 'Open-box inspection upon delivery permitted')}
             </Text>
           </View>
@@ -1375,13 +1378,13 @@ const styles = createThemedStyles(() => ({
     backgroundColor: colors.cardBg,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(236, 233, 230, 0.95)',
+    borderColor: colors.border,
     padding: 16,
     ...shadows.cardElevated,
   },
   freeShippingCard: {
-    backgroundColor: '#F0FDF4',
-    borderColor: '#A7F3D0',
+    backgroundColor: colors.successSoft,
+    borderColor: colors.primaryBorder,
   },
   freeShippingHeader: {
     flexDirection: 'row',
@@ -1408,7 +1411,7 @@ const styles = createThemedStyles(() => ({
     width: '100%',
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: themeHex('#E2E8F0'),
     overflow: 'hidden',
   },
   progressBarFill: {
@@ -1613,15 +1616,15 @@ const styles = createThemedStyles(() => ({
     marginTop: 8,
     paddingVertical: 8,
     paddingHorizontal: 12,
-    backgroundColor: '#FEF3C7',
+    backgroundColor: themeHex('#FEF3C7'),
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#FDE68A',
+    borderColor: themeHex('#FDE68A'),
   },
   pinLocationNudgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#92400E',
+    color: themeHex('#92400E'),
   },
   cityPill: {
     paddingHorizontal: 14,
@@ -1726,8 +1729,8 @@ const styles = createThemedStyles(() => ({
     color: colors.textPrimary,
   },
   guaranteedBadge: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    backgroundColor: themeHex('#ECFDF5'),
+    borderColor: themeHex('#A7F3D0'),
     borderWidth: 1,
     borderRadius: 4,
     paddingHorizontal: 6,
@@ -1736,7 +1739,7 @@ const styles = createThemedStyles(() => ({
   guaranteedBadgeText: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#059669',
+    color: themeHex('#059669'),
   },
   codDesc: {
     fontSize: 11,
@@ -1799,7 +1802,7 @@ const styles = createThemedStyles(() => ({
   },
   vendorItemBorder: {
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: themeHex('#F1F5F9'),
   },
   vendorItemName: {
     fontSize: 12,
@@ -1908,9 +1911,9 @@ const styles = createThemedStyles(() => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#ECFDF5',
+    backgroundColor: colors.successSoft,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: colors.primaryBorder,
     borderRadius: 12,
     padding: 12,
   },
@@ -1920,20 +1923,20 @@ const styles = createThemedStyles(() => ({
   appliedCouponCode: {
     fontSize: 13,
     fontWeight: '900',
-    color: '#065F46',
+    color: colors.success,
   },
   appliedCouponDiscount: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#047857',
+    color: colors.success,
   },
   removeCouponBtn: {
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 8,
-    backgroundColor: '#FEE2E2',
+    backgroundColor: colors.dangerSoft,
     borderWidth: 1,
-    borderColor: '#FCA5A5',
+    borderColor: colors.danger,
   },
   removeCouponText: {
     fontSize: 11,
@@ -1958,9 +1961,9 @@ const styles = createThemedStyles(() => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#F0FDF4',
+    backgroundColor: themeHex('#F0FDF4'),
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: themeHex('#A7F3D0'),
     borderRadius: 10,
     padding: 8,
     marginTop: 8,
@@ -1968,12 +1971,12 @@ const styles = createThemedStyles(() => ({
   walletDeductionText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#059669',
+    color: themeHex('#059669'),
   },
   walletDeductionAmount: {
     fontSize: 12,
     fontWeight: '900',
-    color: '#059669',
+    color: themeHex('#059669'),
   },
   summaryCardTitle: {
     fontSize: 15,
@@ -2007,12 +2010,12 @@ const styles = createThemedStyles(() => ({
   summaryLabelDiscount: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#059669',
+    color: themeHex('#059669'),
   },
   summaryValueDiscount: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#059669',
+    color: themeHex('#059669'),
   },
   grandTotalContainer: {
     flexDirection: 'row',

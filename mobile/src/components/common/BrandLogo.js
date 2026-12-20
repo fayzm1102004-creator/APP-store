@@ -1,38 +1,40 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, Image } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { colors, createThemedStyles } from '../../theme/colors';
 
+const LOGO_ICON = require('../../../assets/icon.png');
+
 /**
- * Egypt Shop Official Brand Logo Component (Mobile)
- * 1:1 Synchronized with the Web Brand Identity (Navbar.jsx / AuthHeader.jsx)
- * 
+ * Egy-Shop Official Brand Logo Component (Mobile)
+ *
  * Features:
- * - Red rounded emblem (#113932) with Arabic 'س' or English 'E'
- * - Gold crown accent dot (#D95D39)
- * - Bilingual Typography: "سوق مصر" / "Egypt Shop"
- * - Subtitle: "المتجر المصري الرائد" / "Premium Egyptian Marketplace"
- * - Supports light & dark surface variants
+ * - Official Egy-Shop shopping bag emblem (assets/icon.png)
+ * - Consistent "Egy-Shop" wordmark with brand accent
+ * - Optional bilingual tagline subtitle
+ * - Supports light & dark surface variants and sm / md / lg sizes
  */
 export default function BrandLogo({
-  variant = 'light', // 'light' (on white/cream bg) | 'dark' (on charcoal bg)
+  variant = 'light', // 'light' (on white/cream bg) | 'dark' (on dark/brand bg)
   size = 'md',        // 'sm' | 'md' | 'lg'
   showSubtitle = true,
   alignCenter = false,
+  iconOnly = false,
 }) {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
 
   const isDark = variant === 'dark';
 
-  // Dimension mapping
   const dimensions = {
-    sm: { box: 34, radius: 10, letter: 18, dot: 7, title: 16, sub: 9 },
-    md: { box: 42, radius: 14, letter: 22, dot: 9, title: 20, sub: 10 },
-    lg: { box: 52, radius: 18, letter: 28, dot: 11, title: 24, sub: 11 },
-  }[size] || { box: 42, radius: 14, letter: 22, dot: 9, title: 20, sub: 10 };
+    sm: { box: 36, radius: 10, title: 17, sub: 9.5 },
+    md: { box: 46, radius: 13, title: 21, sub: 10.5 },
+    lg: { box: 56, radius: 16, title: 25, sub: 11.5 },
+  }[size] || { box: 46, radius: 13, title: 21, sub: 10.5 };
 
   const titleColor = isDark ? colors.white : colors.textPrimary;
+  const accentColor = isDark ? '#F3F1ED' : colors.primary;
+  const dashColor = colors.accent;
   const subColor = isDark ? '#E4E1D8' : colors.textSecondary;
 
   return (
@@ -40,10 +42,9 @@ export default function BrandLogo({
       style={[
         styles.container,
         alignCenter && styles.centerContainer,
-        { flexDirection: isRTL ? 'row' : 'row' },
       ]}
     >
-      {/* Red Brand Icon Box */}
+      {/* Official Egy-Shop Emblem */}
       <View
         style={[
           styles.iconBox,
@@ -51,75 +52,64 @@ export default function BrandLogo({
             width: dimensions.box,
             height: dimensions.box,
             borderRadius: dimensions.radius,
-            backgroundColor: colors.primary,
+            borderColor: isDark ? 'rgba(243, 241, 237, 0.22)' : 'rgba(18, 56, 48, 0.12)',
           },
         ]}
       >
-        <Text style={[styles.iconLetter, { fontSize: dimensions.letter }]}>
-          {isRTL ? 'س' : 'E'}
-        </Text>
-
-        {/* Egyptian Gold Accent Crown Dot */}
-        <View
-          style={[
-            styles.goldDot,
-            {
-              width: dimensions.dot,
-              height: dimensions.dot,
-              borderRadius: dimensions.dot / 2,
-              backgroundColor: colors.accent,
-              borderColor: isDark ? colors.secondary : colors.screenBg,
-            },
-          ]}
+        <Image
+          source={LOGO_ICON}
+          style={{
+            width: dimensions.box,
+            height: dimensions.box,
+            borderRadius: dimensions.radius,
+          }}
+          resizeMode="cover"
+          accessibilityLabel="Egy-Shop"
         />
       </View>
 
-      {/* Typography Column */}
-      <View style={[styles.textColumn, alignCenter && styles.centerTextColumn]}>
-        <Text
-          numberOfLines={1}
-          style={[
-            styles.titleText,
-            {
-              fontSize: dimensions.title,
-              color: titleColor,
-              textAlign: isRTL ? 'right' : 'left',
-              letterSpacing: isRTL ? 0 : -0.5,
-            },
-          ]}
-        >
-          {isRTL ? (
-            <>
-              {t('brand.shop')} <Text style={{ color: colors.primary }}>{t('brand.egypt')}</Text>
-            </>
-          ) : (
-            <>
-              {t('brand.egypt')} <Text style={{ color: colors.primary }}>{t('brand.shop')}</Text>
-            </>
-          )}
-        </Text>
-
-        {showSubtitle && (
+      {!iconOnly && (
+        <View style={[styles.textColumn, alignCenter && styles.centerTextColumn]}>
           <Text
+            numberOfLines={1}
             style={[
-              styles.subtitleText,
+              styles.titleText,
               {
-                fontSize: dimensions.sub,
-                color: subColor,
-                textAlign: isRTL ? 'right' : 'left',
+                fontSize: dimensions.title,
+                color: titleColor,
+                textAlign: alignCenter ? 'center' : isRTL ? 'right' : 'left',
               },
             ]}
           >
-            {t('brand.tagline')}
+            Egy
+            <Text style={{ color: dashColor }}>-</Text>
+            <Text style={{ color: accentColor }}>Shop</Text>
           </Text>
-        )}
-      </View>
+
+          {showSubtitle && (
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.subtitleText,
+                {
+                  fontSize: dimensions.sub,
+                  color: subColor,
+                  textAlign: alignCenter ? 'center' : isRTL ? 'right' : 'left',
+                },
+              ]}
+            >
+              {t('brand.tagline')}
+            </Text>
+          )}
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = createThemedStyles(() => ({
   container: {
+    flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
   },
@@ -127,26 +117,16 @@ const styles = createThemedStyles(() => ({
     justifyContent: 'center',
   },
   iconBox: {
-    position: 'relative',
+    overflow: 'hidden',
+    backgroundColor: '#123830',
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: colors.primary,
+    shadowColor: '#123830',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
+    shadowOpacity: 0.22,
+    shadowRadius: 5,
     elevation: 3,
-  },
-  iconLetter: {
-    color: colors.white,
-    fontWeight: '900',
-    textAlign: 'center',
-    includeFontPadding: false,
-  },
-  goldDot: {
-    position: 'absolute',
-    top: -2,
-    right: -2,
-    borderWidth: 1.5,
   },
   textColumn: {
     justifyContent: 'center',
@@ -156,12 +136,12 @@ const styles = createThemedStyles(() => ({
   },
   titleText: {
     fontWeight: '900',
-    letterSpacing: -0.5,
+    letterSpacing: -0.4,
     includeFontPadding: false,
   },
   subtitleText: {
     fontWeight: '700',
-    letterSpacing: 0.5,
+    letterSpacing: 0.3,
     marginTop: 2,
     includeFontPadding: false,
   },

@@ -24,7 +24,7 @@ export default function AddressBookCard({
       <View style={[styles.headerRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
         <View style={[styles.titleGroup, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
           <View style={[styles.iconWrap, isRTL ? { marginLeft: 10 } : { marginRight: 10 }]}>
-            <MaterialCommunityIcons name="map-marker-radius-outline" size={20} color="#2563EB" />
+            <MaterialCommunityIcons name="map-marker-radius-outline" size={20} color={colors.blue} />
           </View>
           <View style={{ alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
             <Text style={styles.cardTitle}>{t('profile.egyptianAddressBook', 'دفتر العناوين المصري')}</Text>
@@ -53,7 +53,7 @@ export default function AddressBookCard({
       {addresses.length === 0 ? (
         <View style={styles.emptyContainer}>
           <View style={styles.emptyIconCircle}>
-            <MaterialCommunityIcons name="map-marker-plus-outline" size={28} color="#94A3B8" />
+            <MaterialCommunityIcons name="map-marker-plus-outline" size={28} color={colors.textMuted} />
           </View>
           <Text style={styles.emptyTitle}>
             {isRTL ? 'لم تقم بحفظ أي عنوان بعد' : 'No Saved Addresses Yet'}
@@ -134,7 +134,7 @@ export default function AddressBookCard({
                     style={[styles.actionIconBtn, isRTL ? { marginRight: 6 } : { marginLeft: 6 }]}
                     activeOpacity={0.7}
                   >
-                    <MaterialCommunityIcons name="trash-can-outline" size={16} color="#DC2626" />
+                    <MaterialCommunityIcons name="trash-can-outline" size={16} color={colors.danger} />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -222,7 +222,7 @@ const styles = createThemedStyles(() => ({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: '#EFF6FF',
+    backgroundColor: colors.blueSoft,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -316,7 +316,7 @@ const styles = createThemedStyles(() => ({
     padding: 10,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
+    borderColor: colors.border,
   },
   itemHeader: {
     justifyContent: 'space-between',

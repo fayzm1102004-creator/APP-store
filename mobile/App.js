@@ -1,4 +1,4 @@
-import React, { useContext, useEffect } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import { View, StyleSheet, ActivityIndicator, Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -11,11 +11,14 @@ import AppNavigator from './src/navigation/AppNavigator';
 import UnlockScreen from './src/screens/auth/UnlockScreen';
 import ErrorBoundary from './src/components/ErrorBoundary';
 import OfflineBanner from './src/components/OfflineBanner';
+import SplashScreen from './src/components/SplashScreen';
+import StoreLoader from './src/components/common/StoreLoader';
 import { colors } from './src/theme/colors';
 import { parseAndValidateDeepLink } from './src/utils/deepLinkValidator';
 
 function AppContent() {
   const { isDark, colors: themeColors } = useTheme();
+  const [showSplash, setShowSplash] = useState(true);
   const {
     isLocked,
     isLoading,
@@ -58,12 +61,22 @@ function AppContent() {
     };
   }, [queuePendingNavigation]);
 
+  // Website-matching animated cart entrance shown on launch before any screen
+  if (showSplash) {
+    return (
+      <SplashScreen
+        isAppReady={!isLoading}
+        onComplete={() => setShowSplash(false)}
+      />
+    );
+  }
+
   // Requirement 4: Prevent brief rendering of protected screens during startup
   if (isLoading) {
     return (
       <View style={[styles.loadingContainer, { backgroundColor: themeColors.screenBg }]}>
         <StatusBar style={isDark ? 'light' : 'dark'} />
-        <ActivityIndicator size="large" color={themeColors.primary} />
+        <StoreLoader />
       </View>
     );
   }
@@ -115,7 +128,6 @@ export default function App() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.screenBg,
   },
   contentContainer: {
     flex: 1,

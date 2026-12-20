@@ -1,4 +1,4 @@
-import tw from 'twrnc';
+import tw from '../../theme/tw';
 import React, { useState, useEffect, useContext, useCallback, useRef } from 'react';
 import {
   View,
@@ -31,6 +31,8 @@ import { colors, createThemedStyles } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '../../context/ThemeContext';
+import { themeHex } from '../../theme/colors';
 
 const { width: screenWidth } = Dimensions.get('window');
 const isSmallDevice = screenWidth < 375;
@@ -54,6 +56,7 @@ const formatDate = (isoString, isRTL) => {
 };
 
 export default function DashboardScreen({ navigation }) {
+  const { isDark } = useTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const { userName } = useContext(AuthContext);
@@ -183,7 +186,7 @@ export default function DashboardScreen({ navigation }) {
 
   return (
     <View style={[tw`flex-1`, { backgroundColor: colors.screenBg }]}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.white} />
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.screenBg} />
 
       {/* ─── 1. Executive Top Header (Aligned with Web Design System) ─── */}
       <View style={[styles.headerContainer, cardShadow]}>
@@ -279,8 +282,8 @@ export default function DashboardScreen({ navigation }) {
                 <Text style={styles.kpiCardTitle} numberOfLines={1}>
                   {isRTL ? 'مبيعات اليوم' : 'Today Revenue'}
                 </Text>
-                <View style={[styles.kpiIconBox, { backgroundColor: '#ECFDF5' }]}>
-                  <MaterialCommunityIcons name="trending-up" size={16} color="#059669" />
+                <View style={[styles.kpiIconBox, { backgroundColor: themeHex('#ECFDF5') }]}>
+                  <MaterialCommunityIcons name="trending-up" size={16} color={themeHex('#059669')} />
                 </View>
               </View>
               <Text style={styles.kpiValue} numberOfLines={1}>
@@ -297,8 +300,8 @@ export default function DashboardScreen({ navigation }) {
                 <Text style={styles.kpiCardTitle} numberOfLines={1}>
                   {isRTL ? 'مبيعات الشهر' : 'Month Revenue'}
                 </Text>
-                <View style={[styles.kpiIconBox, { backgroundColor: '#EFF6FF' }]}>
-                  <MaterialCommunityIcons name="cash-multiple" size={16} color="#2563EB" />
+                <View style={[styles.kpiIconBox, { backgroundColor: themeHex('#EFF6FF') }]}>
+                  <MaterialCommunityIcons name="cash-multiple" size={16} color={themeHex('#2563EB')} />
                 </View>
               </View>
               <Text style={styles.kpiValue} numberOfLines={1}>
@@ -315,11 +318,11 @@ export default function DashboardScreen({ navigation }) {
                 <Text style={styles.kpiCardTitle} numberOfLines={1}>
                   {isRTL ? 'قيد التحصيل (COD)' : 'Pending COD'}
                 </Text>
-                <View style={[styles.kpiIconBox, { backgroundColor: '#FEF3C7' }]}>
-                  <MaterialCommunityIcons name="truck-fast-outline" size={16} color="#D97706" />
+                <View style={[styles.kpiIconBox, { backgroundColor: themeHex('#FEF3C7') }]}>
+                  <MaterialCommunityIcons name="truck-fast-outline" size={16} color={themeHex('#D97706')} />
                 </View>
               </View>
-              <Text style={[styles.kpiValue, { color: '#D97706' }]} numberOfLines={1}>
+              <Text style={[styles.kpiValue, { color: themeHex('#D97706') }]} numberOfLines={1}>
                 {formatCurrency(dashboard.pendingClearanceAmount)}
               </Text>
               <Text style={styles.kpiSubtext} numberOfLines={1}>
@@ -333,11 +336,11 @@ export default function DashboardScreen({ navigation }) {
                 <Text style={styles.kpiCardTitle} numberOfLines={1}>
                   {isRTL ? 'نجاح التسليم' : 'Success Rate'}
                 </Text>
-                <View style={[styles.kpiIconBox, { backgroundColor: '#FAF5FF' }]}>
-                  <MaterialCommunityIcons name="check-decagram" size={16} color="#9333EA" />
+                <View style={[styles.kpiIconBox, { backgroundColor: themeHex('#FAF5FF') }]}>
+                  <MaterialCommunityIcons name="check-decagram" size={16} color={themeHex('#9333EA')} />
                 </View>
               </View>
-              <Text style={[styles.kpiValue, { color: '#059669' }]} numberOfLines={1}>
+              <Text style={[styles.kpiValue, { color: themeHex('#059669') }]} numberOfLines={1}>
                 {Number(dashboard.deliverySuccessRate || 100).toFixed(1)}%
               </Text>
               <Text style={styles.kpiSubtext} numberOfLines={1}>
@@ -373,8 +376,8 @@ export default function DashboardScreen({ navigation }) {
               activeOpacity={0.8}
             >
               <View style={tw`flex-row items-center justify-between mb-2`}>
-                <View style={[styles.todoIconWrap, { backgroundColor: '#FEF3C7' }]}>
-                  <MaterialCommunityIcons name="truck-fast-outline" size={20} color="#D97706" />
+                <View style={[styles.todoIconWrap, { backgroundColor: themeHex('#FEF3C7') }]}>
+                  <MaterialCommunityIcons name="truck-fast-outline" size={20} color={themeHex('#D97706')} />
                 </View>
                 <View
                   style={[
@@ -404,8 +407,8 @@ export default function DashboardScreen({ navigation }) {
               activeOpacity={0.8}
             >
               <View style={tw`flex-row items-center justify-between mb-2`}>
-                <View style={[styles.todoIconWrap, { backgroundColor: '#FEE2E2' }]}>
-                  <MaterialCommunityIcons name="alert-outline" size={20} color="#DC2626" />
+                <View style={[styles.todoIconWrap, { backgroundColor: themeHex('#FEE2E2') }]}>
+                  <MaterialCommunityIcons name="alert-outline" size={20} color={themeHex('#DC2626')} />
                 </View>
                 <View
                   style={[
@@ -430,7 +433,7 @@ export default function DashboardScreen({ navigation }) {
             >
               <View style={tw`flex-row items-center justify-between`}>
                 <View style={tw`flex-row items-center flex-1`}>
-                  <View style={[styles.todoIconWrap, { backgroundColor: '#DCE7E3' }]}>
+                  <View style={[styles.todoIconWrap, { backgroundColor: themeHex('#DCE7E3') }]}>
                     <MaterialCommunityIcons name="package-variant-closed-remove" size={20} color={colors.primary} />
                   </View>
                   <View style={[isRTL ? tw`mr-3` : tw`ml-3`, tw`flex-1`]}>
@@ -458,16 +461,16 @@ export default function DashboardScreen({ navigation }) {
               <TouchableOpacity
                 accessible={true}
                 accessibilityRole="button"
-                style={[tw`flex-1 bg-white p-3.5 rounded-2xl border border-slate-200 flex-row items-center`, cardShadow]}
+                style={[tw`flex-1 p-3.5 rounded-2xl border flex-row items-center`, { backgroundColor: colors.cardBg, borderColor: colors.border }, cardShadow]}
                 onPress={() => navigation.navigate('SellerWallet')}
                 activeOpacity={0.8}
               >
-                <View style={[styles.todoIconWrap, { backgroundColor: '#ECFDF5' }]}>
-                  <MaterialCommunityIcons name="wallet-outline" size={20} color="#059669" />
+                <View style={[styles.todoIconWrap, { backgroundColor: themeHex('#ECFDF5') }]}>
+                  <MaterialCommunityIcons name="wallet-outline" size={20} color={themeHex('#059669')} />
                 </View>
                 <View style={[isRTL ? tw`mr-2.5` : tw`ml-2.5`, tw`flex-1`]}>
-                  <Text style={tw`font-bold text-xs text-slate-900`}>{t('seller.wallet')}</Text>
-                  <Text style={tw`text-[10px] text-slate-500`}>{isRTL ? 'الأرباح وسحب الرصيد' : 'Earnings & Payouts'}</Text>
+                  <Text style={[tw`font-bold text-xs`, { color: colors.textPrimary }]}>{t('seller.wallet')}</Text>
+                  <Text style={[tw`text-[10px]`, { color: colors.textSecondary }]}>{isRTL ? 'الأرباح وسحب الرصيد' : 'Earnings & Payouts'}</Text>
                 </View>
               </TouchableOpacity>
             )}
@@ -475,16 +478,16 @@ export default function DashboardScreen({ navigation }) {
               <TouchableOpacity
                 accessible={true}
                 accessibilityRole="button"
-                style={[tw`flex-1 bg-white p-3.5 rounded-2xl border border-slate-200 flex-row items-center`, cardShadow]}
+                style={[tw`flex-1 p-3.5 rounded-2xl border flex-row items-center`, { backgroundColor: colors.cardBg, borderColor: colors.border }, cardShadow]}
                 onPress={() => navigation.navigate('SellerCoupons')}
                 activeOpacity={0.8}
               >
-                <View style={[styles.todoIconWrap, { backgroundColor: '#F3E8FF' }]}>
-                  <MaterialCommunityIcons name="ticket-percent-outline" size={20} color="#9333EA" />
+                <View style={[styles.todoIconWrap, { backgroundColor: themeHex('#F3E8FF') }]}>
+                  <MaterialCommunityIcons name="ticket-percent-outline" size={20} color={themeHex('#9333EA')} />
                 </View>
                 <View style={[isRTL ? tw`mr-2.5` : tw`ml-2.5`, tw`flex-1`]}>
-                  <Text style={tw`font-bold text-xs text-slate-900`}>{t('coupons.title')}</Text>
-                  <Text style={tw`text-[10px] text-slate-500`}>{isRTL ? 'كوبونات الخصم' : 'Promo Coupons'}</Text>
+                  <Text style={[tw`font-bold text-xs`, { color: colors.textPrimary }]}>{t('coupons.title')}</Text>
+                  <Text style={[tw`text-[10px]`, { color: colors.textSecondary }]}>{isRTL ? 'كوبونات الخصم' : 'Promo Coupons'}</Text>
                 </View>
               </TouchableOpacity>
             )}
@@ -560,7 +563,7 @@ export default function DashboardScreen({ navigation }) {
             </View>
           ) : (
             <View style={[styles.emptySafeCard, cardShadow]}>
-              <MaterialCommunityIcons name="truck-outline" size={28} color="#94A3B8" />
+              <MaterialCommunityIcons name="truck-outline" size={28} color={themeHex('#94A3B8')} />
               <Text style={styles.emptySafeTitle}>
                 {isRTL ? 'لا توجد شحنات حديثة مسجلة بعد' : 'No recent shipments recorded yet'}
               </Text>
@@ -609,7 +612,7 @@ export default function DashboardScreen({ navigation }) {
                         <Image source={{ uri: prod.imageUrl }} style={styles.productThumb} resizeMode="cover" />
                       ) : (
                         <View style={[styles.productThumb, styles.placeholderThumb]}>
-                          <MaterialCommunityIcons name="image-outline" size={20} color="#94A3B8" />
+                          <MaterialCommunityIcons name="image-outline" size={20} color={themeHex('#94A3B8')} />
                         </View>
                       )}
                       <View style={[isRTL ? tw`mr-2.5` : tw`ml-2.5`, tw`flex-1`]}>
@@ -683,7 +686,7 @@ export default function DashboardScreen({ navigation }) {
             </View>
           ) : (
             <View style={[styles.emptySafeCard, cardShadow]}>
-              <MaterialCommunityIcons name="check-circle" size={30} color="#16A34A" />
+              <MaterialCommunityIcons name="check-circle" size={30} color={themeHex('#16A34A')} />
               <Text style={styles.emptySafeTitle}>
                 {isRTL ? 'حالة المخزون ممتازة' : 'Stock Levels Healthy'}
               </Text>
@@ -698,7 +701,7 @@ export default function DashboardScreen({ navigation }) {
         <View style={tw`mb-4`}>
           <View style={tw`flex-row items-center justify-between mb-2.5 px-1`}>
             <View style={tw`flex-row items-center`}>
-              <MaterialCommunityIcons name="trophy-outline" size={18} color="#F59E0B" />
+              <MaterialCommunityIcons name="trophy-outline" size={18} color={themeHex('#F59E0B')} />
               <Text style={[tw`font-extrabold text-sm ${isRTL ? 'mr-1.5' : 'ml-1.5'}`, { color: colors.textPrimary }]}>
                 {isRTL ? 'المنتجات الأكثر مبيعاً' : 'Top Selling Products'}
               </Text>
@@ -730,7 +733,7 @@ export default function DashboardScreen({ navigation }) {
                     <Image source={{ uri: item.imageUrl }} style={styles.productThumb} resizeMode="cover" />
                   ) : (
                     <View style={[styles.productThumb, styles.placeholderThumb]}>
-                      <MaterialCommunityIcons name="package-variant" size={20} color="#94A3B8" />
+                      <MaterialCommunityIcons name="package-variant" size={20} color={themeHex('#94A3B8')} />
                     </View>
                   )}
 
@@ -754,7 +757,7 @@ export default function DashboardScreen({ navigation }) {
             </View>
           ) : (
             <View style={[styles.emptySafeCard, cardShadow]}>
-              <MaterialCommunityIcons name="chart-line" size={28} color="#94A3B8" />
+              <MaterialCommunityIcons name="chart-line" size={28} color={themeHex('#94A3B8')} />
               <Text style={styles.emptySafeTitle}>
                 {isRTL ? 'لا توجد مبيعات مكتملة حتى الآن' : 'No completed sales yet'}
               </Text>
@@ -801,7 +804,7 @@ export default function DashboardScreen({ navigation }) {
         {/* ─── 9. Egyptian Bosta Carrier Compliance Notice ─── */}
         <View style={[styles.noticeCard, cardShadow]}>
           <View style={tw`flex-row items-center mb-1.5`}>
-            <MaterialCommunityIcons name="truck-fast-outline" size={18} color="#9A3412" />
+            <MaterialCommunityIcons name="truck-fast-outline" size={18} color={themeHex('#9A3412')} />
             <Text style={[styles.noticeTitle, isRTL ? tw`mr-1.5` : tw`ml-1.5`]}>
               {t('seller.carrierNoticeTitle')}
             </Text>
@@ -833,7 +836,7 @@ export default function DashboardScreen({ navigation }) {
                 onPress={() => setRestockModalVisible(false)}
                 style={tw`p-1`}
               >
-                <MaterialCommunityIcons name="close" size={20} color="#64748B" />
+                <MaterialCommunityIcons name="close" size={20} color={themeHex('#64748B')} />
               </TouchableOpacity>
             </View>
 
@@ -853,7 +856,7 @@ export default function DashboardScreen({ navigation }) {
                 keyboardType="numeric"
                 style={styles.textInput}
                 placeholder="0"
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={themeHex('#94A3B8')}
               />
             </View>
 
@@ -867,7 +870,7 @@ export default function DashboardScreen({ navigation }) {
                 keyboardType="decimal-pad"
                 style={styles.textInput}
                 placeholder="0.00"
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={themeHex('#94A3B8')}
               />
             </View>
 
@@ -876,9 +879,9 @@ export default function DashboardScreen({ navigation }) {
                 accessible={true}
                 accessibilityRole="button"
                 onPress={() => setRestockModalVisible(false)}
-                style={[styles.modalBtn, { backgroundColor: '#F1F5F9' }]}
+                style={[styles.modalBtn, { backgroundColor: themeHex('#F1F5F9') }]}
               >
-                <Text style={[styles.modalBtnText, { color: '#475569' }]}>
+                <Text style={[styles.modalBtnText, { color: themeHex('#475569') }]}>
                   {isRTL ? 'إلغاء' : 'Cancel'}
                 </Text>
               </TouchableOpacity>
@@ -921,7 +924,7 @@ const styles = createThemedStyles(() => ({
     borderRadius: 12,
     backgroundColor: colors.softSurface,
     borderWidth: 1,
-    borderColor: '#B6CEC6',
+    borderColor: themeHex('#B6CEC6'),
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -933,7 +936,7 @@ const styles = createThemedStyles(() => ({
   verifiedBadge: {
     backgroundColor: colors.accentSoft,
     borderWidth: 1,
-    borderColor: '#F3C9BA',
+    borderColor: themeHex('#F3C9BA'),
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 10,
@@ -1041,11 +1044,11 @@ const styles = createThemedStyles(() => ({
   },
   todoCardAlert: {
     borderColor: 'rgba(234, 88, 12, 0.3)',
-    backgroundColor: '#FFFBF7',
+    backgroundColor: themeHex('#FFFBF7'),
   },
   todoCardWarning: {
     borderColor: 'rgba(220, 38, 38, 0.3)',
-    backgroundColor: '#FEF2F2',
+    backgroundColor: themeHex('#FEF2F2'),
   },
   todoIconWrap: {
     width: 34,
@@ -1099,7 +1102,7 @@ const styles = createThemedStyles(() => ({
   },
   rowBorderBottom: {
     borderBottomWidth: 1,
-    borderBottomColor: '#F8FAFC',
+    borderBottomColor: themeHex('#F8FAFC'),
   },
   productThumb: {
     width: 42,
@@ -1134,7 +1137,7 @@ const styles = createThemedStyles(() => ({
     borderRadius: 8,
     marginLeft: 5,
     borderWidth: 1,
-    borderColor: '#B6CEC6',
+    borderColor: themeHex('#B6CEC6'),
   },
   quickAddText: {
     color: colors.primary,
@@ -1179,13 +1182,13 @@ const styles = createThemedStyles(() => ({
     marginRight: 10,
   },
   rankBadgeGold: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: themeHex('#FEF3C7'),
   },
   rankBadgeSilver: {
     backgroundColor: colors.softSurface,
   },
   rankBadgeBronze: {
-    backgroundColor: '#FFEDD5',
+    backgroundColor: themeHex('#FFEDD5'),
   },
   rankBadgeText: {
     fontSize: 11,
@@ -1193,7 +1196,7 @@ const styles = createThemedStyles(() => ({
     color: colors.textPrimary,
   },
   soldBadge: {
-    backgroundColor: '#F0FDF4',
+    backgroundColor: themeHex('#F0FDF4'),
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -1201,7 +1204,7 @@ const styles = createThemedStyles(() => ({
   soldBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#16A34A',
+    color: themeHex('#16A34A'),
   },
   addBanner: {
     borderRadius: 18,
@@ -1238,20 +1241,20 @@ const styles = createThemedStyles(() => ({
     marginTop: 1,
   },
   noticeCard: {
-    backgroundColor: '#FFF7ED',
+    backgroundColor: themeHex('#FFF7ED'),
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#FFEDD5',
+    borderColor: themeHex('#FFEDD5'),
   },
   noticeTitle: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#9A3412',
+    color: themeHex('#9A3412'),
   },
   noticeDesc: {
     fontSize: 11,
-    color: '#C2410C',
+    color: themeHex('#C2410C'),
     lineHeight: 16,
     marginTop: 2,
   },

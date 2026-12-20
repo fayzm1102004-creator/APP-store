@@ -111,7 +111,7 @@ export default function AccountEmptyState({
           <MaterialCommunityIcons
             name="shield-check-outline"
             size={20}
-            color="#16A34A"
+            color={colors.success}
             style={isRTL ? { marginLeft: 10 } : { marginRight: 10 }}
           />
           <Text style={[styles.benefitText, { textAlign: isRTL ? 'right' : 'left' }]}>
@@ -156,12 +156,12 @@ export default function AccountEmptyState({
   );
 }
 
-const styles = createThemedStyles(() => ({
+const styles = createThemedStyles((c, isDark) => ({
   container: {
     flex: 1,
   },
   heroBanner: {
-    backgroundColor: '#181A18',
+    backgroundColor: isDark ? '#162522' : '#113932',
     paddingTop: Platform.OS === 'ios' ? 52 : 36,
     paddingBottom: 18,
     paddingHorizontal: 16,
@@ -171,7 +171,7 @@ const styles = createThemedStyles(() => ({
   },
   brandAccentLine: {
     height: 3,
-    backgroundColor: colors.primary,
+    backgroundColor: c.accent,
     position: 'absolute',
     top: 0,
     left: 0,
@@ -199,7 +199,8 @@ const styles = createThemedStyles(() => ({
   },
   heroSubtitle: {
     fontSize: 12,
-    color: colors.textMuted,
+    color: '#DCE7E3',
+    opacity: 0.85,
     marginTop: 2,
   },
   mainCard: {

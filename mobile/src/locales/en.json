@@ -59,7 +59,7 @@
     "days_few": "{{count}} days",
     "days_many": "{{count}} days",
     "days_other": "{{count}} days",
-    "appName": "Egypt Marketplace"
+    "appName": "Egy-Shop"
   },
   "nav": {
     "home": "Home",
@@ -1283,7 +1283,7 @@
     "tagline": "PREMIUM MARKETPLACE"
   },
   "unlock": {
-    "appName": "Egypt Marketplace",
+    "appName": "Egy-Shop",
     "subtitle": "Marketplace",
     "registeredUser": "Registered User"
   },
@@ -1321,5 +1321,11 @@
     "banner": "You are offline. Showing cached products.",
     "retry": "Retry",
     "offlineTitle": "Offline Mode"
+  },
+  "splash": {
+    "brandName": "Egypt Market",
+    "tagline": "Your Complete Egyptian Marketplace",
+    "loadingLabel": "Preparing your store...",
+    "skip": "Skip"
   }
 }

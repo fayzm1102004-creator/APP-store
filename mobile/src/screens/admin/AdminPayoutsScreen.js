@@ -17,14 +17,17 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import tw from 'twrnc';
+import tw from '../../theme/tw';
 
 import { getAdminPayouts, processAdminPayout } from '../../api/adminApi';
 import { formatCurrency } from '../../utils/currency';
 import { getPayoutStatusLabel, getPayoutMethodLabel } from '../../utils/enumTranslations';
 import { colors, createThemedStyles } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
-import AnimatedPressable from '../../components/common/AnimatedPressable';
+import AnimatedPressable from '../../components/common/AnimatedPressable';
+import { useTheme } from '../../context/ThemeContext';
+import StoreLoader from '../../components/common/StoreLoader';
+import { themeHex } from '../../theme/colors';
 import {
   AdminHeader,
   FilterChip,
@@ -37,6 +40,7 @@ import {
 } from './adminUi';
 
 export default function AdminPayoutsScreen() {
+  useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
@@ -217,7 +221,7 @@ export default function AdminPayoutsScreen() {
     <View style={tw`mb-2`}>
       {walletDisabled && (
         <View style={[styles.disabledWarning, cardShadow]}>
-          <MaterialCommunityIcons name="information" size={20} color="#92400E" style={tw`mr-2`} />
+          <MaterialCommunityIcons name="information" size={20} color={themeHex('#92400E')} style={tw`mr-2`} />
           <Text style={styles.disabledWarningText}>{t('admin.walletDisabledNotice')}</Text>
         </View>
       )}
@@ -263,7 +267,7 @@ export default function AdminPayoutsScreen() {
 
       {loading && !refreshing ? (
         <View style={tw`flex-1 justify-center items-center`}>
-          <ActivityIndicator size="large" color={colors.primary} />
+          <StoreLoader />
         </View>
       ) : error && payouts.length === 0 ? (
         <ErrorState text={error} retryLabel={t('common.retry')} onRetry={fetchPayouts} />
@@ -444,9 +448,9 @@ const styles = createThemedStyles(() => ({
   disabledWarning: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FEF3C7',
+    backgroundColor: themeHex('#FEF3C7'),
     borderWidth: 1,
-    borderColor: '#FDE68A',
+    borderColor: themeHex('#FDE68A'),
     borderRadius: 14,
     padding: 12,
     marginBottom: 8,
@@ -454,7 +458,7 @@ const styles = createThemedStyles(() => ({
   disabledWarningText: {
     flex: 1,
     fontSize: 12,
-    color: '#92400E',
+    color: themeHex('#92400E'),
     fontWeight: '600',
   },
   card: {
@@ -566,8 +570,8 @@ const styles = createThemedStyles(() => ({
     backgroundColor: colors.cardBg,
   },
   decisionBtnActiveApprove: {
-    backgroundColor: '#16A34A',
-    borderColor: '#16A34A',
+    backgroundColor: themeHex('#16A34A'),
+    borderColor: themeHex('#16A34A'),
   },
   decisionBtnActiveReject: {
     backgroundColor: colors.discount,

@@ -43,9 +43,11 @@ import { linkGoogle } from '../../api/authApi';
 import { useGoogleAuth } from '../../utils/googleAuth';
 import { isValidEgyptianPhone } from '../../utils/egyptianPhone';
 import { formatCurrency } from '../../utils/currency';
+import BrandLogo from '../../components/common/BrandLogo';
 import { openWhatsApp } from '../../utils/whatsapp';
 import { colors, createThemedStyles } from '../../theme/colors';
 import { useTheme } from '../../context/ThemeContext';
+import StoreLoader from '../../components/common/StoreLoader';
 import { shadows } from '../../theme/shadows';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -76,7 +78,7 @@ const formatDate = (dateStr) => {
 
 export default function ProfileScreen({ navigation }) {
   const { t, i18n } = useTranslation();
-  useTheme(); // Re-render ProfileScreen immediately when Light/Dark Mode toggles
+  const { isDark } = useTheme(); // Re-render ProfileScreen immediately when Light/Dark Mode toggles
   const insets = useSafeAreaInsets();
   const { logout, reloadUser, userId } = useContext(AuthContext);
   const scrollViewRef = useRef(null);
@@ -701,7 +703,7 @@ export default function ProfileScreen({ navigation }) {
   if (!userId) {
     return (
       <View style={[styles.root, { backgroundColor: colors.screenBg }]}>
-        <StatusBar barStyle="light-content" backgroundColor="#181A18" />
+        <StatusBar barStyle="light-content" backgroundColor={isDark ? '#162522' : '#113932'} />
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ flexGrow: 1 }}
@@ -720,8 +722,8 @@ export default function ProfileScreen({ navigation }) {
   if (loading && !profile) {
     return (
       <View style={[styles.centerLoading, { backgroundColor: colors.screenBg }]}>
-        <StatusBar barStyle="dark-content" />
-        <ActivityIndicator size="large" color={colors.primary} />
+        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+        <StoreLoader />
       </View>
     );
   }
@@ -731,7 +733,7 @@ export default function ProfileScreen({ navigation }) {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.screenBg }]}>
-      <StatusBar barStyle="light-content" backgroundColor="#181A18" />
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.screenBg} />
 
       <ScrollView
         ref={scrollViewRef}
@@ -870,6 +872,11 @@ export default function ProfileScreen({ navigation }) {
           onDeleteAccount={() => setDeleteAccountModalVisible(true)}
           onLogout={handleLogout}
         />
+
+        {/* Branded App Footer */}
+        <View style={{ alignItems: 'center', paddingTop: 24, paddingBottom: 12, opacity: 0.85 }}>
+          <BrandLogo variant="light" size="sm" showSubtitle={false} alignCenter />
+        </View>
       </ScrollView>
 
       {/* ─── MODAL 1: Edit Name ─── */}
@@ -898,7 +905,7 @@ export default function ProfileScreen({ navigation }) {
               value={nameInput}
               onChangeText={setNameInput}
               placeholder={t('profile.namePlaceholder', 'أدخل اسمك بالكامل')}
-              placeholderTextColor="#94A3B8"
+              placeholderTextColor={colors.textMuted}
               autoFocus
             />
 
@@ -963,7 +970,7 @@ export default function ProfileScreen({ navigation }) {
                 value={currentPassword}
                 onChangeText={setCurrentPassword}
                 placeholder="••••••••"
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={colors.textMuted}
               />
 
               <Text style={[styles.fieldLabel, { textAlign: isRTL ? 'right' : 'left' }]}>
@@ -977,7 +984,7 @@ export default function ProfileScreen({ navigation }) {
                 value={newPassword}
                 onChangeText={setNewPassword}
                 placeholder="••••••••"
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={colors.textMuted}
               />
 
               <Text style={[styles.fieldLabel, { textAlign: isRTL ? 'right' : 'left' }]}>
@@ -991,7 +998,7 @@ export default function ProfileScreen({ navigation }) {
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
                 placeholder="••••••••"
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={colors.textMuted}
               />
 
               <TouchableOpacity
@@ -1059,7 +1066,7 @@ export default function ProfileScreen({ navigation }) {
                 value={addressForm.label}
                 onChangeText={(text) => setAddressForm((p) => ({ ...p, label: text }))}
                 placeholder={isRTL ? 'مثال: المنزل، العمل' : 'e.g. Home, Office'}
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={colors.textMuted}
               />
 
               <Text style={[styles.fieldLabel, { textAlign: isRTL ? 'right' : 'left' }]}>
@@ -1072,7 +1079,7 @@ export default function ProfileScreen({ navigation }) {
                 value={addressForm.recipientName}
                 onChangeText={(text) => setAddressForm((p) => ({ ...p, recipientName: text }))}
                 placeholder={isRTL ? 'الاسم الكامل كما بالبطاقة' : 'Full recipient name'}
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={colors.textMuted}
               />
 
               <Text style={[styles.fieldLabel, { textAlign: isRTL ? 'right' : 'left' }]}>
@@ -1086,7 +1093,7 @@ export default function ProfileScreen({ navigation }) {
                 value={addressForm.recipientPhone}
                 onChangeText={(text) => setAddressForm((p) => ({ ...p, recipientPhone: text }))}
                 placeholder="010xxxxxxxx"
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={colors.textMuted}
               />
 
               {/* 1. Governorate */}
@@ -1100,7 +1107,7 @@ export default function ProfileScreen({ navigation }) {
                 value={addressForm.governorate}
                 onChangeText={(text) => setAddressForm((p) => ({ ...p, governorate: text }))}
                 placeholder={isRTL ? 'القاهرة، الإسكندرية، الجيزة...' : 'Cairo, Giza, Alexandria...'}
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={colors.textMuted}
               />
 
               {/* 2. City / Center */}
@@ -1114,7 +1121,7 @@ export default function ProfileScreen({ navigation }) {
                 value={addressForm.city}
                 onChangeText={(text) => setAddressForm((p) => ({ ...p, city: text }))}
                 placeholder={isRTL ? 'مدينة نصر، المعادي، الدقي...' : 'Nasr City, Maadi, Dokki...'}
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={colors.textMuted}
               />
 
               {/* 3. Area / District */}
@@ -1128,7 +1135,7 @@ export default function ProfileScreen({ navigation }) {
                 value={addressForm.area}
                 onChangeText={(text) => setAddressForm((p) => ({ ...p, area: text }))}
                 placeholder={isRTL ? 'الحي السابع، الزهراء...' : '7th District, Zahraa...'}
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={colors.textMuted}
               />
 
               {/* 4. Street & Building */}
@@ -1142,7 +1149,7 @@ export default function ProfileScreen({ navigation }) {
                 value={addressForm.streetBuilding}
                 onChangeText={(text) => setAddressForm((p) => ({ ...p, streetBuilding: text }))}
                 placeholder={isRTL ? 'اسم الشارع، رقم العمارة، الدور، رقم الشقة' : 'Street, building, floor, apartment'}
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={colors.textMuted}
               />
 
               {/* Default Address Switch */}
@@ -1215,7 +1222,7 @@ export default function ProfileScreen({ navigation }) {
               {/* FAQ 2 */}
               <View style={styles.faqCard}>
                 <View style={[styles.faqHeader, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-                  <MaterialCommunityIcons name="keyboard-return" size={18} color="#D97706" />
+                  <MaterialCommunityIcons name="keyboard-return" size={18} color={colors.warning} />
                   <Text style={[styles.faqQuestion, isRTL ? { marginRight: 6 } : { marginLeft: 6 }]}>
                     {t('profile.faqReturns', 'سياسة الاسترجاع 14 يوماً')}
                   </Text>
@@ -1228,7 +1235,7 @@ export default function ProfileScreen({ navigation }) {
               {/* FAQ 3 */}
               <View style={styles.faqCard}>
                 <View style={[styles.faqHeader, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-                  <MaterialCommunityIcons name="cash-multiple" size={18} color="#16A34A" />
+                  <MaterialCommunityIcons name="cash-multiple" size={18} color={colors.success} />
                   <Text style={[styles.faqQuestion, isRTL ? { marginRight: 6 } : { marginLeft: 6 }]}>
                     {t('profile.faqCod', 'الدفع عند الاستلام')}
                   </Text>
@@ -1359,7 +1366,7 @@ export default function ProfileScreen({ navigation }) {
         <View style={styles.modalOverlay}>
           <View style={[styles.dialogBox, cardShadow]}>
             <View style={styles.deleteIconBox}>
-              <MaterialCommunityIcons name="alert-octagon" size={32} color="#DC2626" />
+              <MaterialCommunityIcons name="alert-octagon" size={32} color={colors.danger} />
             </View>
 
             <Text style={styles.deleteModalTitle}>{t('profile.deleteAccountTitle', 'حذف الحساب نهائياً')}</Text>
@@ -1420,7 +1427,7 @@ export default function ProfileScreen({ navigation }) {
                   value={deletePasswordInput}
                   onChangeText={setDeletePasswordInput}
                   placeholder={isRTL ? 'أدخل كلمة المرور الحالية' : 'Enter current password'}
-                  placeholderTextColor="#94A3B8"
+                  placeholderTextColor={colors.textMuted}
                 />
               </>
             ) : (
@@ -1435,7 +1442,7 @@ export default function ProfileScreen({ navigation }) {
                   value={deleteGoogleTokenInput}
                   onChangeText={setDeleteGoogleTokenInput}
                   placeholder={isRTL ? 'ألصق رمز Google ID Token' : 'Paste Google ID Token'}
-                  placeholderTextColor="#94A3B8"
+                  placeholderTextColor={colors.textMuted}
                 />
               </>
             )}
@@ -1455,7 +1462,7 @@ export default function ProfileScreen({ navigation }) {
                 accessibilityRole="button"
                 onPress={handleDeleteAccountConfirm}
                 disabled={deletingAccount}
-                style={[styles.saveActionBtn, { backgroundColor: '#DC2626', minWidth: 100 }]}
+                style={[styles.saveActionBtn, { backgroundColor: colors.danger, minWidth: 100 }]}
               >
                 {deletingAccount ? (
                   <ActivityIndicator size="small" color={colors.white} />
@@ -1504,7 +1511,7 @@ export default function ProfileScreen({ navigation }) {
                 value={sellerProfile.dispatchCity}
                 onChangeText={(text) => setSellerProfile((p) => ({ ...p, dispatchCity: text }))}
                 placeholder={isRTL ? 'مثال: القاهرة، الجيزة، الإسكندرية' : 'e.g. Cairo, Giza'}
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={colors.textMuted}
               />
 
               <Text style={[styles.fieldLabel, { textAlign: isRTL ? 'right' : 'left' }]}>
@@ -1517,7 +1524,7 @@ export default function ProfileScreen({ navigation }) {
                 value={sellerProfile.dispatchAddress}
                 onChangeText={(text) => setSellerProfile((p) => ({ ...p, dispatchAddress: text }))}
                 placeholder={isRTL ? 'عنوان المخزن أو المتجر بالتفصيل' : 'Detailed warehouse/store address'}
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={colors.textMuted}
               />
 
               <Text style={[styles.fieldLabel, { textAlign: isRTL ? 'right' : 'left' }]}>
@@ -1531,7 +1538,7 @@ export default function ProfileScreen({ navigation }) {
                 value={sellerProfile.contactPhone}
                 onChangeText={(text) => setSellerProfile((p) => ({ ...p, contactPhone: text }))}
                 placeholder="010xxxxxxxx"
-                placeholderTextColor="#94A3B8"
+                placeholderTextColor={colors.textMuted}
               />
 
               {/* Map Address Picker Button */}
@@ -1655,7 +1662,7 @@ const styles = createThemedStyles(() => ({
     alignItems: 'center',
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: colors.border,
   },
   modalTitleGroup: {
     alignItems: 'center',
@@ -1742,7 +1749,7 @@ const styles = createThemedStyles(() => ({
     padding: 12,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
+    borderColor: colors.border,
   },
   faqHeader: {
     alignItems: 'center',
@@ -1816,7 +1823,7 @@ const styles = createThemedStyles(() => ({
     padding: 10,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
+    borderColor: colors.border,
     marginBottom: 8,
   },
   txInfoGroup: {
@@ -1848,7 +1855,7 @@ const styles = createThemedStyles(() => ({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#FEE2E2',
+    backgroundColor: colors.dangerSoft,
     justifyContent: 'center',
     alignItems: 'center',
     alignSelf: 'center',
@@ -1857,7 +1864,7 @@ const styles = createThemedStyles(() => ({
   deleteModalTitle: {
     fontSize: 15,
     fontWeight: '900',
-    color: '#DC2626',
+    color: colors.danger,
     textAlign: 'center',
   },
   deleteModalDesc: {
@@ -1882,8 +1889,8 @@ const styles = createThemedStyles(() => ({
     borderColor: colors.border,
   },
   authMethodBtnActive: {
-    backgroundColor: '#181A18',
-    borderColor: '#181A18',
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   authMethodBtnText: {
     fontSize: 11,
@@ -1897,12 +1904,12 @@ const styles = createThemedStyles(() => ({
   mapNudgeBtn: {
     marginTop: 10,
     padding: 10,
-    backgroundColor: '#FEF2F2',
+    backgroundColor: colors.primarySoft,
     borderRadius: 10,
     alignItems: 'center',
     gap: 6,
     borderWidth: 1,
-    borderColor: '#FECACA',
+    borderColor: colors.primaryBorder,
   },
   mapNudgeText: {
     fontSize: 12,

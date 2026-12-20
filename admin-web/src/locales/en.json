@@ -1257,5 +1257,11 @@
       "Rejected": "Rejected",
       "Completed": "Completed"
     }
+  },
+  "splash": {
+    "brandName": "Egypt Market",
+    "tagline": "Your Complete Egyptian Marketplace",
+    "loadingLabel": "Preparing your store...",
+    "skip": "Skip"
   }
 }

@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { colors, createThemedStyles } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
 import ProfileAvatar from './ProfileAvatar';
 import VerificationBadge from './VerificationBadge';
 
@@ -14,6 +15,7 @@ export default function ProfileHeaderCard({
   onOpenSettings,
 }) {
   const { t, i18n } = useTranslation();
+  useTheme();
   const isRTL = i18n.language?.startsWith('ar');
 
   const role = profile?.role || 'Buyer';
@@ -132,16 +134,16 @@ export default function ProfileHeaderCard({
   );
 }
 
-const styles = createThemedStyles(() => ({
+const styles = createThemedStyles((c, isDark) => ({
   cardContainer: {
-    backgroundColor: '#181A18',
+    backgroundColor: isDark ? '#162522' : '#113932',
     borderRadius: 20,
     marginHorizontal: 16,
     marginTop: 12,
     marginBottom: 12,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderColor: isDark ? c.primaryBorder : 'rgba(255, 255, 255, 0.12)',
     ...Platform.select({
       ios: {
         shadowColor: '#000',
@@ -157,7 +159,7 @@ const styles = createThemedStyles(() => ({
   },
   brandAccentLine: {
     height: 3,
-    backgroundColor: colors.primary,
+    backgroundColor: c.accent,
     width: '100%',
   },
   mainRow: {
@@ -203,7 +205,8 @@ const styles = createThemedStyles(() => ({
   },
   subText: {
     fontSize: 11,
-    color: colors.textMuted,
+    color: '#DCE7E3',
+    opacity: 0.85,
     fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
   },
   storefrontChip: {

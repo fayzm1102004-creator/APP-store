@@ -18,13 +18,16 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import tw from 'twrnc';
+import tw from '../../theme/tw';
 
 import { getReportedReviews, hideReview, unhideReview } from '../../api/adminApi';
 import { getImageUrl } from '../../utils/imageUrl';
 import { colors, createThemedStyles } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
-import AnimatedPressable from '../../components/common/AnimatedPressable';
+import AnimatedPressable from '../../components/common/AnimatedPressable';
+import { useTheme } from '../../context/ThemeContext';
+import StoreLoader from '../../components/common/StoreLoader';
+import { themeHex } from '../../theme/colors';
 import {
   AdminHeader,
   FilterChip,
@@ -37,6 +40,7 @@ import {
 } from './adminUi';
 
 export default function AdminReviewsScreen() {
+  useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
@@ -283,10 +287,10 @@ export default function AdminReviewsScreen() {
             <TouchableOpacity accessible={true} accessibilityRole="button"
               onPress={() => handleUnhide(item)}
               activeOpacity={0.8}
-              style={[styles.actionBtn, { borderColor: '#16A34A', backgroundColor: '#F0FDF4' }]}
+              style={[styles.actionBtn, { borderColor: themeHex('#16A34A'), backgroundColor: themeHex('#F0FDF4') }]}
             >
-              <MaterialCommunityIcons name="eye-outline" size={16} color="#16A34A" style={tw`mr-1.5`} />
-              <Text style={[styles.actionBtnText, { color: '#16A34A' }]}>
+              <MaterialCommunityIcons name="eye-outline" size={16} color={themeHex('#16A34A')} style={tw`mr-1.5`} />
+              <Text style={[styles.actionBtnText, { color: themeHex('#16A34A') }]}>
                 {t('admin.unhideReviewBtn')}
               </Text>
             </TouchableOpacity>
@@ -339,7 +343,7 @@ export default function AdminReviewsScreen() {
 
       {loading && !refreshing ? (
         <View style={tw`flex-1 justify-center items-center`}>
-          <ActivityIndicator size="large" color={colors.primary} />
+          <StoreLoader />
         </View>
       ) : error && reviews.length === 0 ? (
         <ErrorState text={error} retryLabel={t('common.retry')} onRetry={fetchReviews} />
@@ -511,28 +515,28 @@ const styles = createThemedStyles(() => ({
   replyBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: '#FFF7ED',
+    backgroundColor: themeHex('#FFF7ED'),
     borderRadius: 10,
     padding: 8,
     marginTop: 8,
     borderWidth: 1,
-    borderColor: '#FFEDD5',
+    borderColor: themeHex('#FFEDD5'),
   },
   replyText: {
     flex: 1,
     fontSize: 11,
-    color: '#9A3412',
+    color: themeHex('#9A3412'),
     lineHeight: 15,
   },
   moderationBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: '#FEF2F2',
+    backgroundColor: themeHex('#FEF2F2'),
     borderRadius: 10,
     padding: 8,
     marginTop: 8,
     borderWidth: 1,
-    borderColor: '#FEE2E2',
+    borderColor: themeHex('#FEE2E2'),
   },
   moderationText: {
     flex: 1,

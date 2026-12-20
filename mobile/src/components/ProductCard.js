@@ -17,6 +17,7 @@ import { useWishlist } from '../context/WishlistContext';
 import { getCategoryIconName } from '../utils/categoryIcons';
 import { CartContext } from '../context/CartContext';
 import { AuthContext } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { colors, createThemedStyles } from '../theme/colors';
 import { shadows } from '../theme/shadows';
 import AnimatedPressable from './common/AnimatedPressable';
@@ -43,6 +44,7 @@ export default function ProductCard({
   horizontal = false,
   initialFavorite = false,
 }) {
+  useTheme();
   const { t, i18n } = useTranslation();
   const navigation = useNavigation();
   const { getQuantity, add } = useContext(CartContext);

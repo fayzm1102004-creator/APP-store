@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import StoreLoader from '../../components/StoreLoader';
 import { Settings, MapPin, Phone, Building, CheckCircle, AlertCircle, Save } from 'lucide-react';
 import { getMySellerProfile, updateMySellerProfile, submitSellerKyb } from '../../api/usersApi';
 import { ShieldCheck, FileText, Award } from 'lucide-react';
@@ -118,7 +119,7 @@ export default function SellerProfilePage() {
   };
 
   if (loading) {
-    return <div className="p-12 text-center text-xs text-slate-400">{t('common.loading')}</div>;
+    return <StoreLoader size="sm" />;
   }
 
   return (

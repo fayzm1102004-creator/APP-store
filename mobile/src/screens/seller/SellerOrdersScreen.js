@@ -1,4 +1,4 @@
-import tw from 'twrnc';
+import tw from '../../theme/tw';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
@@ -23,7 +23,10 @@ import { formatCurrency } from '../../utils/currency';
 import { colors } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '../../context/ThemeContext';
+import StoreLoader from '../../components/common/StoreLoader';
+import { themeHex } from '../../theme/colors';
 
 const cardShadow = shadows.cardElevated;
 
@@ -45,6 +48,7 @@ const formatDate = (isoString, isRTL) => {
 };
 
 export default function SellerOrdersScreen({ route }) {
+  useTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
@@ -266,7 +270,7 @@ export default function SellerOrdersScreen({ route }) {
             tw`w-full py-2.5 rounded-xl border border-slate-200 bg-white flex-row items-center justify-center mt-2`,
             {
               borderBottomWidth: 2,
-              borderBottomColor: '#CBD5E1',
+              borderBottomColor: themeHex('#CBD5E1'),
               ...shadows.tactile,
             },
           ]}
@@ -316,7 +320,7 @@ export default function SellerOrdersScreen({ route }) {
   if (loading && !refreshing) {
     return (
       <View style={[tw`flex-1 justify-center items-center`, { backgroundColor: colors.screenBg }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <StoreLoader />
       </View>
     );
   }

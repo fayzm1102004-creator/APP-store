@@ -1,4 +1,4 @@
-import tw from 'twrnc';
+import tw from '../../theme/tw';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   View,
@@ -27,6 +27,8 @@ import { useSmartSearch } from '../../hooks/useSmartSearch';
 import { formatCurrency } from '../../utils/currency';
 import { getImageUrl } from '../../utils/imageUrl';
 import { colors } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
+import StoreLoader from '../../components/common/StoreLoader';
 
 const POPULAR_SEARCH_TERMS = {
   ar: [
@@ -60,6 +62,7 @@ const SORT_OPTIONS = [
 ];
 
 export default function MobileSearchScreen({ route, navigation }) {
+  const { isDark } = useTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const isRTL = i18n.language === 'ar';
@@ -344,7 +347,7 @@ export default function MobileSearchScreen({ route, navigation }) {
 
   return (
     <SafeAreaView style={[tw`flex-1`, { backgroundColor: colors.screenBg }]}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.screenBg} />
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.screenBg} />
 
       {/* SEARCH HEADER BAR */}
       <View
@@ -493,7 +496,7 @@ export default function MobileSearchScreen({ route, navigation }) {
                 <MaterialCommunityIcons
                   name={isRTL ? 'arrow-top-left' : 'arrow-top-right'}
                   size={16}
-                  color="#B45309"
+                  color={colors.warning}
                 />
               </View>
             </TouchableOpacity>
@@ -997,7 +1000,7 @@ export default function MobileSearchScreen({ route, navigation }) {
           {/* 2-Column Product Grid */}
           {resultsLoading && results.pageNumber === 1 ? (
             <View style={tw`flex-1 items-center justify-center`}>
-              <ActivityIndicator size="large" color={colors.accent} />
+              <StoreLoader />
               <Text style={[tw`text-xs mt-2`, { color: colors.textSecondary }]}>
                 {t('search.loading')}
               </Text>

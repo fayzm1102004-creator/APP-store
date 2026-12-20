@@ -14,7 +14,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import tw from 'twrnc';
+import tw from '../../theme/tw';
 import { getWishlist } from '../../api/wishlistApi';
 import { useWishlist } from '../../context/WishlistContext';
 import { CartContext } from '../../context/CartContext';
@@ -22,10 +22,14 @@ import { AuthContext } from '../../context/AuthContext';
 import { formatCurrency } from '../../utils/currency';
 import { getImageUrl } from '../../utils/imageUrl';
 import { colors, createThemedStyles } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
+import StoreLoader from '../../components/common/StoreLoader';
 import { shadows } from '../../theme/shadows';
-import AnimatedPressable from '../../components/common/AnimatedPressable';
+import AnimatedPressable from '../../components/common/AnimatedPressable';
+import { themeHex } from '../../theme/colors';
 
 export default function WishlistScreen({ navigation }) {
+  useTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const isRTL = i18n.language === 'ar';
@@ -270,7 +274,7 @@ export default function WishlistScreen({ navigation }) {
         </View>
       ) : loading ? (
         <View style={tw`flex-1 items-center justify-center`}>
-          <ActivityIndicator size="large" color={colors.primary} />
+          <StoreLoader />
         </View>
       ) : items.length === 0 ? (
         <View style={tw`flex-1 items-center justify-center px-6`}>
@@ -338,7 +342,7 @@ const styles = createThemedStyles(() => ({
     borderRadius: 14,
     backgroundColor: colors.softSurface,
     borderWidth: 1,
-    borderColor: '#B6CEC6',
+    borderColor: themeHex('#B6CEC6'),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -432,7 +436,7 @@ const styles = createThemedStyles(() => ({
     marginTop: 8,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#F8FAFC',
+    borderTopColor: themeHex('#F8FAFC'),
   },
   priceText: {
     fontSize: 15,
@@ -467,7 +471,7 @@ const styles = createThemedStyles(() => ({
     borderRadius: 40,
     backgroundColor: colors.softSurface,
     borderWidth: 1,
-    borderColor: '#B6CEC6',
+    borderColor: themeHex('#B6CEC6'),
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,

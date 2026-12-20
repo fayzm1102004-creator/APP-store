@@ -1,4 +1,4 @@
-import tw from 'twrnc';
+import tw from '../../theme/tw';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
@@ -25,13 +25,15 @@ import { colors } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useTheme } from '../../context/ThemeContext';
 
 const MAX_IMAGES = 8;
 const MAX_IMAGE_DIMENSION = 1600;
 const JPEG_COMPRESS_QUALITY = 0.8;
 
 export default function AddEditProductScreen({ route, navigation }) {
+  useTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const isRTL = i18n.language?.startsWith('ar');

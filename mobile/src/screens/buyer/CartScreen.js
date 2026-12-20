@@ -24,9 +24,12 @@ import { formatCurrency } from '../../utils/currency';
 import { getImageUrl } from '../../utils/imageUrl';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
 import { colors, createThemedStyles } from '../../theme/colors';
-import { shadows } from '../../theme/shadows';
+import { useTheme } from '../../context/ThemeContext';
+import { shadows } from '../../theme/shadows';
+import { themeHex } from '../../theme/colors';
 
 export default function CartScreen({ navigation }) {
+  const { isDark } = useTheme();
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language?.startsWith('ar') || I18nManager.isRTL;
   const insets = useSafeAreaInsets();
@@ -215,7 +218,7 @@ export default function CartScreen({ navigation }) {
   if (cartList.length === 0) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle="dark-content" backgroundColor={colors.screenBg} />
+        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.screenBg} />
         <View style={styles.emptyWrapper}>
           <View style={styles.emptyCard}>
             <View style={styles.emptyIconBadge}>
@@ -371,7 +374,7 @@ export default function CartScreen({ navigation }) {
 
         {/* Trust & Guarantee */}
         <View style={styles.trustFooter}>
-          <MaterialCommunityIcons name="shield-check" size={16} color="#059669" />
+          <MaterialCommunityIcons name="shield-check" size={16} color={themeHex('#059669')} />
           <Text style={styles.trustFooterText}>
             {isRTL
               ? 'دفع آمن 100% نقداً عند الاستلام مع حق المعاينة'
@@ -384,7 +387,7 @@ export default function CartScreen({ navigation }) {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={colors.screenBg} />
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.screenBg} />
 
       {checkingStock && (
         <View style={styles.stockCheckingBar}>
@@ -530,7 +533,7 @@ export default function CartScreen({ navigation }) {
                           />
                         ) : (
                           <View style={styles.noImageBox}>
-                            <Ionicons name="cube-outline" size={24} color="#CBD5E1" />
+                            <Ionicons name="cube-outline" size={24} color={themeHex('#CBD5E1')} />
                             <Text style={styles.noImageText}>{t('common.noImage', 'بدون صورة')}</Text>
                           </View>
                         )}
@@ -568,7 +571,7 @@ export default function CartScreen({ navigation }) {
                             <MaterialCommunityIcons
                               name="trash-can-outline"
                               size={18}
-                              color="#94A3B8"
+                              color={themeHex('#94A3B8')}
                             />
                           </TouchableOpacity>
                         </View>
@@ -1075,8 +1078,8 @@ const styles = createThemedStyles(() => ({
     paddingTop: 10,
   },
   deliveryBadge: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    backgroundColor: colors.successSoft,
+    borderColor: colors.primaryBorder,
     borderWidth: 1,
     borderRadius: 6,
     paddingHorizontal: 8,
@@ -1085,7 +1088,7 @@ const styles = createThemedStyles(() => ({
   deliveryBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#047857',
+    color: colors.success,
   },
   totalPayableBox: {
     flexDirection: 'row',

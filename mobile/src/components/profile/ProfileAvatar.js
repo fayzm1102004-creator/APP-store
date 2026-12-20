@@ -50,7 +50,7 @@ export default function ProfileAvatar({
                 width: size,
                 height: size,
                 borderRadius: size / 2,
-                backgroundColor: '#2A303A',
+                backgroundColor: '#1B564B',
               },
             ]}
           >
@@ -71,7 +71,7 @@ const styles = createThemedStyles(() => ({
     borderWidth: 2,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#181A18',
+    backgroundColor: '#113932',
   },
   fallbackCircle: {
     justifyContent: 'center',

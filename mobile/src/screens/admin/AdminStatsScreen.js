@@ -12,15 +12,19 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import tw from 'twrnc';
+import tw from '../../theme/tw';
 
 import { getAdminStats } from '../../api/adminApi';
 import { formatCurrency } from '../../utils/currency';
 import { colors, createThemedStyles } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
-import { AdminHeader, cardShadow, ErrorState } from './adminUi';
+import { AdminHeader, cardShadow, ErrorState } from './adminUi';
+import { useTheme } from '../../context/ThemeContext';
+import StoreLoader from '../../components/common/StoreLoader';
+import { themeHex } from '../../theme/colors';
 
 export default function AdminStatsScreen() {
+  useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
@@ -63,7 +67,7 @@ export default function AdminStatsScreen() {
   if (loading && !refreshing) {
     return (
       <View style={[tw`flex-1 justify-center items-center`, { backgroundColor: colors.screenBg }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <StoreLoader />
       </View>
     );
   }
@@ -107,8 +111,8 @@ export default function AdminStatsScreen() {
         <View style={tw`flex-row flex-wrap justify-between`}>
           {/* GMV Card */}
           <View style={[styles.kpiCard, cardShadow, tw`w-[48%] mb-3`]}>
-            <View style={[styles.iconWrap, { backgroundColor: '#EFF6FF' }]}>
-              <MaterialCommunityIcons name="cash-multiple" size={22} color="#1E40AF" />
+            <View style={[styles.iconWrap, { backgroundColor: themeHex('#EFF6FF') }]}>
+              <MaterialCommunityIcons name="cash-multiple" size={22} color={themeHex('#1E40AF')} />
             </View>
             <Text style={styles.kpiLabel}>{t('admin.totalGmv')}</Text>
             <Text style={styles.kpiValue} numberOfLines={1}>
@@ -131,8 +135,8 @@ export default function AdminStatsScreen() {
 
           {/* Active Products Card */}
           <View style={[styles.kpiCard, cardShadow, tw`w-[48%] mb-3`]}>
-            <View style={[styles.iconWrap, { backgroundColor: '#DCFCE7' }]}>
-              <MaterialCommunityIcons name="package-variant-closed" size={22} color="#166534" />
+            <View style={[styles.iconWrap, { backgroundColor: themeHex('#DCFCE7') }]}>
+              <MaterialCommunityIcons name="package-variant-closed" size={22} color={themeHex('#166534')} />
             </View>
             <Text style={styles.kpiLabel}>{t('admin.activeCatalogProducts')}</Text>
             <Text style={styles.kpiValue}>
@@ -143,7 +147,7 @@ export default function AdminStatsScreen() {
 
           {/* Refused COD Card */}
           <View style={[styles.kpiCard, cardShadow, tw`w-[48%] mb-3`]}>
-            <View style={[styles.iconWrap, { backgroundColor: '#FEE2E2' }]}>
+            <View style={[styles.iconWrap, { backgroundColor: themeHex('#FEE2E2') }]}>
               <MaterialCommunityIcons name="truck-alert" size={22} color={colors.discount} />
             </View>
             <Text style={styles.kpiLabel}>{t('admin.refusedCodTitle')}</Text>
@@ -186,7 +190,7 @@ export default function AdminStatsScreen() {
         {/* Section: Egyptian Legal Compliance (PDPL 151/2020) */}
         <View style={[styles.complianceCard, cardShadow, tw`mt-4 mb-6`]}>
           <View style={tw`flex-row items-start`}>
-            <MaterialCommunityIcons name="shield-check" size={22} color="#166534" style={tw`mr-2 mt-0.5`} />
+            <MaterialCommunityIcons name="shield-check" size={22} color={themeHex('#166534')} style={tw`mr-2 mt-0.5`} />
             <View style={tw`flex-1`}>
               <Text style={styles.complianceTitle}>{t('admin.egyptianGovernance')}</Text>
               <Text style={styles.complianceText}>{t('admin.governanceNotice')}</Text>
@@ -272,21 +276,21 @@ const styles = createThemedStyles(() => ({
     color: colors.textPrimary,
   },
   complianceCard: {
-    backgroundColor: '#F0FDF4',
+    backgroundColor: themeHex('#F0FDF4'),
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: themeHex('#BBF7D0'),
   },
   complianceTitle: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#166534',
+    color: themeHex('#166534'),
     marginBottom: 4,
   },
   complianceText: {
     fontSize: 11,
-    color: '#14532D',
+    color: themeHex('#14532D'),
     lineHeight: 16,
   },
 }));

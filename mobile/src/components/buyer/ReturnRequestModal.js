@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { createReturnRequest } from '../../api/returnsApi';
 import { formatCurrency } from '../../utils/currency';
 import { colors } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
 
 export default function ReturnRequestModal({
   visible,
@@ -22,6 +23,7 @@ export default function ReturnRequestModal({
   item,
   onSuccess,
 }) {
+  useTheme();
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language?.startsWith('ar');
 

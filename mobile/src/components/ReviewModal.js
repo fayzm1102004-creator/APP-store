@@ -21,7 +21,8 @@ import {
   updateReview,
   uploadReviewPhoto,
 } from '../api/reviewsApi';
-import { getImageUrl } from '../utils/imageUrl';
+import { getImageUrl } from '../utils/imageUrl';
+import { useTheme } from '../context/ThemeContext';
 
 const MAX_REVIEW_PHOTOS = 3;
 const MAX_IMAGE_DIMENSION = 1600;
@@ -37,6 +38,7 @@ export default function ReviewModal({
   onClose,
   onReviewSubmitted,
 }) {
+  useTheme();
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language?.startsWith('ar');
   const isMountedRef = useRef(true);

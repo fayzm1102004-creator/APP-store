@@ -87,7 +87,7 @@ export default function SellerDispatchCard({
       {/* Secondary Strip: Courier Phone & Map Pin Action */}
       <View style={[styles.footerRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
         <View style={[styles.phoneCol, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-          <MaterialCommunityIcons name="phone-outline" size={15} color="#2563EB" />
+          <MaterialCommunityIcons name="phone-outline" size={15} color={colors.blue} />
           <Text style={styles.phoneText}>
             {contactPhone || (isRTL ? 'غير مسجل' : 'Not registered')}
           </Text>
@@ -134,7 +134,7 @@ export default function SellerDispatchCard({
 
 const styles = createThemedStyles(() => ({
   card: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.cardBg,
     borderRadius: 20,
     marginHorizontal: 16,
     marginBottom: 12,
@@ -156,7 +156,7 @@ const styles = createThemedStyles(() => ({
   },
   headerRow: {
     alignItems: 'center',
-    justifyContent: 'space-y-between',
+    justifyContent: 'space-between',
     paddingBottom: 12,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
@@ -187,12 +187,12 @@ const styles = createThemedStyles(() => ({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 12,
-    backgroundColor: '#DCFCE7',
+    backgroundColor: colors.successSoft,
   },
   activePillText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#16A34A',
+    color: colors.success,
   },
   subtitleText: {
     fontSize: 11,
@@ -265,7 +265,7 @@ const styles = createThemedStyles(() => ({
     paddingVertical: 4,
     paddingHorizontal: 8,
     borderRadius: 8,
-    backgroundColor: '#FEF2F2',
+    backgroundColor: colors.primarySoft,
   },
   mapActionText: {
     fontSize: 11,
@@ -280,11 +280,11 @@ const styles = createThemedStyles(() => ({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
-    backgroundColor: '#F3E8FF',
+    backgroundColor: colors.purpleSoft,
   },
   legalChipText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#7C3AED',
+    color: colors.purple,
   },
 }));

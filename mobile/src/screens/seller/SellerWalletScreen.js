@@ -16,7 +16,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import tw from 'twrnc';
+import tw from '../../theme/tw';
 
 import { getSellerWallet, requestPayout, getSellerPayouts } from '../../api/walletApi';
 import { fetchSafeAppConfig } from '../../api/configApi';
@@ -30,11 +30,15 @@ import {
 import { colors } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '../../context/ThemeContext';
+import StoreLoader from '../../components/common/StoreLoader';
+import { themeHex } from '../../theme/colors';
 
 const cardShadow = shadows.cardElevated;
 
 export default function SellerWalletScreen({ navigation }) {
+  useTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const isRTL = i18n.language?.startsWith('ar');
@@ -189,7 +193,7 @@ export default function SellerWalletScreen({ navigation }) {
   if (loading) {
     return (
       <View style={[tw`flex-1 justify-center items-center`, { backgroundColor: colors.screenBg }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <StoreLoader />
       </View>
     );
   }
@@ -197,7 +201,7 @@ export default function SellerWalletScreen({ navigation }) {
   if (!walletEnabled) {
     return (
       <View style={[tw`flex-1 justify-center items-center px-6`, { backgroundColor: colors.screenBg }]}>
-        <MaterialCommunityIcons name="wallet-off-outline" size={64} color="#94A3B8" />
+        <MaterialCommunityIcons name="wallet-off-outline" size={64} color={themeHex('#94A3B8')} />
         <Text style={[tw`text-base font-bold text-[#181A18] mt-4 text-center`]}>
           {isRTL ? 'خدمة المحفظة والمدفوعات غير مفعلة حالياً' : 'Wallet and payouts service is currently disabled'}
         </Text>
@@ -314,7 +318,7 @@ export default function SellerWalletScreen({ navigation }) {
         <View style={tw`px-4 mt-4`}>
           {/* Transparency Card */}
           <View style={[tw`bg-blue-50 border border-blue-200 rounded-2xl p-3.5 mb-4 flex-row items-start`]}>
-            <MaterialCommunityIcons name="shield-check" size={20} color="#1D4ED8" style={isRTL ? tw`ml-2.5 mt-0.5` : tw`mr-2.5 mt-0.5`} />
+            <MaterialCommunityIcons name="shield-check" size={20} color={themeHex('#1D4ED8')} style={isRTL ? tw`ml-2.5 mt-0.5` : tw`mr-2.5 mt-0.5`} />
             <View style={tw`flex-1`}>
               <Text style={tw`text-xs font-bold text-blue-900`}>
                 {isRTL ? 'تسوية فورية وشفافية دفتر الأستاذ' : 'Instant Settlement & Ledger Transparency'}
@@ -328,12 +332,12 @@ export default function SellerWalletScreen({ navigation }) {
           </View>
 
           {/* Segmented Switcher */}
-          <View style={tw`flex-row bg-slate-200 p-1 rounded-2xl mb-4`}>
+          <View style={[tw`flex-row p-1 rounded-2xl mb-4`, { backgroundColor: colors.softSurface }]}>
             <TouchableOpacity accessible={true} accessibilityRole="button"
               onPress={() => setActiveTab('transactions')}
               style={[
                 tw`flex-1 py-2.5 rounded-xl items-center flex-row justify-center`,
-                activeTab === 'transactions' ? tw`bg-white shadow-sm` : null,
+                activeTab === 'transactions' ? [tw`shadow-sm`, { backgroundColor: colors.cardBg }] : null,
               ]}
             >
               <MaterialCommunityIcons
@@ -345,7 +349,7 @@ export default function SellerWalletScreen({ navigation }) {
               <Text
                 style={[
                   tw`text-xs font-bold`,
-                  activeTab === 'transactions' ? { color: colors.textPrimary } : tw`text-slate-500`,
+                  activeTab === 'transactions' ? { color: colors.textPrimary } : { color: colors.textSecondary },
                 ]}
               >
                 {t('wallet.recentTransactions')}
@@ -356,7 +360,7 @@ export default function SellerWalletScreen({ navigation }) {
               onPress={() => setActiveTab('payouts')}
               style={[
                 tw`flex-1 py-2.5 rounded-xl items-center flex-row justify-center`,
-                activeTab === 'payouts' ? tw`bg-white shadow-sm` : null,
+                activeTab === 'payouts' ? [tw`shadow-sm`, { backgroundColor: colors.cardBg }] : null,
               ]}
             >
               <MaterialCommunityIcons
@@ -368,7 +372,7 @@ export default function SellerWalletScreen({ navigation }) {
               <Text
                 style={[
                   tw`text-xs font-bold`,
-                  activeTab === 'payouts' ? { color: colors.textPrimary } : tw`text-slate-500`,
+                  activeTab === 'payouts' ? { color: colors.textPrimary } : { color: colors.textSecondary },
                 ]}
               >
                 {t('wallet.payoutHistory')} ({payouts.length})
@@ -380,14 +384,14 @@ export default function SellerWalletScreen({ navigation }) {
           {activeTab === 'transactions' && (
             <View>
               {transactions.length === 0 ? (
-                <View style={[tw`bg-white rounded-2xl p-8 items-center border border-slate-200`, cardShadow]}>
-                  <MaterialCommunityIcons name="clipboard-text-off-outline" size={48} color="#CBD5E1" />
-                  <Text style={tw`text-xs font-bold text-slate-500 mt-2`}>
+                <View style={[tw`rounded-2xl p-8 items-center border`, { backgroundColor: colors.cardBg, borderColor: colors.border }, cardShadow]}>
+                  <MaterialCommunityIcons name="clipboard-text-off-outline" size={48} color={themeHex('#CBD5E1')} />
+                  <Text style={[tw`text-xs font-bold mt-2`, { color: colors.textSecondary }]}>
                     {t('wallet.noTransactions')}
                   </Text>
                 </View>
               ) : (
-                <View style={[tw`bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden`, cardShadow]}>
+                <View style={[tw`rounded-2xl border overflow-hidden`, { backgroundColor: colors.cardBg, borderColor: colors.border }, cardShadow]}>
                   {transactions.map((tx, idx) => {
                     const isCredit = tx.isCredit || tx.type === 'OrderSettlement' || tx.type === 'Deposit' || tx.type === 'RefundCredit' || (tx.amount > 0 && tx.type !== 'Commission' && tx.type !== 'Payout' && tx.type !== 'Refund');
                     const txDate = tx.createdAt
@@ -416,7 +420,7 @@ export default function SellerWalletScreen({ navigation }) {
                           </View>
 
                           <View style={tw`flex-1`}>
-                            <Text style={tw`text-xs font-black text-slate-900`} numberOfLines={1}>
+                            <Text style={[tw`text-xs font-black`, { color: colors.textPrimary }]} numberOfLines={1}>
                               {getWalletTxTypeLabel(tx.type, t) || tx.description}
                             </Text>
                             <Text style={tw`text-[10px] text-slate-400 mt-0.5`}>
@@ -445,9 +449,9 @@ export default function SellerWalletScreen({ navigation }) {
           {activeTab === 'payouts' && (
             <View>
               {payouts.length === 0 ? (
-                <View style={[tw`bg-white rounded-2xl p-8 items-center border border-slate-200`, cardShadow]}>
-                  <MaterialCommunityIcons name="bank-off-outline" size={48} color="#CBD5E1" />
-                  <Text style={tw`text-xs font-bold text-slate-500 mt-2`}>
+                <View style={[tw`rounded-2xl p-8 items-center border`, { backgroundColor: colors.cardBg, borderColor: colors.border }, cardShadow]}>
+                  <MaterialCommunityIcons name="bank-off-outline" size={48} color={themeHex('#CBD5E1')} />
+                  <Text style={[tw`text-xs font-bold mt-2`, { color: colors.textSecondary }]}>
                     {t('wallet.noPayouts')}
                   </Text>
                 </View>
@@ -466,11 +470,11 @@ export default function SellerWalletScreen({ navigation }) {
                     return (
                       <View
                         key={`payout-${p.id}`}
-                        style={[tw`bg-white rounded-2xl p-4 border border-slate-200`, cardShadow]}
+                        style={[tw`rounded-2xl p-4 border`, { backgroundColor: colors.cardBg, borderColor: colors.border }, cardShadow]}
                       >
                         <View style={tw`flex-row justify-between items-center mb-2`}>
                           <View style={tw`flex-row items-center`}>
-                            <Text style={tw`text-xs font-mono font-black text-slate-900`}>#{p.id}</Text>
+                            <Text style={[tw`text-xs font-mono font-black`, { color: colors.textPrimary }]}>#{p.id}</Text>
                             <Text style={tw`text-slate-400 mx-2`}>•</Text>
                             <Text style={tw`text-[11px] text-slate-500`}>{pDate}</Text>
                           </View>
@@ -482,10 +486,10 @@ export default function SellerWalletScreen({ navigation }) {
                           </View>
                         </View>
 
-                        <View style={tw`flex-row justify-between items-center pt-2 border-t border-slate-100`}>
+                        <View style={[tw`flex-row justify-between items-center pt-2 border-t`, { borderTopColor: colors.border }]}>
                           <View>
                             <Text style={tw`text-[11px] text-slate-500`}>
-                              {getPayoutMethodLabel(p.method, t)}: <Text style={tw`font-bold text-slate-800`}>{p.destinationAccount}</Text>
+                              {getPayoutMethodLabel(p.method, t)}: <Text style={[tw`font-bold`, { color: colors.textPrimary }]}>{p.destinationAccount}</Text>
                             </Text>
                             {p.adminNotes ? (
                               <Text style={tw`text-[10px] text-slate-400 mt-1`}>
@@ -494,7 +498,7 @@ export default function SellerWalletScreen({ navigation }) {
                             ) : null}
                           </View>
 
-                          <Text style={tw`text-sm font-black text-slate-900 font-mono`}>
+                          <Text style={[tw`text-sm font-black font-mono`, { color: colors.textPrimary }]}>
                             {formatCurrency(p.amount)}
                           </Text>
                         </View>
@@ -521,30 +525,30 @@ export default function SellerWalletScreen({ navigation }) {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={tw`flex-1 justify-end bg-black/60`}
         >
-          <View style={tw`bg-white rounded-t-3xl p-6 max-h-[85%]`}>
-            <View style={tw`flex-row justify-between items-center border-b border-slate-100 pb-3 mb-4`}>
+          <View style={[tw`rounded-t-3xl p-6 max-h-[85%]`, { backgroundColor: colors.cardBg }]}>
+            <View style={[tw`flex-row justify-between items-center border-b pb-3 mb-4`, { borderBottomColor: colors.border }]}>
               <View style={tw`flex-row items-center`}>
                 <MaterialCommunityIcons name="cash-fast" size={22} color={colors.primary} style={isRTL ? tw`ml-2` : tw`mr-2`} />
-                <Text style={tw`text-base font-black text-slate-900`}>{t('wallet.requestPayout')}</Text>
+                <Text style={[tw`text-base font-black`, { color: colors.textPrimary }]}>{t('wallet.requestPayout')}</Text>
               </View>
               <TouchableOpacity accessible={true} accessibilityRole="button"
                 onPress={() => setShowPayoutModal(false)}
                 disabled={submittingPayout}
                 style={tw`p-1`}
               >
-                <MaterialCommunityIcons name="close" size={22} color="#64748B" />
+                <MaterialCommunityIcons name="close" size={22} color={themeHex('#64748B')} />
               </TouchableOpacity>
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false}>
-              <View style={tw`bg-slate-50 p-3 rounded-xl border border-slate-200 mb-4 flex-row justify-between items-center`}>
+              <View style={[tw`p-3 rounded-xl border mb-4 flex-row justify-between items-center`, { backgroundColor: colors.softSurface, borderColor: colors.border }]}>
                 <Text style={tw`text-xs text-slate-500 font-bold`}>{t('wallet.availableBalance')}:</Text>
                 <Text style={tw`text-sm font-black text-emerald-600`}>{formatCurrency(availableBalance)}</Text>
               </View>
 
               {payoutError ? (
                 <View style={tw`bg-red-50 border border-red-200 p-3 rounded-xl mb-4 flex-row items-center`}>
-                  <MaterialCommunityIcons name="alert-circle" size={18} color="#DC2626" style={isRTL ? tw`ml-2` : tw`mr-2`} />
+                  <MaterialCommunityIcons name="alert-circle" size={18} color={themeHex('#DC2626')} style={isRTL ? tw`ml-2` : tw`mr-2`} />
                   <Text style={tw`text-xs font-bold text-red-700 flex-1`}>{payoutError}</Text>
                 </View>
               ) : null}
@@ -557,9 +561,9 @@ export default function SellerWalletScreen({ navigation }) {
                   onChangeText={setPayoutAmount}
                   keyboardType="decimal-pad"
                   placeholder={isRTL ? 'مثال: 500' : 'e.g., 500'}
-                  placeholderTextColor="#94A3B8"
+                  placeholderTextColor={themeHex('#94A3B8')}
                   style={[
-                    tw`w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm font-bold text-slate-900`,
+                    [tw`w-full border rounded-xl px-4 py-3 text-sm font-bold`, { backgroundColor: colors.inputBg, borderColor: colors.border, color: colors.textPrimary }],
                     { textAlign: isRTL ? 'right' : 'left' },
                   ]}
                 />
@@ -584,7 +588,7 @@ export default function SellerWalletScreen({ navigation }) {
                           tw`flex-1 p-2.5 rounded-xl border items-center justify-center`,
                           isSelected
                             ? { backgroundColor: colors.accent, borderColor: colors.accent }
-                            : tw`bg-slate-50 border-slate-200`,
+                            : { backgroundColor: colors.softSurface, borderColor: colors.border },
                         ]}
                       >
                         <MaterialCommunityIcons
@@ -622,9 +626,9 @@ export default function SellerWalletScreen({ navigation }) {
                       ? 'username@instapay / 01xxxxxxxxx'
                       : 'IBAN / Account Number'
                   }
-                  placeholderTextColor="#94A3B8"
+                  placeholderTextColor={themeHex('#94A3B8')}
                   style={[
-                    tw`w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm font-bold text-slate-900 font-mono`,
+                    [tw`w-full border rounded-xl px-4 py-3 text-sm font-bold font-mono`, { backgroundColor: colors.inputBg, borderColor: colors.border, color: colors.textPrimary }],
                     { textAlign: isRTL ? 'right' : 'left' },
                   ]}
                 />

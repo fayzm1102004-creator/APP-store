@@ -48,9 +48,9 @@ export default function ProfileHeaderCard({
   const kybStatus = profile?.kybStatus || 'Unverified';
 
   return (
-    <div className="bg-[#181A18] rounded-3xl border border-white/10 shadow-xl overflow-hidden relative text-white">
-      {/* Top Brand Red Accent Line */}
-      <div className="h-1 bg-[#113932] w-full" />
+    <div className="bg-[#113932] dark:bg-[#162522] rounded-3xl border border-white/15 dark:border-[#2E8B78]/35 shadow-xl overflow-hidden relative text-white">
+      {/* Top Brand Accent Line */}
+      <div className="h-1 bg-[#D95D39] w-full" />
 
       <div className="p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         {/* Left: Avatar & Identity Details */}
@@ -60,8 +60,8 @@ export default function ProfileHeaderCard({
             <div
               className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center font-black text-xl sm:text-2xl shadow-lg border-2 ${
                 isSeller
-                  ? 'border-[#D95D39] bg-[#2A302D] text-[#D95D39]'
-                  : 'border-[#113932] bg-[#2A302D] text-white'
+                  ? 'border-[#D95D39] bg-[#1B564B] text-[#F6F4EF]'
+                  : 'border-[#2E8B78] bg-[#1B564B] text-white'
               }`}
             >
               {profile?.imageUrl || profile?.avatarUrl ? (

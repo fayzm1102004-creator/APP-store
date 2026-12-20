@@ -15,7 +15,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import tw from 'twrnc';
+import tw from '../../theme/tw';
 
 import { getMyCoupons, createCoupon } from '../../api/couponsApi';
 import { fetchSafeAppConfig } from '../../api/configApi';
@@ -23,11 +23,15 @@ import { formatCurrency } from '../../utils/currency';
 import { colors } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '../../context/ThemeContext';
+import StoreLoader from '../../components/common/StoreLoader';
+import { themeHex } from '../../theme/colors';
 
 const cardShadow = shadows.cardElevated;
 
 export default function SellerCouponsScreen({ navigation }) {
+  useTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const isRTL = i18n.language?.startsWith('ar');
@@ -162,7 +166,7 @@ export default function SellerCouponsScreen({ navigation }) {
   if (loading) {
     return (
       <View style={[tw`flex-1 justify-center items-center`, { backgroundColor: colors.screenBg }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <StoreLoader />
       </View>
     );
   }
@@ -170,8 +174,8 @@ export default function SellerCouponsScreen({ navigation }) {
   if (!couponsEnabled) {
     return (
       <View style={[tw`flex-1 justify-center items-center px-6`, { backgroundColor: colors.screenBg }]}>
-        <MaterialCommunityIcons name="ticket-percent-outline" size={64} color="#94A3B8" />
-        <Text style={[tw`text-base font-bold text-[#181A18] mt-4 text-center`]}>
+        <MaterialCommunityIcons name="ticket-percent-outline" size={64} color={themeHex('#94A3B8')} />
+        <Text style={[tw`text-base font-bold mt-4 text-center`, { color: colors.textPrimary }]}>
           {t('coupons.disabledNotice')}
         </Text>
       </View>
@@ -237,8 +241,8 @@ export default function SellerCouponsScreen({ navigation }) {
         {/* Coupons List */}
         <View style={tw`px-4 mt-4`}>
           {coupons.length === 0 ? (
-            <View style={[tw`bg-white rounded-2xl p-8 items-center border border-slate-200 mt-2`, cardShadow]}>
-              <MaterialCommunityIcons name="ticket-outline" size={48} color="#CBD5E1" />
+            <View style={[tw`rounded-2xl p-8 items-center border mt-2`, { backgroundColor: colors.cardBg, borderColor: colors.border }, cardShadow]}>
+              <MaterialCommunityIcons name="ticket-outline" size={48} color={themeHex('#CBD5E1')} />
               <Text style={tw`text-xs font-bold text-slate-500 mt-2 text-center`}>
                 {t('coupons.noCoupons')}
               </Text>
@@ -266,7 +270,7 @@ export default function SellerCouponsScreen({ navigation }) {
                 return (
                   <View
                     key={`coupon-${coupon.id}`}
-                    style={[tw`bg-white rounded-2xl p-4 border border-slate-200`, cardShadow]}
+                    style={[tw`rounded-2xl p-4 border`, { backgroundColor: colors.cardBg, borderColor: colors.border }, cardShadow]}
                   >
                     <View style={tw`flex-row justify-between items-start mb-2`}>
                       <View style={tw`flex-row items-center`}>
@@ -303,25 +307,25 @@ export default function SellerCouponsScreen({ navigation }) {
 
                     {/* Value & Terms */}
                     <View style={tw`my-2`}>
-                      <Text style={tw`text-lg font-black text-slate-900`}>
+                      <Text style={[tw`text-lg font-black`, { color: colors.textPrimary }]}>
                         {isPercentage
                           ? `${coupon.discountValue}% ${isRTL ? 'خصم' : 'OFF'}`
                           : `${formatCurrency(coupon.discountValue)} ${isRTL ? 'خصم' : 'OFF'}`}
                       </Text>
                       <View style={tw`flex-row flex-wrap gap-x-3 gap-y-1 mt-1 text-xs text-slate-500`}>
                         <Text style={tw`text-[11px] text-slate-500`}>
-                          {isRTL ? 'الحد الأدنى:' : 'Min Order:'} <Text style={tw`font-bold text-[#181A18]`}>{formatCurrency(coupon.minOrderSubtotal)}</Text>
+                          {isRTL ? 'الحد الأدنى:' : 'Min Order:'} <Text style={[tw`font-bold`, { color: colors.textPrimary }]}>{formatCurrency(coupon.minOrderSubtotal)}</Text>
                         </Text>
                         {coupon.maxDiscountAmount ? (
                           <Text style={tw`text-[11px] text-slate-500`}>
-                            {isRTL ? 'أقصى خصم:' : 'Max Discount:'} <Text style={tw`font-bold text-[#181A18]`}>{formatCurrency(coupon.maxDiscountAmount)}</Text>
+                            {isRTL ? 'أقصى خصم:' : 'Max Discount:'} <Text style={[tw`font-bold`, { color: colors.textPrimary }]}>{formatCurrency(coupon.maxDiscountAmount)}</Text>
                           </Text>
                         ) : null}
                       </View>
                     </View>
 
                     {/* Footer Info */}
-                    <View style={tw`flex-row justify-between items-center pt-2.5 border-t border-slate-100`}>
+                    <View style={[tw`flex-row justify-between items-center pt-2.5 border-t`, { borderTopColor: colors.border }]}>
                       <Text style={tw`text-[10px] text-slate-400`}>
                         {t('coupons.expiresAt')}: {expiryStr}
                       </Text>
@@ -350,25 +354,25 @@ export default function SellerCouponsScreen({ navigation }) {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={tw`flex-1 justify-end bg-black/60`}
         >
-          <View style={tw`bg-white rounded-t-3xl p-6 max-h-[85%]`}>
-            <View style={tw`flex-row justify-between items-center border-b border-slate-100 pb-3 mb-4`}>
+          <View style={[tw`rounded-t-3xl p-6 max-h-[85%]`, { backgroundColor: colors.cardBg }]}>
+            <View style={[tw`flex-row justify-between items-center border-b pb-3 mb-4`, { borderBottomColor: colors.border }]}>
               <View style={tw`flex-row items-center`}>
                 <MaterialCommunityIcons name="ticket-percent" size={22} color={colors.primary} style={isRTL ? tw`ml-2` : tw`mr-2`} />
-                <Text style={tw`text-base font-black text-slate-900`}>{t('coupons.createCoupon')}</Text>
+                <Text style={[tw`text-base font-black`, { color: colors.textPrimary }]}>{t('coupons.createCoupon')}</Text>
               </View>
               <TouchableOpacity accessible={true} accessibilityRole="button"
                 onPress={() => setShowCreateModal(false)}
                 disabled={submitting}
                 style={tw`p-1`}
               >
-                <MaterialCommunityIcons name="close" size={22} color="#64748B" />
+                <MaterialCommunityIcons name="close" size={22} color={themeHex('#64748B')} />
               </TouchableOpacity>
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false}>
               {formError ? (
                 <View style={tw`bg-red-50 border border-red-200 p-3 rounded-xl mb-4 flex-row items-center`}>
-                  <MaterialCommunityIcons name="alert-circle" size={18} color="#DC2626" style={isRTL ? tw`ml-2` : tw`mr-2`} />
+                  <MaterialCommunityIcons name="alert-circle" size={18} color={themeHex('#DC2626')} style={isRTL ? tw`ml-2` : tw`mr-2`} />
                   <Text style={tw`text-xs font-bold text-red-700 flex-1`}>{formError}</Text>
                 </View>
               ) : null}
@@ -381,7 +385,7 @@ export default function SellerCouponsScreen({ navigation }) {
                   onChangeText={(val) => setCode(val.toUpperCase())}
                   autoCapitalize="characters"
                   placeholder={t('coupons.codePlaceholder')}
-                  placeholderTextColor="#94A3B8"
+                  placeholderTextColor={themeHex('#94A3B8')}
                   style={[
                     tw`w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm font-bold text-slate-900 font-mono`,
                     { textAlign: isRTL ? 'right' : 'left' },
@@ -439,7 +443,7 @@ export default function SellerCouponsScreen({ navigation }) {
                   onChangeText={setDiscountValue}
                   keyboardType="decimal-pad"
                   placeholder={discountType === 'Percentage' ? 'e.g. 15' : 'e.g. 50'}
-                  placeholderTextColor="#94A3B8"
+                  placeholderTextColor={themeHex('#94A3B8')}
                   style={[
                     tw`w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm font-bold text-slate-900`,
                     { textAlign: isRTL ? 'right' : 'left' },
@@ -457,7 +461,7 @@ export default function SellerCouponsScreen({ navigation }) {
                   onChangeText={setMinOrderSubtotal}
                   keyboardType="decimal-pad"
                   placeholder="0"
-                  placeholderTextColor="#94A3B8"
+                  placeholderTextColor={themeHex('#94A3B8')}
                   style={[
                     tw`w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm font-bold text-slate-900`,
                     { textAlign: isRTL ? 'right' : 'left' },
@@ -476,7 +480,7 @@ export default function SellerCouponsScreen({ navigation }) {
                     onChangeText={setMaxDiscountAmount}
                     keyboardType="decimal-pad"
                     placeholder={isRTL ? 'مثال: 100' : 'e.g. 100'}
-                    placeholderTextColor="#94A3B8"
+                    placeholderTextColor={themeHex('#94A3B8')}
                     style={[
                       tw`w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-sm font-bold text-slate-900`,
                       { textAlign: isRTL ? 'right' : 'left' },
@@ -496,7 +500,7 @@ export default function SellerCouponsScreen({ navigation }) {
                     onChangeText={setMaxUsage}
                     keyboardType="number-pad"
                     placeholder="100"
-                    placeholderTextColor="#94A3B8"
+                    placeholderTextColor={themeHex('#94A3B8')}
                     style={[
                       tw`w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900`,
                       { textAlign: isRTL ? 'right' : 'left' },
@@ -513,7 +517,7 @@ export default function SellerCouponsScreen({ navigation }) {
                     onChangeText={setDaysValid}
                     keyboardType="number-pad"
                     placeholder="30"
-                    placeholderTextColor="#94A3B8"
+                    placeholderTextColor={themeHex('#94A3B8')}
                     style={[
                       tw`w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900`,
                       { textAlign: isRTL ? 'right' : 'left' },

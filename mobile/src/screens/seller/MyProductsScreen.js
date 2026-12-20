@@ -1,4 +1,4 @@
-import tw from 'twrnc';
+import tw from '../../theme/tw';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
@@ -23,11 +23,15 @@ import ProductCard from '../../components/ProductCard';
 import { colors, createThemedStyles } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '../../context/ThemeContext';
+import StoreLoader from '../../components/common/StoreLoader';
+import { themeHex } from '../../theme/colors';
 
 const cardShadow = shadows.cardElevated;
 
 export default function MyProductsScreen({ navigation }) {
+  useTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const isRTL = i18n.language?.startsWith('ar');
@@ -136,13 +140,13 @@ export default function MyProductsScreen({ navigation }) {
   if (loading && !refreshing) {
     return (
       <View style={[tw`flex-1 justify-center items-center`, { backgroundColor: colors.screenBg }]}>
-        <ActivityIndicator size="large" color={colors.accent} />
+        <StoreLoader />
       </View>
     );
   }
 
   const renderTopTabs = () => (
-    <View style={tw`flex-row mb-3 bg-white p-1 rounded-xl border border-gray-200`}>
+    <View style={[tw`flex-row mb-3 p-1 rounded-xl border`, { backgroundColor: colors.cardBg, borderColor: colors.border }]}>
       <TouchableOpacity accessible={true} accessibilityRole="button"
         onPress={() => setActiveTab('products')}
         style={[
@@ -203,7 +207,7 @@ export default function MyProductsScreen({ navigation }) {
                 </Text>
               </View>
               {outOfStockCount > 0 && (
-                <View style={[styles.metricBadge, { backgroundColor: '#FEE2E2', marginLeft: 6 }]}>
+                <View style={[styles.metricBadge, { backgroundColor: themeHex('#FEE2E2'), marginLeft: 6 }]}>
                   <Text style={[styles.metricBadgeText, { color: colors.discount }]}>
                     {outOfStockCount} {t('product.outOfStock')}
                   </Text>
@@ -305,8 +309,8 @@ export default function MyProductsScreen({ navigation }) {
             <Text style={[tw`text-[11px] font-bold`, { color: colors.accent }]}>
               {t('product.sellerReplyLabel')}
             </Text>
-            <View style={[tw`px-2 py-0.5 rounded-full`, { backgroundColor: '#DCFCE7' }]}>
-              <Text style={[tw`text-[10px] font-bold`, { color: '#166534' }]}>
+            <View style={[tw`px-2 py-0.5 rounded-full`, { backgroundColor: themeHex('#DCFCE7') }]}>
+              <Text style={[tw`text-[10px] font-bold`, { color: themeHex('#166534') }]}>
                 {t('seller.repliedBadge')}
               </Text>
             </View>

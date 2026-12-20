@@ -2,7 +2,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Arabic', sans-serif;
+  --font-sans: 'Alexandria', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Arabic', sans-serif;
 
   /* Core Brand Colors — Egy Shop */
   --color-primary: #113932;
@@ -118,7 +118,9 @@
   body {
     background-color: var(--screen-bg);
     color: var(--text-primary);
-    font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Arabic', sans-serif;
+    font-family: 'Alexandria', 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans Arabic', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     margin: 0;
     padding: 0;
     min-height: 100vh;
@@ -155,6 +157,184 @@
 }
 .dark .bg-\[\#FDECEC\] {
   background-color: rgba(196, 62, 62, 0.2) !important;
+}
+
+/* Semantic Pastel Backgrounds -> Translucent Dark Tints (Synced with Mobile darkColors) */
+.dark .bg-emerald-50,
+.dark .bg-green-50 {
+  background-color: rgba(52, 179, 138, 0.14) !important;
+}
+.dark .bg-emerald-100,
+.dark .bg-green-100 {
+  background-color: rgba(52, 179, 138, 0.22) !important;
+}
+.dark .bg-red-50,
+.dark .bg-rose-50 {
+  background-color: rgba(240, 101, 101, 0.14) !important;
+}
+.dark .bg-red-100,
+.dark .bg-rose-100 {
+  background-color: rgba(240, 101, 101, 0.22) !important;
+}
+.dark .bg-amber-50,
+.dark .bg-yellow-50 {
+  background-color: rgba(229, 174, 62, 0.14) !important;
+}
+.dark .bg-amber-100,
+.dark .bg-yellow-100 {
+  background-color: rgba(229, 174, 62, 0.22) !important;
+}
+.dark .bg-blue-50,
+.dark .bg-sky-50 {
+  background-color: rgba(96, 165, 250, 0.14) !important;
+}
+.dark .bg-blue-100,
+.dark .bg-sky-100 {
+  background-color: rgba(96, 165, 250, 0.22) !important;
+}
+.dark .bg-purple-50,
+.dark .bg-indigo-50 {
+  background-color: rgba(167, 139, 250, 0.14) !important;
+}
+.dark .bg-purple-100,
+.dark .bg-indigo-100 {
+  background-color: rgba(167, 139, 250, 0.22) !important;
+}
+.dark .bg-orange-50 {
+  background-color: rgba(227, 111, 75, 0.14) !important;
+}
+.dark .bg-orange-100 {
+  background-color: rgba(227, 111, 75, 0.22) !important;
+}
+.dark .bg-teal-50,
+.dark .bg-cyan-50 {
+  background-color: rgba(45, 212, 191, 0.14) !important;
+}
+.dark .bg-teal-100,
+.dark .bg-cyan-100 {
+  background-color: rgba(45, 212, 191, 0.22) !important;
+}
+.dark .bg-pink-50 {
+  background-color: rgba(244, 114, 182, 0.14) !important;
+}
+.dark .bg-pink-100 {
+  background-color: rgba(244, 114, 182, 0.22) !important;
+}
+
+/* Light Gradients -> Smooth Dark Surface Gradients */
+.dark .from-white,
+.dark .from-slate-50,
+.dark .from-\[\#F6F4EF\] {
+  --tw-gradient-from: #212523 !important;
+}
+.dark .via-white,
+.dark .via-slate-50,
+.dark .via-\[\#F6F4EF\] {
+  --tw-gradient-via: #1C201E !important;
+}
+.dark .to-white,
+.dark .to-slate-50,
+.dark .to-\[\#E4E1D8\],
+.dark .to-\[\#F6F4EF\] {
+  --tw-gradient-to: #181A18 !important;
+}
+.dark .from-orange-50,
+.dark .to-orange-50,
+.dark .from-emerald-50,
+.dark .to-emerald-50,
+.dark .from-amber-50,
+.dark .to-amber-50,
+.dark .from-blue-50,
+.dark .to-blue-50 {
+  --tw-gradient-from: #212523 !important;
+  --tw-gradient-to: #1A2220 !important;
+}
+
+/* Semantic Dark Text -> WCAG-AA Luminous Dark Mode Text */
+.dark .text-emerald-700,
+.dark .text-emerald-800,
+.dark .text-green-700,
+.dark .text-green-800 {
+  color: #6EE7B7 !important;
+}
+.dark .text-red-700,
+.dark .text-red-800,
+.dark .text-rose-700,
+.dark .text-rose-800 {
+  color: #FCA5A5 !important;
+}
+.dark .text-amber-700,
+.dark .text-amber-800,
+.dark .text-yellow-700,
+.dark .text-yellow-800 {
+  color: #FCD34D !important;
+}
+.dark .text-blue-700,
+.dark .text-blue-800,
+.dark .text-sky-700,
+.dark .text-sky-800 {
+  color: #93C5FD !important;
+}
+.dark .text-purple-700,
+.dark .text-purple-800,
+.dark .text-indigo-700,
+.dark .text-indigo-800 {
+  color: #D8B4FE !important;
+}
+.dark .text-orange-700,
+.dark .text-orange-800 {
+  color: #F49678 !important;
+}
+.dark .text-teal-700,
+.dark .text-teal-800 {
+  color: #5EEAD4 !important;
+}
+.dark .text-pink-700,
+.dark .text-pink-800 {
+  color: #F9A8D4 !important;
+}
+
+/* Semantic Light Borders -> Translucent Dark Borders */
+.dark .border-emerald-100,
+.dark .border-emerald-200,
+.dark .border-green-200 {
+  border-color: rgba(52, 179, 138, 0.35) !important;
+}
+.dark .border-red-100,
+.dark .border-red-200,
+.dark .border-rose-200 {
+  border-color: rgba(240, 101, 101, 0.35) !important;
+}
+.dark .border-amber-100,
+.dark .border-amber-200,
+.dark .border-yellow-200 {
+  border-color: rgba(229, 174, 62, 0.35) !important;
+}
+.dark .border-blue-100,
+.dark .border-blue-200 {
+  border-color: rgba(96, 165, 250, 0.35) !important;
+}
+.dark .border-purple-100,
+.dark .border-purple-200,
+.dark .border-indigo-200 {
+  border-color: rgba(167, 139, 250, 0.35) !important;
+}
+.dark .border-orange-100,
+.dark .border-orange-200 {
+  border-color: rgba(227, 111, 75, 0.35) !important;
+}
+.dark .hover\:bg-orange-50:hover {
+  background-color: rgba(227, 111, 75, 0.18) !important;
+}
+.dark .hover\:bg-red-50:hover,
+.dark .hover\:bg-rose-50:hover {
+  background-color: rgba(240, 101, 101, 0.18) !important;
+}
+.dark .hover\:bg-emerald-50:hover {
+  background-color: rgba(52, 179, 138, 0.18) !important;
+}
+.dark .hover\:bg-blue-50:hover {
+  background-color: rgba(96, 165, 250, 0.18) !important;
 }
 .dark .text-\[\#181A18\],
 .dark .text-slate-900,
@@ -517,6 +697,166 @@
   animation: speedLineGlide 0.85s ease-out infinite;
 }
 
+/* ─── Website Entrance Animated Cart Splash Screen ───────────────────────── */
+@keyframes splashCartRollIn {
+  0% {
+    opacity: 0;
+    transform: translateX(-90px) scale(0.86) rotate(-5deg);
+  }
+  58% {
+    opacity: 1;
+    transform: translateX(10px) scale(1.03) rotate(2deg);
+  }
+  80% {
+    transform: translateX(-4px) scale(0.99) rotate(-1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1) rotate(0deg);
+  }
+}
+
+.splash-cart-enter {
+  animation: splashCartRollIn 0.85s cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
+}
+
+@keyframes splashItemDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-34px) scale(0.55) rotate(-14deg);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(4px) scale(1.08) rotate(5deg);
+  }
+  78% {
+    transform: translateY(-3px) scale(0.97) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+.splash-item-drop {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: splashItemDrop 0.58s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes splashSparklePulse {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.75) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.22) rotate(18deg);
+  }
+}
+
+.splash-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: splashSparklePulse 1.35s ease-in-out infinite;
+}
+
+@keyframes splashFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.splash-fade-up {
+  opacity: 0;
+  animation: splashFadeUp 0.55s ease-out forwards;
+}
+
+@keyframes splashBarFill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.splash-bar-fill {
+  transform-origin: left;
+  animation: splashBarFill 1.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+[dir="rtl"] .splash-bar-fill {
+  transform-origin: right;
+}
+
+/* ─── Branded Store Shopping Bag Loader Animations ───────────────────────── */
+@keyframes storeBagFloat {
+  0%, 100% {
+    transform: translateY(0px) rotate(-2deg) scale(1);
+  }
+  50% {
+    transform: translateY(-9px) rotate(2deg) scale(1.04);
+  }
+}
+
+.store-bag-float {
+  animation: storeBagFloat 1.5s ease-in-out infinite;
+}
+
+@keyframes storeBagShadow {
+  0%, 100% {
+    transform: scaleX(1);
+    opacity: 0.24;
+  }
+  50% {
+    transform: scaleX(0.72);
+    opacity: 0.1;
+  }
+}
+
+.store-bag-shadow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: storeBagShadow 1.5s ease-in-out infinite;
+}
+
+@keyframes storeDotBounce {
+  0%, 80%, 100% {
+    transform: translateY(0px) scale(0.85);
+    opacity: 0.45;
+  }
+  40% {
+    transform: translateY(-7px) scale(1.2);
+    opacity: 1;
+  }
+}
+
+.store-dot-bounce {
+  animation: storeDotBounce 1.15s ease-in-out infinite;
+}
+
+@keyframes storeRingPulse {
+  0%, 100% {
+    transform: scale(0.92);
+    opacity: 0.22;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 0.52;
+  }
+}
+
+.store-ring-pulse {
+  animation: storeRingPulse 1.8s ease-in-out infinite;
+}
+
 @media (max-width: 767px), (prefers-reduced-motion: reduce) {
   .tilt-wrapper {
     transform: none !important;
@@ -533,5 +873,21 @@
 @media (prefers-reduced-motion: reduce) {
   .flip-card-inner {
     transition: transform 0.2s ease, height 0.2s ease;
+  }
+  .splash-cart-enter,
+  .splash-item-drop,
+  .splash-sparkle,
+  .splash-fade-up,
+  .splash-bar-fill,
+  .cart-chassis-anim,
+  .cart-wheel-spin,
+  .cart-speed-line,
+  .store-bag-float,
+  .store-bag-shadow,
+  .store-dot-bounce,
+  .store-ring-pulse {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

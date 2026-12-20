@@ -4,6 +4,8 @@ import Navbar from './components/Navbar';
 import AuthHeader from './components/AuthHeader';
 import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
+import SplashScreen from './components/SplashScreen';
+import StoreLoader from './components/StoreLoader';
 import { useAuth } from './context/AuthContext';
 import { getRoleHomePath, isShoppingAllowedForRole } from './utils/roleRouting';
 
@@ -43,18 +45,7 @@ const SellerProfilePage = React.lazy(() => import('./pages/seller/SellerProfileP
 const AdminPortalPage = React.lazy(() => import('./pages/admin/AdminPortalPage'));
 
 function PageLoadingFallback() {
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="min-h-[50vh] flex flex-col items-center justify-center gap-3 p-6 select-none"
-    >
-      <div className="w-10 h-10 border-4 border-[#113932] border-t-transparent rounded-full animate-spin" />
-      <span className="text-xs font-bold text-slate-500 tracking-wide">
-        جاري التحميل...
-      </span>
-    </div>
-  );
+  return <StoreLoader />;
 }
 
 // Gating flag: isolates non-admin storefront/buyer/seller routes from the hardened admin perimeter.
@@ -72,6 +63,7 @@ function StorefrontRoute({ children }) {
 
 export default function App() {
   const location = useLocation();
+  const [showSplash, setShowSplash] = React.useState(true);
   const isAuthPage = ['/login', '/register', '/forgot-password', '/reset-password', '/verify'].includes(location.pathname);
 
   return (
@@ -80,6 +72,8 @@ export default function App() {
         isAuthPage ? 'luxury-stage-bg text-[#F6F4EF]' : 'bg-[#F6F4EF] text-[#181A18]'
       }`}
     >
+      {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
+
       {isAuthPage ? (
         <AuthHeader />
       ) : (

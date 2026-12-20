@@ -32,7 +32,7 @@ export default function AuthSuccessTransition({ onComplete }) {
     <div
       role="status"
       aria-live="polite"
-      className="absolute inset-0 z-40 rounded-[1.75rem] bg-gradient-to-b from-[#F6F4EF] via-[#F6F4EF] to-[#E4E1D8] text-[#181A18] border-2 border-[#D95D39] p-6 sm:p-8 flex flex-col items-center justify-center text-center shadow-2xl overflow-hidden"
+      className="absolute inset-0 z-40 rounded-[1.75rem] bg-gradient-to-b from-[#F6F4EF] via-[#F6F4EF] to-[#E4E1D8] dark:from-[#1C211F] dark:via-[#181A18] dark:to-[#121514] text-[#181A18] dark:text-[#F6F4EF] border-2 border-[#D95D39] p-6 sm:p-8 flex flex-col items-center justify-center text-center shadow-2xl overflow-hidden"
     >
       <div className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-60 h-60 rounded-full bg-[#D95D39]/20 blur-3xl" />
       <div className="pointer-events-none absolute -bottom-16 left-1/2 -translate-x-1/2 w-60 h-60 rounded-full bg-[#113932]/15 blur-3xl" />
@@ -84,7 +84,7 @@ export default function AuthSuccessTransition({ onComplete }) {
               <polygon points="86,70 204,70 190,120 98,120" fill="none" stroke="url(#egyCartGoldFrame)" strokeWidth="2" strokeLinejoin="round" />
 
               <rect x="116" y="84" width="58" height="22" rx="6" fill="url(#egyCartCrimson)" stroke="#D95D39" strokeWidth="1.5" />
-              <text x="145" y="98.5" textAnchor="middle" fill="#F6F4EF" fontWeight="900" fontSize="10" fontFamily="Cairo, sans-serif">
+              <text x="145" y="98.5" textAnchor="middle" fill="#F6F4EF" fontWeight="900" fontSize="10" fontFamily="Alexandria, Plus Jakarta Sans, sans-serif">
                 سوق مصر
               </text>
 

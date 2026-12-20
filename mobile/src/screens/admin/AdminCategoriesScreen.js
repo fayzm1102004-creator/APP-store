@@ -17,7 +17,7 @@ import {
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import tw from 'twrnc';
+import tw from '../../theme/tw';
 import {
   getCategories,
   createCategory,
@@ -26,9 +26,13 @@ import {
 } from '../../api/categoriesApi';
 import { colors } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
-import AnimatedPressable from '../../components/common/AnimatedPressable';
+import AnimatedPressable from '../../components/common/AnimatedPressable';
+import { useTheme } from '../../context/ThemeContext';
+import StoreLoader from '../../components/common/StoreLoader';
+import { themeHex } from '../../theme/colors';
 
 export default function AdminCategoriesScreen({ navigation }) {
+  useTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const isRTL = i18n.language === 'ar';
@@ -155,7 +159,7 @@ export default function AdminCategoriesScreen({ navigation }) {
     return (
       <View
         style={[
-          tw`bg-white rounded-2xl p-4 mb-3 mx-4 border`,
+          [tw`rounded-2xl p-4 mb-3 mx-4 border`, { backgroundColor: colors.cardBg, borderColor: colors.border }],
           { borderColor: 'rgba(236, 233, 230, 0.95)' },
           shadows.cardElevated,
         ]}
@@ -168,10 +172,10 @@ export default function AdminCategoriesScreen({ navigation }) {
               </Text>
             </View>
             <View>
-              <Text style={tw`text-slate-900 font-extrabold text-sm`}>
+              <Text style={[tw`font-extrabold text-sm`, { color: colors.textPrimary }]}>
                 {item.nameAr || item.name}
               </Text>
-              <Text style={tw`text-slate-400 text-xs`}>
+              <Text style={[tw`text-xs`, { color: colors.textMuted }]}>
                 {item.nameEn || item.name}
               </Text>
             </View>
@@ -181,13 +185,13 @@ export default function AdminCategoriesScreen({ navigation }) {
             <View
               style={[
                 tw`px-2 py-0.5 rounded-full`,
-                item.isActive !== false ? tw`bg-emerald-50` : tw`bg-slate-100`,
+                item.isActive !== false ? { backgroundColor: colors.successSoft } : { backgroundColor: colors.softSurface },
               ]}
             >
               <Text
                 style={[
                   tw`text-[10px] font-bold`,
-                  item.isActive !== false ? tw`text-emerald-700` : tw`text-slate-400`,
+                  item.isActive !== false ? { color: colors.success } : { color: colors.textMuted },
                 ]}
               >
                 {item.isActive !== false ? t('categoriesAdmin.active') : t('categoriesAdmin.inactive')}
@@ -196,18 +200,18 @@ export default function AdminCategoriesScreen({ navigation }) {
           </View>
         </View>
 
-        <View style={tw`flex-row justify-between items-center pt-2 mt-2 border-t border-slate-50`}>
+        <View style={[tw`flex-row justify-between items-center pt-2 mt-2 border-t`, { borderTopColor: colors.border }]}>
           <View style={tw`flex-row items-center gap-3`}>
             <View style={tw`flex-row items-center gap-1`}>
               <MaterialCommunityIcons name="sort-numeric-ascending" size={14} color={colors.textMuted} />
-              <Text style={tw`text-slate-500 text-xs font-mono`}>
+              <Text style={[tw`text-xs font-mono`, { color: colors.textSecondary }]}>
                 {item.displayOrder ?? 0}
               </Text>
             </View>
 
             <View style={tw`flex-row items-center gap-1`}>
               <MaterialCommunityIcons name="package-variant" size={14} color={colors.textMuted} />
-              <Text style={tw`text-slate-500 text-xs`}>
+              <Text style={[tw`text-xs`, { color: colors.textSecondary }]}>
                 {item.productsCount ?? 0} {t('categoriesAdmin.productsCount')}
               </Text>
             </View>
@@ -220,7 +224,7 @@ export default function AdminCategoriesScreen({ navigation }) {
               onPress={() => handleOpenEdit(item)}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               scaleTo={0.88}
-              style={tw`p-2 rounded-lg bg-slate-100 border border-slate-200`}
+              style={[tw`p-2 rounded-lg border`, { backgroundColor: colors.softSurface, borderColor: colors.border }]}
             >
               <MaterialCommunityIcons name="pencil-outline" size={16} color={colors.textDark} />
             </AnimatedPressable>
@@ -242,18 +246,18 @@ export default function AdminCategoriesScreen({ navigation }) {
   };
 
   return (
-    <View style={tw`flex-1 bg-slate-50`}>
+    <View style={[tw`flex-1`, { backgroundColor: colors.screenBg }]}>
       {/* Header */}
-      <View style={tw`bg-white px-5 pt-12 pb-4 border-b border-slate-100 flex-row items-center justify-between`}>
+      <View style={[tw`px-5 pt-12 pb-4 border-b flex-row items-center justify-between`, { backgroundColor: colors.cardBg, borderBottomColor: colors.border }]}>
         <View style={tw`flex-row items-center gap-2`}>
           <View style={tw`w-9 h-9 rounded-xl bg-red-50 items-center justify-center`}>
-            <MaterialCommunityIcons name="shape" size={20} color="#DC2626" />
+            <MaterialCommunityIcons name="shape" size={20} color={themeHex('#DC2626')} />
           </View>
           <View>
-            <Text style={tw`text-slate-900 font-black text-lg`}>
+            <Text style={[tw`font-black text-lg`, { color: colors.textPrimary }]}>
               {t('categoriesAdmin.title')}
             </Text>
-            <Text style={tw`text-slate-400 text-xs`}>
+            <Text style={[tw`text-xs`, { color: colors.textMuted }]}>
               {categories.length} {t('categoriesAdmin.title')}
             </Text>
           </View>
@@ -285,12 +289,12 @@ export default function AdminCategoriesScreen({ navigation }) {
       {/* Content */}
       {loading ? (
         <View style={tw`flex-1 items-center justify-center`}>
-          <ActivityIndicator size="large" color="#DC2626" />
+          <StoreLoader />
         </View>
       ) : categories.length === 0 ? (
         <View style={tw`flex-1 items-center justify-center px-6`}>
           <MaterialCommunityIcons name="shape-outline" size={48} color={colors.textMuted} />
-          <Text style={tw`text-slate-400 text-sm mt-3`}>
+          <Text style={[tw`text-sm mt-3`, { color: colors.textMuted }]}>
             {t('categoriesAdmin.title')}
           </Text>
         </View>
@@ -308,7 +312,7 @@ export default function AdminCategoriesScreen({ navigation }) {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor="#DC2626"
+              tintColor={themeHex('#DC2626')}
             />
           }
         />
@@ -325,9 +329,9 @@ export default function AdminCategoriesScreen({ navigation }) {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={tw`flex-1 bg-black/60 justify-center p-4`}
         >
-          <View style={tw`bg-white rounded-3xl p-6 shadow-xl`}>
-            <View style={tw`flex-row items-center justify-between pb-3 border-b border-slate-100 mb-4`}>
-              <Text style={tw`text-slate-900 font-black text-base`}>
+          <View style={[tw`rounded-3xl p-6 shadow-xl`, { backgroundColor: colors.cardBg }]}>
+            <View style={[tw`flex-row items-center justify-between pb-3 border-b mb-4`, { borderBottomColor: colors.border }]}>
+              <Text style={[tw`font-black text-base`, { color: colors.textPrimary }]}>
                 {editingCategory ? t('categoriesAdmin.editCategory') : t('categoriesAdmin.addCategory')}
               </Text>
               <TouchableOpacity accessible={true} accessibilityRole="button" onPress={() => setModalVisible(false)}>
@@ -337,33 +341,33 @@ export default function AdminCategoriesScreen({ navigation }) {
 
             <ScrollView showsVerticalScrollIndicator={false}>
               <View style={tw`mb-3`}>
-                <Text style={tw`text-slate-700 font-bold text-xs mb-1.5`}>
+                <Text style={[tw`font-bold text-xs mb-1.5`, { color: colors.textSecondary }]}>
                   {t('categoriesAdmin.nameAr')} *
                 </Text>
                 <TextInput
                   value={nameAr}
                   onChangeText={setNameAr}
                   placeholder="مثال: إلكترونيات"
-                  placeholderTextColor="#94A3B8"
-                  style={tw`bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-900`}
+                  placeholderTextColor={themeHex('#94A3B8')}
+                  style={[tw`border rounded-xl px-3 py-2.5 text-xs`, { backgroundColor: colors.inputBg, borderColor: colors.border, color: colors.textPrimary }]}
                 />
               </View>
 
               <View style={tw`mb-3`}>
-                <Text style={tw`text-slate-700 font-bold text-xs mb-1.5`}>
+                <Text style={[tw`font-bold text-xs mb-1.5`, { color: colors.textSecondary }]}>
                   {t('categoriesAdmin.nameEn')} *
                 </Text>
                 <TextInput
                   value={nameEn}
                   onChangeText={setNameEn}
                   placeholder="e.g. Electronics"
-                  placeholderTextColor="#94A3B8"
-                  style={tw`bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-900`}
+                  placeholderTextColor={themeHex('#94A3B8')}
+                  style={[tw`border rounded-xl px-3 py-2.5 text-xs`, { backgroundColor: colors.inputBg, borderColor: colors.border, color: colors.textPrimary }]}
                 />
               </View>
 
               <View style={tw`mb-3`}>
-                <Text style={tw`text-slate-700 font-bold text-xs mb-1.5`}>
+                <Text style={[tw`font-bold text-xs mb-1.5`, { color: colors.textSecondary }]}>
                   {t('categoriesAdmin.displayOrder')}
                 </Text>
                 <TextInput
@@ -371,13 +375,13 @@ export default function AdminCategoriesScreen({ navigation }) {
                   onChangeText={setDisplayOrder}
                   keyboardType="numeric"
                   placeholder="0"
-                  placeholderTextColor="#94A3B8"
-                  style={tw`bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-900 font-mono`}
+                  placeholderTextColor={themeHex('#94A3B8')}
+                  style={[tw`border rounded-xl px-3 py-2.5 text-xs font-mono`, { backgroundColor: colors.inputBg, borderColor: colors.border, color: colors.textPrimary }]}
                 />
               </View>
 
               <View style={tw`flex-row items-center justify-between py-2 mb-4`}>
-                <Text style={tw`text-slate-800 font-bold text-xs`}>
+                <Text style={[tw`font-bold text-xs`, { color: colors.textPrimary }]}>
                   {t('categoriesAdmin.active')}
                 </Text>
                 <Switch
@@ -388,12 +392,12 @@ export default function AdminCategoriesScreen({ navigation }) {
                 />
               </View>
 
-              <View style={tw`flex-row justify-end gap-2 pt-3 border-t border-slate-100`}>
+              <View style={[tw`flex-row justify-end gap-2 pt-3 border-t`, { borderTopColor: colors.border }]}>
                 <TouchableOpacity accessible={true} accessibilityRole="button"
                   onPress={() => setModalVisible(false)}
-                  style={tw`px-4 py-2.5 rounded-xl bg-slate-100`}
+                  style={[tw`px-4 py-2.5 rounded-xl`, { backgroundColor: colors.softSurface }]}
                 >
-                  <Text style={tw`text-slate-700 font-bold text-xs`}>
+                  <Text style={[tw`font-bold text-xs`, { color: colors.textSecondary }]}>
                     {t('categoriesAdmin.cancel')}
                   </Text>
                 </TouchableOpacity>

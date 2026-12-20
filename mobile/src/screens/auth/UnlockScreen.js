@@ -13,6 +13,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import tw from '../../theme/tw';
 import { colors, createThemedStyles } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
 import { shadows } from '../../theme/shadows';
 import { promptBiometricAuth } from '../../utils/biometrics';
 import BrandLogo from '../../components/common/BrandLogo';
@@ -24,6 +25,7 @@ export default function UnlockScreen({
   onUnlockSuccess,
   onUsePassword,
 }) {
+  useTheme();
   const { t, i18n } = useTranslation();
   const isArabic = i18n.language?.startsWith('ar');
   const isRTL = isArabic ?? I18nManager.isRTL;

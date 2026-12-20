@@ -29,7 +29,7 @@ export default function VerificationBadge({ profile, role }) {
       <MaterialCommunityIcons
         name="check-decagram"
         size={15}
-        color={isSeller ? colors.gold : '#16A34A'}
+        color={isSeller ? colors.gold : colors.success}
       />
     </View>
   );

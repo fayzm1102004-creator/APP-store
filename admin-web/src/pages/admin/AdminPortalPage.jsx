@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import StoreLoader from '../../components/StoreLoader';
 import {
   ShieldCheck,
   TrendingUp,
@@ -1588,8 +1589,7 @@ export default function AdminPortalPage() {
 
           {categoriesLoading ? (
             <div className="bg-white rounded-3xl p-12 text-center border border-slate-200/80">
-              <div className="w-8 h-8 border-4 border-red-600 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-              <p className="text-xs text-slate-500">{t('common.loading')}</p>
+              <StoreLoader size="sm" fullHeight={false} />
             </div>
           ) : (
             <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
@@ -1716,8 +1716,8 @@ export default function AdminPortalPage() {
           {/* Audit Logs Table / Empty State */}
           {auditLoading ? (
             <div className="bg-white rounded-3xl p-12 text-center border border-slate-200/80 shadow-sm">
-              <RefreshCw className="w-8 h-8 text-red-600 animate-spin mx-auto mb-3" />
-              <p className="text-xs text-slate-500 font-bold">{t('common.loading')}</p>
+              <StoreLoader size="sm" fullHeight={false} />
+
             </div>
           ) : auditLogs.length === 0 ? (
             <div className="bg-white rounded-3xl p-12 text-center border border-slate-200/80 shadow-sm">
@@ -1862,8 +1862,8 @@ export default function AdminPortalPage() {
 
             {twoFactorLoading ? (
               <div className="p-12 text-center">
-                <RefreshCw className="w-8 h-8 text-red-600 animate-spin mx-auto mb-3" />
-                <p className="text-xs text-slate-500 font-bold">{t('common.loading')}</p>
+                <StoreLoader size="sm" fullHeight={false} />
+  
               </div>
             ) : (
               <div className="space-y-6">

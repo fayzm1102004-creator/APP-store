@@ -17,12 +17,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { forgotPassword as forgotPasswordApi } from '../../api/authApi';
 import { colors, createThemedStyles } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
 import { shadows } from '../../theme/shadows';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
 import BrandLogo from '../../components/common/BrandLogo';
 import { isValidEgyptianPhone, normalizeEgyptianPhone } from '../../utils/egyptianPhone';
 
 const ForgotPasswordScreen = ({ route, navigation }) => {
+  useTheme();
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
   const initialIdentifier = route?.params?.initialIdentifier || '';
@@ -284,7 +286,7 @@ const styles = createThemedStyles(() => ({
   },
   inputFocused: {
     borderColor: colors.primary,
-    backgroundColor: colors.white,
+    backgroundColor: colors.cardBg,
   },
   inputIcon: {
     marginRight: 10,

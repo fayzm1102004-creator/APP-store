@@ -16,16 +16,19 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { AuthContext } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { resendCode as resendCodeApi } from '../../api/authApi';
 import { colors, createThemedStyles } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 import { isValidEgyptianPhone, normalizeEgyptianPhone } from '../../utils/egyptianPhone';
 import OtpInput from '../../components/OtpInput';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
+import BrandLogo from '../../components/common/BrandLogo';
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
 const VerifyScreen = ({ route, navigation }) => {
+  useTheme();
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language?.startsWith('ar') || I18nManager.isRTL;
   const { verify } = useContext(AuthContext);
@@ -143,6 +146,9 @@ const VerifyScreen = ({ route, navigation }) => {
         </TouchableOpacity>
 
         <View style={styles.headerContent}>
+          <View style={{ marginBottom: 12 }}>
+            <BrandLogo variant="dark" size="sm" showSubtitle={false} alignCenter />
+          </View>
           <View style={styles.iconEmblem}>
             <Ionicons name="shield-checkmark" size={32} color="#FFFFFF" />
           </View>

@@ -11,7 +11,7 @@ export default function AccountQuickAction({
   value = null,
   badge = null,
   iconColor = colors.primary,
-  iconBgColor = '#DCE7E3',
+  iconBgColor = colors.primarySoft,
   onPress = null,
   isDestructive = false,
   showChevron = true,
@@ -28,14 +28,14 @@ export default function AccountQuickAction({
         <View
           style={[
             styles.iconWrap,
-            { backgroundColor: isDestructive ? '#FEE2E2' : iconBgColor },
+            { backgroundColor: isDestructive ? colors.dangerSoft : iconBgColor },
             isRTL ? { marginLeft: 12 } : { marginRight: 12 },
           ]}
         >
           <MaterialCommunityIcons
             name={icon}
             size={18}
-            color={isDestructive ? '#DC2626' : iconColor}
+            color={isDestructive ? colors.danger : iconColor}
           />
         </View>
       )}
@@ -45,7 +45,7 @@ export default function AccountQuickAction({
         <Text
           style={[
             styles.titleText,
-            isDestructive && { color: '#DC2626' },
+            isDestructive && { color: colors.danger },
             { textAlign: isRTL ? 'right' : 'left' },
           ]}
           numberOfLines={1}
@@ -90,7 +90,7 @@ export default function AccountQuickAction({
           <MaterialCommunityIcons
             name={isRTL ? 'chevron-left' : 'chevron-right'}
             size={20}
-            color="#94A3B8"
+            color={colors.textMuted}
           />
         )}
       </View>

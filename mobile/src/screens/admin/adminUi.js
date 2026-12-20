@@ -3,11 +3,12 @@ import { View, Text, TouchableOpacity, Platform, StatusBar } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import tw from 'twrnc';
+import tw from '../../theme/tw';
 import i18n from '../../locales/i18n';
 import { colors } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
-import AnimatedPressable from '../../components/common/AnimatedPressable';
+import AnimatedPressable from '../../components/common/AnimatedPressable';
+import { themeHex } from '../../theme/colors';
 
 export const cardShadow = shadows.cardElevated;
 
@@ -66,7 +67,7 @@ export function AdminHeader({ title, subtitle, icon = 'shield-account' }) {
             {title}
           </Text>
           {subtitle ? (
-            <Text style={{ color: '#94A3B8', fontSize: 12, marginTop: 2, fontWeight: '500' }} numberOfLines={2}>
+            <Text style={{ color: themeHex('#94A3B8'), fontSize: 12, marginTop: 2, fontWeight: '500' }} numberOfLines={2}>
               {subtitle}
             </Text>
           ) : null}
@@ -89,10 +90,10 @@ export function FilterChip({ label, active, onPress }) {
         borderRadius: 20,
         marginEnd: 8,
         borderWidth: 1,
-        borderColor: active ? '#0C2924' : 'rgba(236, 233, 230, 0.95)',
+        borderColor: active ? colors.primaryHover : colors.border,
         borderBottomWidth: active ? 2.5 : 1,
-        borderBottomColor: active ? '#0C2924' : '#CBD5E1',
-        backgroundColor: active ? colors.primary : '#FFFFFF',
+        borderBottomColor: active ? colors.primaryHover : colors.border,
+        backgroundColor: active ? colors.primary : colors.cardBg,
         ...(active ? shadows.tactilePrimary : shadows.tactile),
       }}
     >
@@ -118,7 +119,8 @@ const BADGE_TONES = {
 };
 
 export function Badge({ label, tone = 'neutral' }) {
-  const palette = BADGE_TONES[tone] || BADGE_TONES.neutral;
+  const raw = BADGE_TONES[tone] || BADGE_TONES.neutral;
+  const palette = { bg: themeHex(raw.bg), fg: themeHex(raw.fg), border: themeHex(raw.border) };
   return (
     <View
       style={{
@@ -144,7 +146,7 @@ export function EmptyState({ icon = 'tray-remove', text }) {
           width: 72,
           height: 72,
           borderRadius: 24,
-          backgroundColor: '#F6F4EF',
+          backgroundColor: themeHex('#F6F4EF'),
           borderWidth: 1,
           borderColor: 'rgba(236, 233, 230, 0.95)',
           alignItems: 'center',

@@ -1,4 +1,4 @@
-import tw from 'twrnc';
+import tw from '../../theme/tw';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
@@ -19,6 +19,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getSellerStore } from '../../api/productsApi';
 import ProductCard from '../../components/ProductCard';
 import { colors } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
+import StoreLoader from '../../components/common/StoreLoader';
+import { themeHex } from '../../theme/colors';
 
 const SORT_OPTIONS = [
   { key: 'newest', labelKey: 'filters.newest', icon: 'clock-outline' },
@@ -28,6 +31,7 @@ const SORT_OPTIONS = [
 ];
 
 export default function SellerStoreScreen({ route, navigation }) {
+  const { isDark } = useTheme();
   const { sellerId, sellerName: initialSellerName } = route.params || {};
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -103,7 +107,7 @@ export default function SellerStoreScreen({ route, navigation }) {
       <View style={tw`mb-3`}>
         {/* Seller Info Card */}
         <LinearGradient
-          colors={['#212523', '#181A18']}
+          colors={isDark ? ['#162522', '#121514'] : ['#113932', '#0C2924']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={[tw`rounded-2xl p-4 shadow-md mb-3 border`, { borderColor: colors.secondaryBorder }]}
@@ -153,8 +157,8 @@ export default function SellerStoreScreen({ route, navigation }) {
 
                 {joinDate ? (
                   <View style={tw`flex-row items-center`}>
-                    <MaterialCommunityIcons name="calendar-month-outline" size={13} color="#94A3B8" />
-                    <Text style={[tw`text-[11px] ml-1`, { color: '#94A3B8' }]}>
+                    <MaterialCommunityIcons name="calendar-month-outline" size={13} color={themeHex('#94A3B8')} />
+                    <Text style={[tw`text-[11px] ml-1`, { color: themeHex('#94A3B8') }]}>
                       {t('store.memberSince', { date: joinDate })}
                     </Text>
                   </View>
@@ -174,7 +178,7 @@ export default function SellerStoreScreen({ route, navigation }) {
               <Text style={[tw`text-lg font-black`, { color: colors.accent }]}>
                 {storeData.totalProducts}
               </Text>
-              <Text style={[tw`text-[11px]`, { color: '#94A3B8' }]}>
+              <Text style={[tw`text-[11px]`, { color: themeHex('#94A3B8') }]}>
                 {t('store.productsCount', { count: storeData.totalProducts })}
               </Text>
             </View>
@@ -183,12 +187,12 @@ export default function SellerStoreScreen({ route, navigation }) {
 
             <View style={tw`items-center`}>
               <View style={tw`flex-row items-center`}>
-                <MaterialCommunityIcons name="star" size={16} color="#F59E0B" />
+                <MaterialCommunityIcons name="star" size={16} color={themeHex('#F59E0B')} />
                 <Text style={[tw`text-lg font-black ml-1`, { color: colors.white }]}>
                   {storeData.averageRating > 0 ? storeData.averageRating.toFixed(1) : '-'}
                 </Text>
               </View>
-              <Text style={[tw`text-[11px]`, { color: '#94A3B8' }]}>
+              <Text style={[tw`text-[11px]`, { color: themeHex('#94A3B8') }]}>
                 {storeData.totalReviews > 0
                   ? t('product.ratingsCount', { count: storeData.totalReviews })
                   : t('store.noReviewsYet')}
@@ -335,7 +339,7 @@ export default function SellerStoreScreen({ route, navigation }) {
   if (loading && !storeData) {
     return (
       <View style={[tw`flex-1 items-center justify-center`, { backgroundColor: colors.screenBg }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <StoreLoader />
       </View>
     );
   }

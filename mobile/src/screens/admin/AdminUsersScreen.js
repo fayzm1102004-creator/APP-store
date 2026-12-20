@@ -17,12 +17,15 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import tw from 'twrnc';
+import tw from '../../theme/tw';
 
 import { getAdminUsers, updateAdminUserStatus } from '../../api/adminApi';
 import { colors, createThemedStyles } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
-import AnimatedPressable from '../../components/common/AnimatedPressable';
+import AnimatedPressable from '../../components/common/AnimatedPressable';
+import { useTheme } from '../../context/ThemeContext';
+import StoreLoader from '../../components/common/StoreLoader';
+import { themeHex } from '../../theme/colors';
 import {
   AdminHeader,
   FilterChip,
@@ -35,6 +38,7 @@ import {
 } from './adminUi';
 
 export default function AdminUsersScreen() {
+  useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
@@ -202,9 +206,9 @@ export default function AdminUsersScreen() {
                 styles.actionBtn,
                 {
                   borderColor: colors.discount,
-                  backgroundColor: '#FFF5F5',
+                  backgroundColor: themeHex('#FFF5F5'),
                   borderBottomWidth: 2,
-                  borderBottomColor: '#B91C1C',
+                  borderBottomColor: themeHex('#B91C1C'),
                 },
               ]}
             >
@@ -222,15 +226,15 @@ export default function AdminUsersScreen() {
               style={[
                 styles.actionBtn,
                 {
-                  borderColor: '#16A34A',
-                  backgroundColor: '#F0FDF4',
+                  borderColor: themeHex('#16A34A'),
+                  backgroundColor: themeHex('#F0FDF4'),
                   borderBottomWidth: 2,
-                  borderBottomColor: '#15803D',
+                  borderBottomColor: themeHex('#15803D'),
                 },
               ]}
             >
-              <MaterialCommunityIcons name="account-check-outline" size={16} color="#16A34A" style={tw`mr-1.5`} />
-              <Text style={[styles.actionBtnText, { color: '#16A34A' }]}>
+              <MaterialCommunityIcons name="account-check-outline" size={16} color={themeHex('#16A34A')} style={tw`mr-1.5`} />
+              <Text style={[styles.actionBtnText, { color: themeHex('#16A34A') }]}>
                 {t('admin.reactivateAccount')}
               </Text>
             </AnimatedPressable>
@@ -321,7 +325,7 @@ export default function AdminUsersScreen() {
 
       {loading && !refreshing ? (
         <View style={tw`flex-1 justify-center items-center`}>
-          <ActivityIndicator size="large" color={colors.primary} />
+          <StoreLoader />
         </View>
       ) : error && users.length === 0 ? (
         <ErrorState text={error} retryLabel={t('common.retry')} onRetry={fetchUsers} />

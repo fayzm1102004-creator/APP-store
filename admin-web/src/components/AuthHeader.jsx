@@ -32,9 +32,9 @@ export default function AuthHeader() {
           <div className="flex flex-col">
             <span className="font-black text-xl tracking-tight leading-none text-white flex items-center gap-1">
               {isRTL ? (
-                <>سوق <span className="text-[#113932]">مصر</span></>
+                <>سوق <span className="text-[#D95D39]">مصر</span></>
               ) : (
-                <>Egypt <span className="text-[#113932]">Market</span></>
+                <>Egypt <span className="text-[#D95D39]">Market</span></>
               )}
             </span>
             <span className="text-[10px] text-[#DCE7E3]/70 font-medium tracking-wider uppercase">

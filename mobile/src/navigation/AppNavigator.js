@@ -1,5 +1,5 @@
 import React, { useContext, useEffect } from 'react';
-import { View, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, Image, ActivityIndicator, Alert } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme, useNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
@@ -75,8 +75,36 @@ export default function AppNavigator({
 
   if (isLoading) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.screenBg }}>
-        <ActivityIndicator size="large" color={colors.primary} />
+      <View
+        style={{
+          flex: 1,
+          justifyContent: 'center',
+          alignItems: 'center',
+          backgroundColor: '#123830',
+        }}
+      >
+        <Image
+          source={require('../../assets/splash-icon.png')}
+          style={{ width: 140, height: 140 }}
+          resizeMode="contain"
+          accessibilityLabel="Egy-Shop"
+        />
+        <Text
+          style={{
+            marginTop: 8,
+            fontSize: 22,
+            fontWeight: '900',
+            color: '#F3F1ED',
+            letterSpacing: -0.4,
+          }}
+        >
+          Egy<Text style={{ color: '#D95A38' }}>-</Text>Shop
+        </Text>
+        <ActivityIndicator
+          size="small"
+          color="#F3F1ED"
+          style={{ marginTop: 24 }}
+        />
       </View>
     );
   }

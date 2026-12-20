@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AUTH_PALETTE } from './authTheme';
-
+import { useTheme } from '../../context/ThemeContext';
 import { colors, createThemedStyles } from '../../theme/colors';
 const getPasswordStrength = (pwd, t) => {
   if (!pwd) {
@@ -59,6 +59,7 @@ const RegisterFormInput = forwardRef(function RegisterFormInput(
   },
   ref
 ) {
+  useTheme();
   const [focusAnim] = useState(() => new Animated.Value(isFocused ? 1 : 0));
 
   useEffect(() => {
@@ -83,7 +84,7 @@ const RegisterFormInput = forwardRef(function RegisterFormInput(
 
   const backgroundColor = focusAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [AUTH_PALETTE.warmOffWhite, AUTH_PALETTE.white],
+    outputRange: [AUTH_PALETTE.inputBg, AUTH_PALETTE.inputBgFocused],
   });
 
   const strength = showStrengthMeter ? getPasswordStrength(value, t) : null;
@@ -257,7 +258,7 @@ const styles = createThemedStyles(() => ({
   inputLabel: {
     fontSize: 12.5,
     fontWeight: '800',
-    color: AUTH_PALETTE.darkSlate,
+    color: AUTH_PALETTE.textPrimary,
   },
   inputContainer: {
     flexDirection: 'row',
@@ -292,12 +293,12 @@ const styles = createThemedStyles(() => ({
     alignItems: 'center',
     borderEndWidth: 1,
     borderEndColor: AUTH_PALETTE.softNeutral,
-    backgroundColor: AUTH_PALETTE.white,
+    backgroundColor: AUTH_PALETTE.cardBg,
   },
   countryPrefixText: {
     fontSize: 13,
     fontWeight: '800',
-    color: AUTH_PALETTE.darkSlate,
+    color: AUTH_PALETTE.textPrimary,
   },
   phoneInputLtr: {
     paddingHorizontal: 12,
@@ -312,7 +313,7 @@ const styles = createThemedStyles(() => ({
     minWidth: 0,
     fontSize: 14,
     fontWeight: '600',
-    color: AUTH_PALETTE.darkSlate,
+    color: AUTH_PALETTE.textPrimary,
     paddingVertical: 12,
   },
   eyeButton: {

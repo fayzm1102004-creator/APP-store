@@ -50,8 +50,8 @@ export default function AccountStatistics({
             activeOpacity={0.8}
             onPress={() => navigation?.navigate('SellerOrders')}
           >
-            <View style={[styles.iconWrap, { backgroundColor: '#EFF6FF' }]}>
-              <MaterialCommunityIcons name="clipboard-check-outline" size={18} color="#2563EB" />
+            <View style={[styles.iconWrap, { backgroundColor: colors.blueSoft }]}>
+              <MaterialCommunityIcons name="clipboard-check-outline" size={18} color={colors.blue} />
             </View>
             <Text style={styles.statValue}>{totalOrders}</Text>
             <Text style={styles.statLabel} numberOfLines={1}>
@@ -61,7 +61,7 @@ export default function AccountStatistics({
 
           {/* Total Sales */}
           <View style={styles.statCard}>
-            <View style={[styles.iconWrap, { backgroundColor: 'rgba(214, 163, 58, 0.15)' }]}>
+            <View style={[styles.iconWrap, { backgroundColor: colors.goldSoft }]}>
               <MaterialCommunityIcons name="cash-multiple" size={18} color={colors.gold} />
             </View>
             <Text style={[styles.statValue, { fontSize: 13 }]} numberOfLines={1}>{totalSales}</Text>
@@ -78,8 +78,8 @@ export default function AccountStatistics({
             activeOpacity={0.8}
             onPress={() => navigation?.navigate('MyProducts')}
           >
-            <View style={[styles.iconWrap, { backgroundColor: '#F3E8FF' }]}>
-              <MaterialCommunityIcons name="package-variant-closed" size={18} color="#7C3AED" />
+            <View style={[styles.iconWrap, { backgroundColor: colors.purpleSoft }]}>
+              <MaterialCommunityIcons name="package-variant-closed" size={18} color={colors.purple} />
             </View>
             <Text style={styles.statValue}>{productsCount}</Text>
             <Text style={styles.statLabel} numberOfLines={1}>
@@ -89,8 +89,8 @@ export default function AccountStatistics({
 
           {/* Fulfillment Rate */}
           <View style={styles.statCard}>
-            <View style={[styles.iconWrap, { backgroundColor: '#DCFCE7' }]}>
-              <MaterialCommunityIcons name="shield-check-outline" size={18} color="#16A34A" />
+            <View style={[styles.iconWrap, { backgroundColor: colors.successSoft }]}>
+              <MaterialCommunityIcons name="shield-check-outline" size={18} color={colors.success} />
             </View>
             <Text style={styles.statValue}>{successRate}</Text>
             <Text style={styles.statLabel} numberOfLines={1}>
@@ -105,11 +105,11 @@ export default function AccountStatistics({
             accessible={true}
             accessibilityRole="button"
             onPress={() => navigation?.navigate('SellerOrders')}
-            style={[styles.alertStrip, { backgroundColor: '#FEF3C7', borderColor: '#FDE68A', flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+            style={[styles.alertStrip, { backgroundColor: colors.warningSoft, borderColor: colors.goldBorder, flexDirection: isRTL ? 'row-reverse' : 'row' }]}
             activeOpacity={0.8}
           >
-            <MaterialCommunityIcons name="truck-fast-outline" size={16} color="#B45309" />
-            <Text style={[styles.alertText, { color: '#92400E', textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={1}>
+            <MaterialCommunityIcons name="truck-fast-outline" size={16} color={colors.warning} />
+            <Text style={[styles.alertText, { color: colors.goldText, textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={1}>
               {t('profile.pendingHandoverAlert', {
                 count: pendingHandover,
                 defaultValue: `لديك ${pendingHandover} طلبات بانتظار التسليم لمندوب بوسطة اليوم`,
@@ -123,11 +123,11 @@ export default function AccountStatistics({
             accessible={true}
             accessibilityRole="button"
             onPress={() => navigation?.navigate('MyProducts')}
-            style={[styles.alertStrip, { backgroundColor: '#FEE2E2', borderColor: '#FECACA', flexDirection: isRTL ? 'row-reverse' : 'row', marginTop: 6 }]}
+            style={[styles.alertStrip, { backgroundColor: colors.dangerSoft, borderColor: colors.danger, flexDirection: isRTL ? 'row-reverse' : 'row', marginTop: 6 }]}
             activeOpacity={0.8}
           >
-            <MaterialCommunityIcons name="alert-circle-outline" size={16} color="#B91C1C" />
-            <Text style={[styles.alertText, { color: '#991B1B', textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={1}>
+            <MaterialCommunityIcons name="alert-circle-outline" size={16} color={colors.danger} />
+            <Text style={[styles.alertText, { color: colors.danger, textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={1}>
               {t('profile.lowStockAlert', {
                 count: lowStock,
                 defaultValue: `تنبيه: ${lowStock} منتجات أوشكت على النفاد في مخزنك`,
@@ -158,7 +158,7 @@ export default function AccountStatistics({
           activeOpacity={0.8}
           onPress={() => navigation?.navigate('MyOrders', { filterStatus: 'All' })}
         >
-          <View style={[styles.iconWrap, { backgroundColor: '#FEE2E2' }]}>
+          <View style={[styles.iconWrap, { backgroundColor: colors.primarySoft }]}>
             <MaterialCommunityIcons name="shopping-outline" size={18} color={colors.primary} />
           </View>
           <Text style={styles.statValue}>{totalOrders}</Text>
@@ -175,8 +175,8 @@ export default function AccountStatistics({
           activeOpacity={0.8}
           onPress={() => navigation?.navigate('MyOrders', { filterStatus: 'InTransit' })}
         >
-          <View style={[styles.iconWrap, { backgroundColor: '#EFF6FF' }]}>
-            <MaterialCommunityIcons name="truck-fast-outline" size={18} color="#2563EB" />
+          <View style={[styles.iconWrap, { backgroundColor: colors.blueSoft }]}>
+            <MaterialCommunityIcons name="truck-fast-outline" size={18} color={colors.blue} />
           </View>
           <Text style={styles.statValue}>{activeOrders}</Text>
           <Text style={styles.statLabel} numberOfLines={1}>
@@ -192,8 +192,8 @@ export default function AccountStatistics({
           activeOpacity={0.8}
           onPress={() => navigation?.navigate('MyOrders', { filterStatus: 'Delivered' })}
         >
-          <View style={[styles.iconWrap, { backgroundColor: '#DCFCE7' }]}>
-            <MaterialCommunityIcons name="check-circle-outline" size={18} color="#16A34A" />
+          <View style={[styles.iconWrap, { backgroundColor: colors.successSoft }]}>
+            <MaterialCommunityIcons name="check-circle-outline" size={18} color={colors.success} />
           </View>
           <Text style={styles.statValue}>{completedOrders}</Text>
           <Text style={styles.statLabel} numberOfLines={1}>
@@ -209,7 +209,7 @@ export default function AccountStatistics({
           activeOpacity={0.8}
           onPress={onAddressPress}
         >
-          <View style={[styles.iconWrap, { backgroundColor: 'rgba(214, 163, 58, 0.15)' }]}>
+          <View style={[styles.iconWrap, { backgroundColor: colors.goldSoft }]}>
             <MaterialCommunityIcons name="map-marker-radius-outline" size={18} color={colors.gold} />
           </View>
           <Text style={styles.statValue}>{addressesCount}</Text>
@@ -237,7 +237,7 @@ const styles = createThemedStyles(() => ({
   },
   statCard: {
     flex: 1,
-    backgroundColor: colors.white,
+    backgroundColor: colors.cardBg,
     borderRadius: 16,
     padding: 12,
     alignItems: 'center',

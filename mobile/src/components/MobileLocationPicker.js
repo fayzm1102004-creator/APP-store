@@ -15,7 +15,9 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import tw from '../theme/tw';
 import { colors } from '../theme/colors';
-import { calculateShippingFee } from '../api/shippingApi';
+import { calculateShippingFee } from '../api/shippingApi';
+import { useTheme } from '../context/ThemeContext';
+import { themeHex } from '../theme/colors';
 
 // Default center: Cairo, Egypt
 const DEFAULT_COORDS = {
@@ -110,6 +112,7 @@ export default function MobileLocationPicker({
   navigation,
   route,
 }) {
+  useTheme();
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
 
@@ -611,7 +614,7 @@ export default function MobileLocationPicker({
           {shippingResult && !isCalculatingShipping && (
             <View style={tw`items-end`}>
               <View style={tw`flex-row items-center mb-0.5`}>
-                <MaterialCommunityIcons name="navigation-variant-outline" size={14} color="#047857" style={tw`mr-1`} />
+                <MaterialCommunityIcons name="navigation-variant-outline" size={14} color={themeHex('#047857')} style={tw`mr-1`} />
                 <Text style={tw`text-xs font-bold text-emerald-900`}>
                   {shippingResult.distanceKm} {t('map.km', 'كم')}
                 </Text>

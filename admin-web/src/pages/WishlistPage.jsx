@@ -7,6 +7,7 @@ import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
 import { formatCurrency } from '../utils/currency';
 import { getImageUrl } from '../utils/imageUrl';
+import StoreLoader from '../components/StoreLoader';
 
 export default function WishlistPage() {
   const { t, i18n } = useTranslation();
@@ -91,10 +92,9 @@ export default function WishlistPage() {
 
   if (loading) {
     return (
-      <div className="min-h-[50vh] flex flex-col items-center justify-center py-12">
-        <div className="w-10 h-10 border-4 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
-        <p className="mt-4 text-slate-500 text-sm font-medium">{isRTL ? 'جاري تحميل قائمة الرغبات...' : 'Loading wishlist...'}</p>
-      </div>
+      <StoreLoader
+        label={isRTL ? 'جاري تحميل قائمة الرغبات...' : 'Loading wishlist...'}
+      />
     );
   }
 

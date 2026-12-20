@@ -16,22 +16,45 @@ import { getCategories } from '../../api/categoriesApi';
 import { getCategoryIconName } from '../../utils/categoryIcons';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
 import { colors, createThemedStyles } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
+import StoreLoader from '../../components/common/StoreLoader';
 import { shadows } from '../../theme/shadows';
+import { themeHex } from '../../theme/colors';
 
-const CATEGORY_ACCENT_COLORS = {
-  all: { bg: colors.primarySoft, iconBg: colors.primary, iconColor: '#FFF', border: '#B6CEC6' },
-  electronics: { bg: '#EFF6FF', iconBg: '#2563EB', iconColor: '#FFF', border: '#BFDBFE' },
-  clothing: { bg: '#FDF2F8', iconBg: '#DB2777', iconColor: '#FFF', border: '#FBCFE8' },
-  shoes: { bg: '#FBEAE4', iconBg: '#D95D39', iconColor: '#FFF', border: '#F3C9BA' },
-  home: { bg: '#ECFDF5', iconBg: '#059669', iconColor: '#FFF', border: '#A7F3D0' },
-  beauty: { bg: '#FFF1F2', iconBg: '#F43F5E', iconColor: '#FFF', border: '#FECDD3' },
-  kids: { bg: '#FFF7ED', iconBg: '#F97316', iconColor: '#FFF', border: '#FED7AA' },
-  sports: { bg: '#F0FDFA', iconBg: '#0D9488', iconColor: '#FFF', border: '#99F6E4' },
-  accessories: { bg: '#EEF2FF', iconBg: '#4F46E5', iconColor: '#FFF', border: '#C7D2FE' },
-  other: { bg: '#F6F4EF', iconBg: '#181A18', iconColor: '#FFF', border: '#DCE7E3' },
+const getCategoryAccentColors = (key, isDark) => {
+  if (isDark) {
+    const darkMap = {
+      all: { bg: colors.primarySoft, iconBg: colors.primary, iconColor: '#FFF', border: colors.primaryBorder },
+      electronics: { bg: 'rgba(59, 130, 246, 0.16)', iconBg: '#3B82F6', iconColor: '#FFF', border: 'rgba(59, 130, 246, 0.35)' },
+      clothing: { bg: 'rgba(236, 72, 153, 0.16)', iconBg: '#EC4899', iconColor: '#FFF', border: 'rgba(236, 72, 153, 0.35)' },
+      shoes: { bg: 'rgba(227, 111, 75, 0.16)', iconBg: '#E36F4B', iconColor: '#FFF', border: 'rgba(227, 111, 75, 0.35)' },
+      home: { bg: 'rgba(16, 185, 129, 0.16)', iconBg: '#10B981', iconColor: '#FFF', border: 'rgba(16, 185, 129, 0.35)' },
+      beauty: { bg: 'rgba(244, 63, 94, 0.16)', iconBg: '#F43F5E', iconColor: '#FFF', border: 'rgba(244, 63, 94, 0.35)' },
+      kids: { bg: 'rgba(249, 115, 22, 0.16)', iconBg: '#F97316', iconColor: '#FFF', border: 'rgba(249, 115, 22, 0.35)' },
+      sports: { bg: 'rgba(20, 184, 166, 0.16)', iconBg: '#14B8A6', iconColor: '#FFF', border: 'rgba(20, 184, 166, 0.35)' },
+      accessories: { bg: 'rgba(99, 102, 241, 0.16)', iconBg: '#6366F1', iconColor: '#FFF', border: 'rgba(99, 102, 241, 0.35)' },
+      other: { bg: colors.softSurface, iconBg: colors.primary, iconColor: '#FFF', border: colors.border },
+    };
+    return darkMap[key] || darkMap.other;
+  }
+
+  const lightMap = {
+    all: { bg: colors.primarySoft, iconBg: colors.primary, iconColor: '#FFF', border: colors.primaryBorder },
+    electronics: { bg: '#EFF6FF', iconBg: '#2563EB', iconColor: '#FFF', border: '#BFDBFE' },
+    clothing: { bg: '#FDF2F8', iconBg: '#DB2777', iconColor: '#FFF', border: '#FBCFE8' },
+    shoes: { bg: '#FBEAE4', iconBg: '#D95D39', iconColor: '#FFF', border: '#F3C9BA' },
+    home: { bg: '#ECFDF5', iconBg: '#059669', iconColor: '#FFF', border: '#A7F3D0' },
+    beauty: { bg: '#FFF1F2', iconBg: '#F43F5E', iconColor: '#FFF', border: '#FECDD3' },
+    kids: { bg: '#FFF7ED', iconBg: '#F97316', iconColor: '#FFF', border: '#FED7AA' },
+    sports: { bg: '#F0FDFA', iconBg: '#0D9488', iconColor: '#FFF', border: '#99F6E4' },
+    accessories: { bg: '#EEF2FF', iconBg: '#4F46E5', iconColor: '#FFF', border: '#C7D2FE' },
+    other: { bg: colors.screenBg, iconBg: colors.secondary, iconColor: '#FFF', border: colors.border },
+  };
+  return lightMap[key] || lightMap.other;
 };
 
 export default function CategoriesScreen({ navigation }) {
+  const { isDark } = useTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const isRTL = i18n?.language?.startsWith('ar');
@@ -78,7 +101,7 @@ export default function CategoriesScreen({ navigation }) {
   if (loading && !refreshing) {
     return (
       <View style={[styles.loadingContainer, { backgroundColor: colors.screenBg }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <StoreLoader />
       </View>
     );
   }
@@ -86,7 +109,7 @@ export default function CategoriesScreen({ navigation }) {
   const renderHeader = () => (
     <View style={styles.bannerContainer}>
       <LinearGradient
-        colors={['#212523', '#181A18', '#2B1318']}
+        colors={isDark ? ['#162522', '#121514', '#1C211F'] : ['#113932', '#0C2924', '#181A18']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.bannerGradient}
@@ -133,7 +156,7 @@ export default function CategoriesScreen({ navigation }) {
           />
         }
         renderItem={({ item }) => {
-          const styleConfig = CATEGORY_ACCENT_COLORS[item.key] || CATEGORY_ACCENT_COLORS.other;
+          const styleConfig = getCategoryAccentColors(item.key, isDark);
           const isAll = item.key === 'all';
 
           return (
@@ -292,7 +315,7 @@ const styles = createThemedStyles(() => ({
     backgroundColor: colors.primarySoft,
     borderColor: colors.primaryBorder,
     borderBottomWidth: 2.5,
-    borderBottomColor: '#B6CEC6',
+    borderBottomColor: themeHex('#B6CEC6'),
   },
 
   iconWrap: {

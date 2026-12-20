@@ -11,7 +11,7 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import tw from 'twrnc';
+import tw from '../../theme/tw';
 import {
   getNotifications,
   getUnreadCount,
@@ -20,13 +20,17 @@ import {
 } from '../../api/notificationsApi';
 import { AuthContext } from '../../context/AuthContext';
 import { colors } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
+import StoreLoader from '../../components/common/StoreLoader';
 import { shadows } from '../../theme/shadows';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { themeHex } from '../../theme/colors';
 
 const cardShadow = shadows.cardElevated;
 
 export default function NotificationsScreen({ navigation }) {
+  useTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const isRTL = i18n.language === 'ar';
@@ -144,7 +148,7 @@ export default function NotificationsScreen({ navigation }) {
       case 'PayoutRejected':
         return { name: 'wallet', color: '#10B981' };
       case 'ReturnResolved':
-        return { name: 'keyboard-return', color: '#F59E0B' };
+        return { name: 'keyboard-return', color: themeHex('#F59E0B') };
       default:
         return { name: 'bell-outline', color: colors.textMuted };
     }
@@ -168,7 +172,7 @@ export default function NotificationsScreen({ navigation }) {
         style={[
           tw`mx-4 mb-2.5 p-3.5 rounded-2xl border flex-row items-start gap-3`,
           item.isRead
-            ? tw`bg-white border-slate-100`
+            ? { backgroundColor: colors.cardBg, borderColor: colors.border }
             : [{ backgroundColor: colors.primarySoft, borderColor: colors.primaryBorder }],
           cardShadow,
         ]}
@@ -187,7 +191,7 @@ export default function NotificationsScreen({ navigation }) {
         <View
           style={[
             tw`w-9 h-9 rounded-xl items-center justify-center`,
-            item.isRead ? tw`bg-slate-100` : [{ backgroundColor: colors.primarySoft }],
+            item.isRead ? { backgroundColor: colors.softSurface } : [{ backgroundColor: colors.primarySoft }],
           ]}
         >
           <MaterialCommunityIcons name={icon.name} size={18} color={icon.color} />
@@ -200,19 +204,19 @@ export default function NotificationsScreen({ navigation }) {
               numberOfLines={1}
               style={[
                 tw`text-xs flex-1`,
-                item.isRead ? tw`font-semibold text-slate-800` : tw`font-black text-slate-900`,
+                item.isRead ? [tw`font-semibold`, { color: colors.textSecondary }] : [tw`font-black`, { color: colors.textPrimary }],
               ]}
             >
               {title}
             </Text>
-            <Text style={tw`text-[10px] text-slate-400 ml-2`}>
+            <Text style={[tw`text-[10px] ml-2`, { color: colors.textMuted }]}>
               {formattedDate}
             </Text>
           </View>
 
           <Text
             numberOfLines={2}
-            style={tw`text-slate-500 text-xs leading-relaxed`}
+            style={[tw`text-xs leading-relaxed`, { color: colors.textSecondary }]}
           >
             {body}
           </Text>
@@ -224,7 +228,7 @@ export default function NotificationsScreen({ navigation }) {
   return (
     <View style={[tw`flex-1`, { backgroundColor: colors.screenBg }]}>
       {/* Header */}
-      <View style={tw`bg-white px-5 pt-12 pb-4 border-b border-[#DCE7E3] flex-row items-center justify-between`}>
+      <View style={[tw`px-5 pt-12 pb-4 border-b flex-row items-center justify-between`, { backgroundColor: colors.cardBg, borderBottomColor: colors.border }]}>
         <View style={tw`flex-row items-center gap-2`}>
           <TouchableOpacity accessible={true} accessibilityRole="button"
             onPress={() => navigation.goBack()}
@@ -240,7 +244,7 @@ export default function NotificationsScreen({ navigation }) {
 
           <View>
             <View style={tw`flex-row items-center gap-1.5`}>
-              <Text style={tw`text-slate-900 font-black text-lg`}>
+              <Text style={[tw`font-black text-lg`, { color: colors.textPrimary }]}>
                 {t('notifications.title')}
               </Text>
               {unreadCount > 0 && (
@@ -257,7 +261,7 @@ export default function NotificationsScreen({ navigation }) {
         {unreadCount > 0 && (
           <TouchableOpacity accessible={true} accessibilityRole="button"
             onPress={handleMarkAllRead}
-            style={tw`bg-slate-100 px-3 py-1.5 rounded-xl flex-row items-center gap-1`}
+            style={[tw`px-3 py-1.5 rounded-xl flex-row items-center gap-1`, { backgroundColor: colors.softSurface }]}
           >
             <MaterialCommunityIcons name="check-all" size={14} color={colors.primary} />
             <Text style={[tw`text-xs font-bold`, { color: colors.primary }]}>
@@ -304,17 +308,17 @@ export default function NotificationsScreen({ navigation }) {
         </View>
       ) : loading ? (
         <View style={tw`flex-1 items-center justify-center`}>
-          <ActivityIndicator size="large" color={colors.primary} />
+          <StoreLoader />
         </View>
       ) : notifications.length === 0 ? (
         <View style={tw`flex-1 items-center justify-center px-6`}>
-          <View style={tw`w-20 h-20 rounded-full bg-slate-100 items-center justify-center mb-4`}>
+          <View style={[tw`w-20 h-20 rounded-full items-center justify-center mb-4`, { backgroundColor: colors.softSurface }]}>
             <MaterialCommunityIcons name="bell-outline" size={38} color={colors.textMuted} />
           </View>
-          <Text style={tw`text-slate-900 font-bold text-base mb-1 text-center`}>
+          <Text style={[tw`font-bold text-base mb-1 text-center`, { color: colors.textPrimary }]}>
             {t('notifications.emptyTitle')}
           </Text>
-          <Text style={tw`text-slate-400 text-xs text-center leading-relaxed max-w-xs`}>
+          <Text style={[tw`text-xs text-center leading-relaxed max-w-xs`, { color: colors.textMuted }]}>
             {t('notifications.emptySubtitle')}
           </Text>
         </View>

@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { colors, createThemedStyles } from '../theme/colors';
+import { colors, createThemedStyles, themeHex } from '../theme/colors';
 
 export default function OrderStatusBadge({ status }) {
   const { t } = useTranslation();
@@ -21,9 +21,9 @@ export default function OrderStatusBadge({ status }) {
       case 'InTransit':
       case 'Shipped':
         return {
-          bg: '#EFF6FF',
-          border: '#BFDBFE',
-          text: '#1E40AF',
+          bg: themeHex('#EFF6FF'),
+          border: themeHex('#BFDBFE'),
+          text: themeHex('#1E40AF'),
           icon: 'truck-delivery-outline',
         };
       case 'ReadyForPickup':

@@ -59,7 +59,7 @@
     "days_few": "{{count}} أيام",
     "days_many": "{{count}} يوماً",
     "days_other": "{{count}} يوم",
-    "appName": "سوق مصر"
+    "appName": "Egy-Shop"
   },
   "nav": {
     "home": "الرئيسية",
@@ -1283,7 +1283,7 @@
     "tagline": "المتجر المصري الرائد"
   },
   "unlock": {
-    "appName": "سوق مصر",
+    "appName": "Egy-Shop",
     "subtitle": "Marketplace",
     "registeredUser": "مستخدم مسجل"
   },
@@ -1321,5 +1321,11 @@
     "banner": "أنت غير متصل بالإنترنت. يتم عرض المنتجات المخزنة مؤقتاً.",
     "retry": "إعادة المحاولة",
     "offlineTitle": "وضع عدم الاتصال"
+  },
+  "splash": {
+    "brandName": "سوق مصر",
+    "tagline": "سوق إلكتروني مصري متكامل",
+    "loadingLabel": "جاري تجهيز المتجر...",
+    "skip": "تخطي"
   }
 }

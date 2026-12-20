@@ -52,40 +52,40 @@ export default function OrderTrackingCard({
       key: 'Processing',
       label: t('profile.statusProcessing', 'قيد التجهيز'),
       icon: 'clock-outline',
-      color: '#D97706',
-      bgColor: '#FEF3C7',
+      color: colors.amber,
+      bgColor: colors.amberSoft,
       count: processingCount,
     },
     {
       key: 'InTransit',
       label: t('profile.statusInTransit', 'في الطريق'),
       icon: 'truck-delivery-outline',
-      color: '#2563EB',
-      bgColor: '#EFF6FF',
+      color: colors.blue,
+      bgColor: colors.blueSoft,
       count: inTransitCount,
     },
     {
       key: 'ReadyForPickup',
       label: t('profile.statusReadyPickup', 'نقطة الاستلام'),
       icon: 'storefront-outline',
-      color: '#7C3AED',
-      bgColor: '#F3E8FF',
+      color: colors.purple,
+      bgColor: colors.purpleSoft,
       count: readyForPickupCount,
     },
     {
       key: 'Delivered',
       label: t('profile.statusDelivered', 'تم التوصيل'),
       icon: 'package-variant-closed-check',
-      color: '#16A34A',
-      bgColor: '#DCFCE7',
+      color: colors.success,
+      bgColor: colors.successSoft,
       count: deliveredCount,
     },
     {
       key: 'Returned',
       label: t('profile.statusReturned', 'المرتجعات'),
       icon: 'keyboard-return',
-      color: '#DC2626',
-      bgColor: '#FEE2E2',
+      color: colors.danger,
+      bgColor: colors.dangerSoft,
       count: returnedCount,
     },
   ];
@@ -197,7 +197,7 @@ export default function OrderTrackingCard({
           <View style={[styles.shipmentFooter, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
             {activeShipment.codAmount != null && (
               <View style={[styles.codBadge, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-                <MaterialCommunityIcons name="cash-multiple" size={14} color="#92400E" />
+                <MaterialCommunityIcons name="cash-multiple" size={14} color={colors.goldText} />
                 <Text style={styles.codBadgeText}>
                   {t('profile.codAmountNeeded', 'المطلوب كاش:')}{' '}
                   <Text style={{ fontWeight: '900' }}>{formatCurrency(activeShipment.codAmount)}</Text>
@@ -234,7 +234,7 @@ const styles = createThemedStyles(() => ({
     marginBottom: 12,
   },
   statusGridCard: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.cardBg,
     borderRadius: 20,
     paddingVertical: 14,
     paddingHorizontal: 8,
@@ -317,7 +317,7 @@ const styles = createThemedStyles(() => ({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#16A34A',
+    backgroundColor: colors.success,
   },
   shipmentTitle: {
     fontSize: 12,
@@ -355,7 +355,7 @@ const styles = createThemedStyles(() => ({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: colors.white,
+    backgroundColor: colors.cardBg,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
@@ -367,8 +367,8 @@ const styles = createThemedStyles(() => ({
     borderColor: colors.primary,
   },
   stepCircleCompleted: {
-    backgroundColor: '#16A34A',
-    borderColor: '#16A34A',
+    backgroundColor: colors.success,
+    borderColor: colors.success,
   },
   stepNum: {
     fontSize: 10,
@@ -389,7 +389,7 @@ const styles = createThemedStyles(() => ({
     fontWeight: '900',
   },
   stepLabelCompleted: {
-    color: '#16A34A',
+    color: colors.success,
   },
   shipmentFooter: {
     alignItems: 'center',
@@ -402,7 +402,7 @@ const styles = createThemedStyles(() => ({
   codBadge: {
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#FEF3C7',
+    backgroundColor: colors.warningSoft,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
@@ -410,7 +410,7 @@ const styles = createThemedStyles(() => ({
   codBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#92400E',
+    color: colors.goldText,
   },
   trackDetailsBtn: {
     alignItems: 'center',

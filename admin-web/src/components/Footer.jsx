@@ -30,16 +30,16 @@ export default function Footer() {
 
           {userRole === 'Seller' && (
             <div className="flex flex-wrap items-center justify-center gap-4 text-[#DCE7E3]/80">
-              <Link to="/seller/dashboard" className="hover:text-[#113932] transition-colors">
+              <Link to="/seller/dashboard" className="hover:text-[#2E8B78] transition-colors">
                 {t('seller.dashboard')}
               </Link>
-              <Link to="/seller/products" className="hover:text-[#113932] transition-colors">
+              <Link to="/seller/products" className="hover:text-[#2E8B78] transition-colors">
                 {t('seller.myProducts')}
               </Link>
-              <Link to="/seller/shipments" className="hover:text-[#113932] transition-colors">
+              <Link to="/seller/shipments" className="hover:text-[#2E8B78] transition-colors">
                 {t('seller.shipments')}
               </Link>
-              <Link to="/seller/profile" className="hover:text-[#113932] transition-colors">
+              <Link to="/seller/profile" className="hover:text-[#2E8B78] transition-colors">
                 {t('seller.storeProfile')}
               </Link>
             </div>
@@ -150,11 +150,11 @@ export default function Footer() {
             {isRTL ? 'تسوق معنا' : 'Shop With Us'}
           </h5>
           <ul className="space-y-2 text-xs">
-            <li><Link to="/categories" className="hover:text-[#113932] transition-colors">{t('nav.categories')}</Link></li>
-            <li><Link to="/" className="hover:text-[#113932] transition-colors">{isRTL ? 'أحدث العروض والخصومات' : 'Latest Deals'}</Link></li>
-            <li><Link to="/cart" className="hover:text-[#113932] transition-colors">{t('nav.cart')}</Link></li>
-            <li><Link to="/orders" className="hover:text-[#113932] transition-colors">{t('nav.orders')}</Link></li>
-            <li><Link to="/profile" className="hover:text-[#113932] transition-colors">{t('profile.addressesSection')}</Link></li>
+            <li><Link to="/categories" className="hover:text-[#2E8B78] transition-colors">{t('nav.categories')}</Link></li>
+            <li><Link to="/" className="hover:text-[#2E8B78] transition-colors">{isRTL ? 'أحدث العروض والخصومات' : 'Latest Deals'}</Link></li>
+            <li><Link to="/cart" className="hover:text-[#2E8B78] transition-colors">{t('nav.cart')}</Link></li>
+            <li><Link to="/orders" className="hover:text-[#2E8B78] transition-colors">{t('nav.orders')}</Link></li>
+            <li><Link to="/profile" className="hover:text-[#2E8B78] transition-colors">{t('profile.addressesSection')}</Link></li>
           </ul>
         </div>
 
@@ -164,11 +164,11 @@ export default function Footer() {
           </h5>
           <ul className="space-y-2 text-xs">
             {!isAuthenticated && (
-              <li><Link to="/register?role=Seller" className="hover:text-[#113932] transition-colors">{isRTL ? 'سجل كتاجر جديد' : 'Register as Seller'}</Link></li>
+              <li><Link to="/register?role=Seller" className="hover:text-[#2E8B78] transition-colors">{isRTL ? 'سجل كتاجر جديد' : 'Register as Seller'}</Link></li>
             )}
-            <li><Link to="/seller/products" className="hover:text-[#113932] transition-colors">{t('seller.myProducts')}</Link></li>
-            <li><Link to="/seller/shipments" className="hover:text-[#113932] transition-colors">{t('seller.shipments')}</Link></li>
-            <li><Link to="/profile" className="hover:text-[#113932] transition-colors">{t('seller.storeProfile')}</Link></li>
+            <li><Link to="/seller/products" className="hover:text-[#2E8B78] transition-colors">{t('seller.myProducts')}</Link></li>
+            <li><Link to="/seller/shipments" className="hover:text-[#2E8B78] transition-colors">{t('seller.shipments')}</Link></li>
+            <li><Link to="/profile" className="hover:text-[#2E8B78] transition-colors">{t('seller.storeProfile')}</Link></li>
           </ul>
         </div>
 
@@ -177,7 +177,7 @@ export default function Footer() {
             {isRTL ? 'الخصوصية والأمان' : 'Privacy & Security'}
           </h5>
           <ul className="space-y-2 text-xs">
-            <li><Link to="/profile" className="hover:text-[#113932] transition-colors">{t('profile.deleteAccount')}</Link></li>
+            <li><Link to="/profile" className="hover:text-[#2E8B78] transition-colors">{t('profile.deleteAccount')}</Link></li>
             <li><span className="text-[#858C88]">{isRTL ? 'ترخيص سجل تجاري وبطاقة ضريبية' : 'Commercial Registry & Tax ID Registered'}</span></li>
           </ul>
         </div>

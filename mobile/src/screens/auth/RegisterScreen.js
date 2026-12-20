@@ -21,6 +21,7 @@ import Constants from 'expo-constants';
 import * as WebBrowser from 'expo-web-browser';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthContext } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
 import { useGoogleAuth } from '../../utils/googleAuth';
 import GoogleSignInButton from '../../components/GoogleSignInButton';
@@ -37,6 +38,7 @@ import { colors, createThemedStyles } from '../../theme/colors';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const RegisterScreen = ({ navigation }) => {
+  useTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
@@ -425,7 +427,7 @@ const RegisterScreen = ({ navigation }) => {
 
       {/* Compact Dark Branded Hero Header */}
       <LinearGradient
-        colors={[AUTH_PALETTE.darkSlate, '#171116', '#2C0811']}
+        colors={[AUTH_PALETTE.darkSlate, '#12221E', '#113932']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={[styles.headerArea, { paddingTop: headerTopPadding }]}
@@ -455,7 +457,7 @@ const RegisterScreen = ({ navigation }) => {
             <Ionicons
               name={isRTL ? 'arrow-forward' : 'arrow-back'}
               size={20}
-              color={AUTH_PALETTE.warmOffWhite}
+              color={AUTH_PALETTE.heroText}
             />
           </AnimatedPressable>
 
@@ -956,7 +958,7 @@ const RegisterScreen = ({ navigation }) => {
                     <Ionicons
                       name="lock-closed"
                       size={12}
-                      color={AUTH_PALETTE.darkSlate}
+                      color={AUTH_PALETTE.textPrimary}
                       style={styles.trustLockIcon}
                     />
                     <Text style={styles.trustText}>{t('auth.dataSafeNotice')}</Text>
@@ -1085,7 +1087,7 @@ const styles = createThemedStyles(() => ({
   heroTitle: {
     fontSize: 21,
     fontWeight: '900',
-    color: AUTH_PALETTE.warmOffWhite,
+    color: AUTH_PALETTE.heroText,
     textAlign: 'center',
   },
   heroTitleCompact: {
@@ -1135,7 +1137,7 @@ const styles = createThemedStyles(() => ({
     width: 54,
     height: 54,
     borderRadius: 27,
-    backgroundColor: AUTH_PALETTE.white,
+    backgroundColor: AUTH_PALETTE.cardBg,
     padding: 3.5,
     marginBottom: -27,
     zIndex: 10,
@@ -1152,7 +1154,7 @@ const styles = createThemedStyles(() => ({
     justifyContent: 'center',
   },
   formCard: {
-    backgroundColor: AUTH_PALETTE.white,
+    backgroundColor: AUTH_PALETTE.cardBg,
     borderRadius: 26,
     paddingTop: 36,
     paddingBottom: 22,
@@ -1170,7 +1172,7 @@ const styles = createThemedStyles(() => ({
     borderRadius: 22,
   },
   consentCard: {
-    backgroundColor: AUTH_PALETTE.warmOffWhite,
+    backgroundColor: AUTH_PALETTE.inputBg,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: AUTH_PALETTE.softNeutral,
@@ -1194,8 +1196,8 @@ const styles = createThemedStyles(() => ({
     height: 21,
     borderRadius: 7,
     borderWidth: 1.5,
-    borderColor: '#C5BFB5',
-    backgroundColor: AUTH_PALETTE.white,
+    borderColor: AUTH_PALETTE.border,
+    backgroundColor: AUTH_PALETTE.cardBg,
     alignItems: 'center',
     justifyContent: 'center',
     marginEnd: 9,
@@ -1211,7 +1213,7 @@ const styles = createThemedStyles(() => ({
     fontSize: 12,
     lineHeight: 17,
     fontWeight: '600',
-    color: AUTH_PALETTE.darkSlate,
+    color: AUTH_PALETTE.textPrimary,
   },
   checkboxLabelMuted: {
     flex: 1,

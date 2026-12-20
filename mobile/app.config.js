@@ -36,7 +36,7 @@ const LOCATION_PERMISSION_TEXT =
 
 module.exports = {
   expo: {
-    name: 'MarketplaceMobile',
+    name: 'Egy-Shop',
     slug: 'MarketplaceMobile',
     version: '1.0.0',
     scheme: 'marketplacemobile',
@@ -46,7 +46,7 @@ module.exports = {
     splash: {
       image: './assets/splash-icon.png',
       resizeMode: 'contain',
-      backgroundColor: '#F6F4EF',
+      backgroundColor: '#123830',
     },
     runtimeVersion: {
       policy: 'appVersion',
@@ -89,7 +89,7 @@ module.exports = {
         'android.permission.ACCESS_BACKGROUND_LOCATION',
       ],
       adaptiveIcon: {
-        backgroundColor: '#DCE7E3',
+        backgroundColor: '#123830',
         foregroundImage: './assets/android-icon-foreground.png',
         backgroundImage: './assets/android-icon-background.png',
         monochromeImage: './assets/android-icon-monochrome.png',

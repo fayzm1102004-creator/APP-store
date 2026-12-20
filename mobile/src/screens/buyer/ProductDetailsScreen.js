@@ -1,4 +1,4 @@
-import tw from 'twrnc';
+import tw from '../../theme/tw';
 import React, { useState, useEffect, useContext, useCallback, useRef } from 'react';
 import {
   View,
@@ -33,8 +33,10 @@ import { useWishlist } from '../../context/WishlistContext';
 import ProductCard from '../../components/ProductCard';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
 import { colors } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
 import { shadows } from '../../theme/shadows';
-import { LinearGradient } from 'expo-linear-gradient';
+import { LinearGradient } from 'expo-linear-gradient';
+import { themeHex } from '../../theme/colors';
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -60,6 +62,7 @@ const cardShadow = Platform.select({
 });
 
 export default function ProductDetailsScreen({ route, navigation }) {
+  useTheme();
   const { t, i18n } = useTranslation();
   const isRTL = i18n?.language === 'ar';
   const insets = useSafeAreaInsets();
@@ -704,7 +707,7 @@ export default function ProductDetailsScreen({ route, navigation }) {
           {/* Rating and Reviews Count Badge */}
           <View style={tw`flex-row items-center mb-3`}>
             <View style={tw`flex-row items-center`}>
-              <MaterialCommunityIcons name="star" size={18} color="#F59E0B" />
+              <MaterialCommunityIcons name="star" size={18} color={themeHex('#F59E0B')} />
               <Text style={[tw`font-bold text-sm ml-1`, { color: colors.textPrimary }]}>
                 {product.averageRating > 0 ? Number(product.averageRating).toFixed(1) : t('product.newBadge')}
               </Text>
@@ -776,15 +779,15 @@ export default function ProductDetailsScreen({ route, navigation }) {
             <View
               style={[
                 tw`flex-row items-center p-3 rounded-2xl mb-3 border`,
-                { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
+                { backgroundColor: colors.successSoft, borderColor: colors.primaryBorder },
               ]}
             >
-              <MaterialCommunityIcons name="shield-check" size={22} color="#059669" />
+              <MaterialCommunityIcons name="shield-check" size={22} color={colors.success} />
               <View style={tw`ml-2.5 flex-1`}>
-                <Text style={[tw`font-bold text-xs`, { color: '#065F46' }]}>
+                <Text style={[tw`font-bold text-xs`, { color: colors.success }]}>
                   {t('product.allowInspectionTitle')}
                 </Text>
-                <Text style={[tw`text-[11px] mt-0.5`, { color: '#047857' }]}>
+                <Text style={[tw`text-[11px] mt-0.5`, { color: colors.textSecondary }]}>
                   {t('product.allowInspectionDesc')}
                 </Text>
               </View>
@@ -1134,7 +1137,7 @@ export default function ProductDetailsScreen({ route, navigation }) {
                   onPress={() => handleDeleteOwnReview(eligibilityData.existingReview.id)}
                   style={[
                     tw`p-1.5 rounded-lg border`,
-                    { borderColor: '#FECACA', backgroundColor: '#FEF2F2' },
+                    { borderColor: themeHex('#FECACA'), backgroundColor: themeHex('#FEF2F2') },
                   ]}
                   accessibilityLabel={t('product.deleteReview')}
                 >
@@ -1161,7 +1164,7 @@ export default function ProductDetailsScreen({ route, navigation }) {
                           : 'star-outline'
                       }
                       size={14}
-                      color="#F59E0B"
+                      color={themeHex('#F59E0B')}
                     />
                   ))}
                 </View>
@@ -1177,9 +1180,9 @@ export default function ProductDetailsScreen({ route, navigation }) {
                       <Text style={[tw`text-[11px] w-4 font-mono`, { color: colors.textSecondary }]}>
                         {starNum}
                       </Text>
-                      <MaterialCommunityIcons name="star" size={10} color="#F59E0B" style={tw`mx-1`} />
+                      <MaterialCommunityIcons name="star" size={10} color={themeHex('#F59E0B')} style={tw`mx-1`} />
                       <View style={tw`flex-1 h-1.5 bg-gray-200 rounded-full overflow-hidden`}>
-                        <View style={[tw`h-full rounded-full`, { width: `${pct}%`, backgroundColor: '#F59E0B' }]} />
+                        <View style={[tw`h-full rounded-full`, { width: `${pct}%`, backgroundColor: themeHex('#F59E0B') }]} />
                       </View>
                       <Text style={[tw`text-[10px] w-5 text-right font-mono`, { color: colors.textSecondary }]}>
                         {count}
@@ -1262,7 +1265,7 @@ export default function ProductDetailsScreen({ route, navigation }) {
                               key={`rv-s-${s}`}
                               name={s <= rev.rating ? 'star' : 'star-outline'}
                               size={13}
-                              color="#F59E0B"
+                              color={themeHex('#F59E0B')}
                             />
                           ))}
                         </View>
@@ -1498,7 +1501,7 @@ export default function ProductDetailsScreen({ route, navigation }) {
               style={[
                 tw`w-12 h-12 rounded-2xl items-center justify-center mr-2 border`,
                 isFav
-                  ? { backgroundColor: '#FFE4E6', borderColor: '#FDA4AF', borderBottomWidth: 2 }
+                  ? { backgroundColor: colors.roseSoft, borderColor: colors.rose, borderBottomWidth: 2 }
                   : { backgroundColor: colors.screenBg, borderColor: colors.border, borderBottomWidth: 2 },
                 shadows.sm,
               ]}
@@ -1506,7 +1509,7 @@ export default function ProductDetailsScreen({ route, navigation }) {
               <MaterialCommunityIcons
                 name={isFav ? 'heart' : 'heart-outline'}
                 size={22}
-                color={isFav ? '#E11D48' : colors.textMuted}
+                color={isFav ? colors.rose : colors.textMuted}
               />
             </AnimatedPressable>
 
@@ -1522,11 +1525,11 @@ export default function ProductDetailsScreen({ route, navigation }) {
                   minHeight: 48,
                   paddingHorizontal: 8,
                   backgroundColor: cartQty > 0 ? colors.primarySoft : colors.primary,
-                  borderColor: cartQty > 0 ? colors.primaryBorder : '#B50E28',
+                  borderColor: cartQty > 0 ? colors.primaryBorder : colors.primaryHover,
                   borderBottomWidth: 3,
-                  borderBottomColor: cartQty > 0 ? '#B6CEC6' : '#0C2924',
+                  borderBottomColor: cartQty > 0 ? colors.primaryBorder : colors.primaryHover,
                   borderTopWidth: 1,
-                  borderTopColor: cartQty > 0 ? '#FFFFFF' : 'rgba(255, 255, 255, 0.28)',
+                  borderTopColor: cartQty > 0 ? colors.primaryBorder : 'rgba(255, 255, 255, 0.24)',
                 },
                 cartQty > 0 ? shadows.sm : shadows.tactilePrimary,
               ]}

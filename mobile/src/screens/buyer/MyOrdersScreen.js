@@ -1,5 +1,5 @@
 
-import tw from 'twrnc';
+import tw from '../../theme/tw';
 import React, { useState, useEffect, useCallback, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import {
@@ -26,9 +26,12 @@ import { formatCurrency } from '../../utils/currency';
 import { formatEgyptianPhone } from '../../utils/egyptianPhone';
 import { getReturnStatusLabel } from '../../utils/enumTranslations';
 import { colors } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
+import StoreLoader from '../../components/common/StoreLoader';
 import { shadows } from '../../theme/shadows';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { themeHex } from '../../theme/colors';
 
 const cardShadow = shadows.cardElevated;
 
@@ -63,6 +66,7 @@ const isWithin14Days = (deliveredAt, orderCreatedAt) => {
 };
 
 export default function MyOrdersScreen({ route, navigation }) {
+  useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const isRTL = I18nManager.isRTL;
@@ -400,7 +404,7 @@ export default function MyOrdersScreen({ route, navigation }) {
           { backgroundColor: colors.screenBg },
         ]}
       >
-        <ActivityIndicator size="large" color={colors.primary} />
+        <StoreLoader />
       </View>
     );
   }
@@ -495,7 +499,7 @@ export default function MyOrdersScreen({ route, navigation }) {
           <MaterialCommunityIcons
             name="package-variant-closed"
             size={18}
-            color={mainTab === 'orders' ? '#FFFFFF' : '#475569'}
+            color={mainTab === 'orders' ? colors.white : colors.textSecondary}
             style={isRTL ? tw`ml-1.5` : tw`mr-1.5`}
           />
 
@@ -504,7 +508,7 @@ export default function MyOrdersScreen({ route, navigation }) {
               tw`text-xs font-bold`,
               mainTab === 'orders'
                 ? tw`text-white`
-                : tw`text-slate-700`,
+                : { color: colors.textSecondary },
             ]}
           >
             {isRTL ? 'طلباتي وشحناتي' : 'My Orders'}
@@ -514,8 +518,8 @@ export default function MyOrdersScreen({ route, navigation }) {
             style={[
               tw`px-1.5 py-0.2 rounded-full ml-1.5`,
               mainTab === 'orders'
-                ? { backgroundColor: '#0C2924' }
-                : tw`bg-slate-200`,
+                ? { backgroundColor: colors.primaryHover }
+                : { backgroundColor: colors.softSurface },
             ]}
           >
             <Text
@@ -523,7 +527,7 @@ export default function MyOrdersScreen({ route, navigation }) {
                 tw`text-[10px] font-black`,
                 mainTab === 'orders'
                   ? tw`text-white`
-                  : tw`text-slate-600`,
+                  : { color: colors.textSecondary },
               ]}
             >
               {orders.length}
@@ -549,7 +553,7 @@ export default function MyOrdersScreen({ route, navigation }) {
           <MaterialCommunityIcons
             name="keyboard-return"
             size={18}
-            color={mainTab === 'returns' ? '#FFFFFF' : '#475569'}
+            color={mainTab === 'returns' ? colors.white : colors.textSecondary}
             style={isRTL ? tw`ml-1.5` : tw`mr-1.5`}
           />
 
@@ -558,7 +562,7 @@ export default function MyOrdersScreen({ route, navigation }) {
               tw`text-xs font-bold`,
               mainTab === 'returns'
                 ? tw`text-white`
-                : tw`text-slate-700`,
+                : { color: colors.textSecondary },
             ]}
           >
             {isRTL ? 'المرتجعات' : 'My Returns'}
@@ -569,7 +573,7 @@ export default function MyOrdersScreen({ route, navigation }) {
               tw`px-1.5 py-0.2 rounded-full ml-1.5`,
               mainTab === 'returns'
                 ? { backgroundColor: colors.primary }
-                : tw`bg-slate-200`,
+                : { backgroundColor: colors.softSurface },
             ]}
           >
             <Text
@@ -577,7 +581,7 @@ export default function MyOrdersScreen({ route, navigation }) {
                 tw`text-[10px] font-black`,
                 mainTab === 'returns'
                   ? tw`text-white`
-                  : tw`text-slate-600`,
+                  : { color: colors.textSecondary },
               ]}
             >
               {buyerReturns.length}
@@ -651,7 +655,7 @@ export default function MyOrdersScreen({ route, navigation }) {
               <MaterialCommunityIcons
                 name="keyboard-return"
                 size={48}
-                color="#CBD5E1"
+                color={themeHex('#CBD5E1')}
               />
 
               <Text
@@ -676,26 +680,30 @@ export default function MyOrdersScreen({ route, navigation }) {
             const isApproved = ret.status === 'Approved';
 
             const badgeBg = isPending
-              ? '#FEF3C7'
+              ? colors.warningSoft
               : isApproved
-                ? '#D1FAE5'
-                : '#FEE2E2';
+                ? colors.successSoft
+                : colors.dangerSoft;
 
             const badgeText = isPending
-              ? '#92400E'
+              ? colors.goldText
               : isApproved
-                ? '#065F46'
-                : '#991B1B';
+                ? colors.success
+                : colors.danger;
 
             return (
               <View
                 style={[
-                  tw`bg-white rounded-2xl p-4 mb-3 border border-slate-200`,
+                  tw`rounded-2xl p-4 mb-3 border`,
+                  { backgroundColor: colors.cardBg, borderColor: colors.border },
                   cardShadow,
                 ]}
               >
                 <View
-                  style={tw`flex-row justify-between items-center mb-2.5 pb-2 border-b border-slate-100`}
+                  style={[
+                    tw`flex-row justify-between items-center mb-2.5 pb-2 border-b`,
+                    { borderBottomColor: colors.border },
+                  ]}
                 >
                   <View style={tw`flex-row items-center`}>
                     <Text style={tw`text-xs font-black text-slate-900`}>
@@ -752,7 +760,7 @@ export default function MyOrdersScreen({ route, navigation }) {
 
                   {ret.sellerNote ? (
                     <Text
-                      style={tw`text-xs text-[#113932] mt-1 pt-1 border-t border-slate-200`}
+                      style={[tw`text-xs mt-1 pt-1 border-t`, { color: colors.primary, borderTopColor: colors.border }]}
                     >
                       <Text style={tw`font-bold`}>
                         {isRTL ? 'رد التاجر: ' : 'Seller Note: '}
@@ -1041,13 +1049,13 @@ export default function MyOrdersScreen({ route, navigation }) {
                               <MaterialCommunityIcons
                                 name="barcode-scan"
                                 size={14}
-                                color="#0284C7"
+                                color={themeHex('#0284C7')}
                                 style={isRTL ? tw`ml-1.5` : tw`mr-1.5`}
                               />
                               <Text
                                 style={[
                                   tw`text-[11px] font-mono font-bold`,
-                                  { color: '#0369A1' },
+                                  { color: themeHex('#0369A1') },
                                 ]}
                               >
                                 {t('orders.tracking', {
@@ -1300,22 +1308,22 @@ export default function MyOrdersScreen({ route, navigation }) {
                           style={[
                             tw`px-3 py-1.5 rounded-xl border flex-row items-center`,
                             {
-                              borderColor: '#FCA5A5',
-                              backgroundColor: '#FEF2F2',
+                              borderColor: themeHex('#FCA5A5'),
+                              backgroundColor: themeHex('#FEF2F2'),
                             },
                           ]}
                         >
                           {cancellingOrderId === item.id ? (
                             <ActivityIndicator
                               size="small"
-                              color="#DC2626"
+                              color={themeHex('#DC2626')}
                             />
                           ) : (
                             <>
                               <MaterialCommunityIcons
                                 name="close-circle-outline"
                                 size={15}
-                                color="#DC2626"
+                                color={themeHex('#DC2626')}
                                 style={isRTL ? tw`ml-1` : tw`mr-1`}
                               />
 
@@ -1338,7 +1346,7 @@ export default function MyOrdersScreen({ route, navigation }) {
                             <MaterialCommunityIcons
                               name="check-decagram"
                               size={15}
-                              color="#059669"
+                              color={themeHex('#059669')}
                               style={isRTL ? tw`ml-1` : tw`mr-1`}
                             />
 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import StoreLoader from '../../components/StoreLoader';
 import {
   Package,
   Plus,
@@ -297,7 +298,7 @@ export default function SellerProductsPage() {
 
       {/* Products Table / Cards */}
       {loading ? (
-        <div className="p-12 text-center text-xs text-slate-400">{t('common.loading')}</div>
+        <StoreLoader size="sm" fullHeight={false} />
       ) : products.length === 0 ? (
         <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 space-y-4 shadow-sm">
           <Package className="w-16 h-16 text-slate-300 mx-auto" />

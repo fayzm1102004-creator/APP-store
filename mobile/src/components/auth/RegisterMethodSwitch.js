@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, Animated, StyleSheet } from 'react-native
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { AUTH_PALETTE } from './authTheme';
-
+import { useTheme } from '../../context/ThemeContext';
 import { colors, createThemedStyles } from '../../theme/colors';
 /**
  * Segmented control for Email vs Egyptian Mobile Number registration.
@@ -16,6 +16,7 @@ export default function RegisterMethodSwitch({
   reduceMotion = false,
   t,
 }) {
+  useTheme();
   const [trackWidth, setTrackWidth] = useState(0);
   const [slideAnim] = useState(() => new Animated.Value(signupMethod === 'phone' ? 1 : 0));
 
@@ -146,12 +147,12 @@ const styles = createThemedStyles(() => ({
   label: {
     fontSize: 12.5,
     fontWeight: '800',
-    color: AUTH_PALETTE.darkSlate,
+    color: AUTH_PALETTE.textPrimary,
   },
   track: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: AUTH_PALETTE.warmOffWhite,
+    backgroundColor: AUTH_PALETTE.inputBg,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: AUTH_PALETTE.softNeutral,

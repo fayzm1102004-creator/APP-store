@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import StoreLoader from '../components/StoreLoader';
 import {
   ShoppingCart,
   Zap,
@@ -204,11 +205,7 @@ export default function ProductDetailsPage() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-[50vh] flex items-center justify-center">
-        <div className="w-10 h-10 border-4 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
-      </div>
-    );
+    return <StoreLoader />;
   }
 
   if (error || !product) {

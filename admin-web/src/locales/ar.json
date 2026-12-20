@@ -1257,5 +1257,11 @@
       "Rejected": "مرفوض",
       "Completed": "مكتمل"
     }
+  },
+  "splash": {
+    "brandName": "سوق مصر",
+    "tagline": "سوق إلكتروني مصري متكامل",
+    "loadingLabel": "جاري تجهيز المتجر...",
+    "skip": "تخطي"
   }
 }
