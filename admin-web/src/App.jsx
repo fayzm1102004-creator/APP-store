@@ -69,7 +69,7 @@ export default function App() {
   return (
     <div
       className={`min-h-screen flex flex-col ${
-        isAuthPage ? 'luxury-stage-bg text-[#F6F4EF]' : 'bg-[#F6F4EF] text-[#181A18]'
+        isAuthPage ? 'luxury-stage-bg text-[#181A18] dark:text-[#F6F4EF]' : 'bg-[#F6F4EF] text-[#181A18]'
       }`}
     >
       {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}

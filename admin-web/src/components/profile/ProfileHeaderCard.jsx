@@ -48,9 +48,9 @@ export default function ProfileHeaderCard({
   const kybStatus = profile?.kybStatus || 'Unverified';
 
   return (
-    <div className="bg-[#113932] dark:bg-[#162522] rounded-3xl border border-white/15 dark:border-[#2E8B78]/35 shadow-xl overflow-hidden relative text-white">
+    <div className="bg-white dark:bg-[#162522] rounded-3xl border border-[#E4E1D8] dark:border-[#2E8B78]/35 shadow-sm dark:shadow-xl overflow-hidden relative text-[#181A18] dark:text-white">
       {/* Top Brand Accent Line */}
-      <div className="h-1 bg-[#D95D39] w-full" />
+      <div className="h-1 bg-[#113932] dark:bg-[#D95D39] w-full" />
 
       <div className="p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         {/* Left: Avatar & Identity Details */}
@@ -82,7 +82,7 @@ export default function ProfileHeaderCard({
           {/* User Details */}
           <div className="space-y-1.5 min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl sm:text-2xl font-black text-white truncate">
+              <h1 className="text-xl sm:text-2xl font-black text-[#181A18] dark:text-white truncate">
                 {name || (isRTL ? 'مرحباً بك' : 'Welcome')}
               </h1>
 
@@ -94,7 +94,7 @@ export default function ProfileHeaderCard({
                       ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
                       : kybStatus === 'Pending'
                       ? 'bg-amber-500/20 text-amber-400 border-amber-500/40'
-                      : 'bg-white/10 text-slate-300 border-white/20'
+                      : 'bg-[#F6F4EF] text-[#525855] border-[#E4E1D8] dark:bg-white/10 dark:text-slate-300 dark:border-white/20'
                   }`}
                 >
                   <ShieldCheck className="w-3.5 h-3.5" />
@@ -118,13 +118,13 @@ export default function ProfileHeaderCard({
 
             <div className="flex flex-wrap items-center gap-2 text-xs">
               {/* Role Chip */}
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-white/10 text-white border border-white/10">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-[#DCE7E3] text-[#113932] border border-[#B6CEC6] dark:bg-white/10 dark:text-white dark:border-white/10">
                 {isAdmin ? (
                   <ShieldCheck className="w-3 h-3 text-[#113932]" />
                 ) : isSeller ? (
                   <Store className="w-3 h-3 text-[#D95D39]" />
                 ) : (
-                  <ShoppingBag className="w-3 h-3 text-white" />
+                  <ShoppingBag className="w-3 h-3 text-[#113932] dark:text-white" />
                 )}
                 <span>{getRoleLabel(userRole, t)}</span>
               </span>
@@ -147,7 +147,7 @@ export default function ProfileHeaderCard({
 
               {/* Dispatch City */}
               {isSeller && dispatchCity && (
-                <span className="inline-flex items-center gap-1 text-slate-300 text-[11px] bg-white/5 px-2 py-0.5 rounded-md border border-white/10">
+                <span className="inline-flex items-center gap-1 text-[#525855] dark:text-slate-300 text-[11px] bg-[#F6F4EF] dark:bg-white/5 px-2 py-0.5 rounded-md border border-[#E4E1D8] dark:border-white/10">
                   <MapPin className="w-3 h-3 text-[#113932]" />
                   <span>{dispatchCity}</span>
                 </span>
@@ -157,7 +157,7 @@ export default function ProfileHeaderCard({
         </div>
 
         {/* Right: Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-end border-t border-white/10 md:border-0 pt-4 md:pt-0">
+        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-end border-t border-[#E4E1D8] dark:border-white/10 md:border-0 pt-4 md:pt-0">
           {/* View Storefront Link for Sellers */}
           {isSeller && sellerId && (
             <Link
@@ -174,7 +174,7 @@ export default function ProfileHeaderCard({
             <button
               type="button"
               onClick={onEditProfile}
-              className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center gap-1.5 border border-white/15 transition-all shadow-sm"
+              className="px-3.5 py-2 rounded-xl bg-[#F6F4EF] hover:bg-[#DCE7E3] text-[#181A18] dark:bg-white/10 dark:hover:bg-white/20 dark:text-white font-bold text-xs flex items-center gap-1.5 border border-[#E4E1D8] dark:border-white/15 transition-all shadow-xs"
               title={t('profile.editName', 'تعديل الاسم')}
             >
               <Edit3 className="w-3.5 h-3.5" />
@@ -186,7 +186,7 @@ export default function ProfileHeaderCard({
             <button
               type="button"
               onClick={onOpenSettings}
-              className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center gap-1.5 border border-white/15 transition-all shadow-sm"
+              className="px-3.5 py-2 rounded-xl bg-[#F6F4EF] hover:bg-[#DCE7E3] text-[#181A18] dark:bg-white/10 dark:hover:bg-white/20 dark:text-white font-bold text-xs flex items-center gap-1.5 border border-[#E4E1D8] dark:border-white/15 transition-all shadow-xs"
               title={t('profile.accountSettingsShort', 'إعدادات الحساب')}
             >
               <Settings className="w-3.5 h-3.5" />

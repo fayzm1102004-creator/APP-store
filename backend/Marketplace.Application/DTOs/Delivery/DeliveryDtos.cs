@@ -58,8 +58,102 @@ public class CreateCarrierShipmentRequest
     public string FromCity { get; set; } = string.Empty;
     public string ToCity { get; set; } = string.Empty;
     public DeliveryMethod DeliveryMethod { get; set; }
+    public string? RecipientName { get; set; }
+    public string? RecipientPhone { get; set; }
+    public string? AddressFirstLine { get; set; }
+    public string? BuildingNumber { get; set; }
+    public string? Floor { get; set; }
+    public string? Apartment { get; set; }
+    public decimal CodAmount { get; set; }
+    public string? OrderReference { get; set; }
+    public int ItemsCount { get; set; } = 1;
+    public string? Description { get; set; }
+    public bool AllowToOpenPackage { get; set; } = true;
+    public string? PickupAddressFirstLine { get; set; }
+    public string? SellerContactName { get; set; }
+    public string? SellerContactPhone { get; set; }
     public string? PickupPointId { get; set; }
     public int TotalWeightGrams { get; set; }
+}
+
+public class CarrierConnectionStatusDto
+{
+    public string Provider { get; set; } = "Fake";
+    public bool IsLive { get; set; }
+    public string ApiUrl { get; set; } = "https://app.bosta.co";
+    public bool HasApiKey { get; set; }
+    public string? MaskedApiKey { get; set; }
+    public bool HasWebhookSecret { get; set; }
+    public string WebhookPath { get; set; } = "/api/webhooks/bosta";
+    public bool ConnectionOk { get; set; }
+    public int? CitiesCount { get; set; }
+    public string Message { get; set; } = string.Empty;
+    public DateTime CheckedAtUtc { get; set; } = DateTime.UtcNow;
+}
+
+public class CarrierTrackingDetailsDto
+{
+    public string TrackingNumber { get; set; } = string.Empty;
+    public ShipmentStatus Status { get; set; } = ShipmentStatus.Created;
+    public string? RawState { get; set; }
+    public string? CourierName { get; set; }
+    public string? CourierPhone { get; set; }
+    public bool IsLive { get; set; }
+}
+
+public class CarrierAwbResult
+{
+    public bool Success { get; set; }
+    public string TrackingNumber { get; set; } = string.Empty;
+    public string? PdfBase64 { get; set; }
+    public string ContentType { get; set; } = "application/pdf";
+    public string FileName { get; set; } = "bosta-awb.pdf";
+    public string? ErrorMessage { get; set; }
+}
+
+public class CarrierPickupRequestDto
+{
+    public DateTime? ScheduledDate { get; set; }
+    public string ScheduledTimeSlot { get; set; } = "10:00 to 13:00";
+    public string ContactName { get; set; } = string.Empty;
+    public string ContactPhone { get; set; } = string.Empty;
+    public string? City { get; set; }
+    public string? AddressFirstLine { get; set; }
+    public int NumberOfPackages { get; set; } = 1;
+    public string? Notes { get; set; }
+}
+
+public class CarrierPickupResultDto
+{
+    public bool Success { get; set; }
+    public string? PickupId { get; set; }
+    public string? ScheduledDate { get; set; }
+    public string? ScheduledTimeSlot { get; set; }
+    public bool IsLive { get; set; }
+    public string Message { get; set; } = string.Empty;
+}
+
+public class CreateReturnShipmentRequest
+{
+    public int OriginalShipmentId { get; set; }
+    public string OriginalTrackingNumber { get; set; } = string.Empty;
+    public string BuyerCity { get; set; } = string.Empty;
+    public string BuyerAddressFirstLine { get; set; } = string.Empty;
+    public string BuyerName { get; set; } = string.Empty;
+    public string BuyerPhone { get; set; } = string.Empty;
+    public string SellerCity { get; set; } = string.Empty;
+    public string SellerAddressFirstLine { get; set; } = string.Empty;
+    public string SellerName { get; set; } = string.Empty;
+    public string SellerPhone { get; set; } = string.Empty;
+    public string? Reason { get; set; }
+}
+
+public class CarrierReturnShipmentResult
+{
+    public bool Success { get; set; }
+    public string? ReverseTrackingNumber { get; set; }
+    public bool IsLive { get; set; }
+    public string Message { get; set; } = string.Empty;
 }
 
 public class CarrierShipmentCreationResult

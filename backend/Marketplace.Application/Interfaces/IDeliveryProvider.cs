@@ -13,5 +13,10 @@ public interface IDeliveryProvider
     Task<DeliveryTariffQuoteDto> CalculateTariffAsync(DeliveryTariffRequest request);
     Task<CarrierShipmentCreationResult> CreateShipmentAsync(CreateCarrierShipmentRequest request);
     Task<ShipmentStatus> GetShipmentStatusAsync(string trackingNumber);
+    Task<CarrierTrackingDetailsDto> GetTrackingDetailsAsync(string trackingNumber);
+    Task<CarrierAwbResult> GetAwbPdfAsync(string trackingNumber);
     Task<bool> CancelShipmentAsync(string trackingNumber);
+    Task<CarrierConnectionStatusDto> TestConnectionAsync();
+    Task<CarrierPickupResultDto> RequestPickupAsync(CarrierPickupRequestDto request);
+    Task<CarrierReturnShipmentResult> CreateReturnShipmentAsync(CreateReturnShipmentRequest request);
 }

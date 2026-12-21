@@ -222,15 +222,15 @@ export default function Navbar({ isStorefrontEnabled = true }) {
   return (
     <header className="sticky top-0 z-40 w-full shadow-sm">
       {/* =========================================================================
-          LEVEL 1: SLIM ANNOUNCEMENT BAR (Dark Charcoal #181A18)
+          LEVEL 1: SLIM ANNOUNCEMENT BAR (Soft Calm Sage in Light, Charcoal in Dark)
           Minimal text, subtle details, clear RTL alignment
           ========================================================================= */}
-      <div className="bg-[#181A18] text-[#DCE7E3] border-b border-[#2E3532] text-xs">
+      <div className="bg-[#DCE7E3] text-[#113932] border-b border-[#B6CEC6] dark:bg-[#181A18] dark:text-[#DCE7E3] dark:border-[#2E3532] text-xs">
         <div className="max-w-[1440px] w-[calc(100%-48px)] mx-auto h-9 flex items-center justify-between gap-4">
           {/* RTL Right (Start): Minimal text & trust promise */}
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5 font-medium text-[#DCE7E3]">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#D95D39] flex-shrink-0" />
+            <div className="flex items-center gap-1.5 font-semibold text-[#113932] dark:text-[#DCE7E3]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#113932] dark:text-[#D95D39] flex-shrink-0" />
               <span>
                 {userRole === 'Seller'
                   ? t('seller.portalBanner')
@@ -243,9 +243,9 @@ export default function Navbar({ isStorefrontEnabled = true }) {
             </div>
             {isShoppingMode && (
               <>
-                <span className="hidden lg:inline text-white/20">|</span>
-                <div className="hidden lg:flex items-center gap-1.5 text-[#DCE7E3]/70 text-[11px]">
-                  <Truck className="w-3.5 h-3.5 text-[#D95D39] flex-shrink-0" />
+                <span className="hidden lg:inline text-[#113932]/25 dark:text-white/20">|</span>
+                <div className="hidden lg:flex items-center gap-1.5 text-[#525855] dark:text-[#DCE7E3]/70 text-[11px]">
+                  <Truck className="w-3.5 h-3.5 text-[#113932] dark:text-[#D95D39] flex-shrink-0" />
                   <span>
                     {isRTL ? 'توصيل موثوق عبر بوسطة' : 'Fast Delivery via Bosta'}
                   </span>
@@ -259,40 +259,40 @@ export default function Navbar({ isStorefrontEnabled = true }) {
             {/* Delivery Location (Storefront / Buyer only) */}
             {isShoppingMode && (
               <>
-                <div className="flex items-center gap-1.5 text-[#DCE7E3]/80 hover:text-white transition-colors">
-                  <MapPin className="w-3 h-3 text-[#D95D39] flex-shrink-0" />
-                  <span className="text-[#DCE7E3]/60">{isRTL ? 'التوصيل إلى:' : 'Deliver to:'}</span>
-                  <span className="font-semibold text-white">{displayCity}</span>
+                <div className="flex items-center gap-1.5 text-[#525855] dark:text-[#DCE7E3]/80 transition-colors">
+                  <MapPin className="w-3 h-3 text-[#113932] dark:text-[#D95D39] flex-shrink-0" />
+                  <span className="text-[#525855] dark:text-[#DCE7E3]/60">{isRTL ? 'التوصيل إلى:' : 'Deliver to:'}</span>
+                  <span className="font-bold text-[#113932] dark:text-white">{displayCity}</span>
                 </div>
 
-                <span className="text-white/20">|</span>
+                <span className="text-[#113932]/25 dark:text-white/20">|</span>
               </>
             )}
 
             {/* Language Switcher */}
             <button
               onClick={handleLanguageToggle}
-              className="flex items-center gap-1 text-[#DCE7E3]/90 hover:text-[#D95D39] transition-colors font-semibold"
+              className="flex items-center gap-1 text-[#113932] hover:text-[#0C2924] dark:text-[#DCE7E3]/90 dark:hover:text-[#D95D39] transition-colors font-semibold"
               title={isRTL ? 'Switch to English' : 'التحويل للعربية'}
             >
-              <Globe className="w-3 h-3 text-[#D95D39]" />
+              <Globe className="w-3 h-3 text-[#113932] dark:text-[#D95D39]" />
               <span>{isRTL ? 'English' : 'العربية'}</span>
             </button>
 
-            <span className="text-white/20">|</span>
+            <span className="text-[#113932]/25 dark:text-white/20">|</span>
 
             {/* Light / Dark Mode Toggle */}
             <button
               type="button"
               onClick={toggleTheme}
-              className="flex items-center gap-1 text-[#DCE7E3]/90 hover:text-[#D95D39] transition-colors font-semibold cursor-pointer"
+              className="flex items-center gap-1 text-[#113932] hover:text-[#0C2924] dark:text-[#DCE7E3]/90 dark:hover:text-[#D95D39] transition-colors font-semibold cursor-pointer"
               title={isDark ? t('common.lightMode') : t('common.darkMode')}
               aria-label={isDark ? t('common.lightMode') : t('common.darkMode')}
             >
               {isDark ? (
                 <Sun className="w-3.5 h-3.5 text-[#D99B26]" />
               ) : (
-                <Moon className="w-3.5 h-3.5 text-[#DCE7E3]" />
+                <Moon className="w-3.5 h-3.5 text-[#113932]" />
               )}
               <span className="hidden sm:inline">
                 {isDark ? t('common.lightMode') : t('common.darkMode')}
@@ -302,12 +302,12 @@ export default function Navbar({ isStorefrontEnabled = true }) {
             {/* Sell With Us link (Guests only) */}
             {!isAuthenticated && isStorefrontEnabled && (
               <>
-                <span className="hidden md:inline text-white/20">|</span>
+                <span className="hidden md:inline text-[#113932]/25 dark:text-white/20">|</span>
                 <Link
                   to="/register?role=Seller"
-                  className="hidden md:flex items-center gap-1 text-[#DCE7E3]/80 hover:text-white transition-colors"
+                  className="hidden md:flex items-center gap-1 text-[#113932] hover:text-[#0C2924] dark:text-[#DCE7E3]/80 dark:hover:text-white font-semibold transition-colors"
                 >
-                  <Store className="w-3 h-3 text-[#D95D39]" />
+                  <Store className="w-3 h-3 text-[#113932] dark:text-[#D95D39]" />
                   <span>{t('home.sellWithUs')}</span>
                 </Link>
               </>
@@ -692,7 +692,7 @@ export default function Navbar({ isStorefrontEnabled = true }) {
               {/* All Categories Button */}
               <Link
                 to="/categories"
-                className="flex items-center gap-2 px-3.5 py-2 my-1.5 rounded-lg bg-[#181A18] hover:bg-[#2A302D] text-white font-bold text-xs transition-colors shadow-sm flex-shrink-0"
+                className="flex items-center gap-2 px-3.5 py-2 my-1.5 rounded-lg bg-[#113932] hover:bg-[#0C2924] text-white font-bold text-xs transition-colors shadow-sm flex-shrink-0"
               >
                 <Grid className="w-3.5 h-3.5 text-[#D95D39]" />
                 <span>{t('nav.categories')}</span>

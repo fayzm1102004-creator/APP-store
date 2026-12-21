@@ -316,6 +316,71 @@ public class FakeDeliveryProvider : IDeliveryProvider
         return Task.FromResult(ShipmentStatus.Created);
     }
 
+    public async Task<CarrierTrackingDetailsDto> GetTrackingDetailsAsync(string trackingNumber)
+    {
+        var status = await GetShipmentStatusAsync(trackingNumber);
+        return new CarrierTrackingDetailsDto
+        {
+            TrackingNumber = trackingNumber,
+            Status = status,
+            RawState = status.ToString(),
+            IsLive = false
+        };
+    }
+
+    public Task<CarrierAwbResult> GetAwbPdfAsync(string trackingNumber)
+    {
+        return Task.FromResult(new CarrierAwbResult
+        {
+            Success = false,
+            TrackingNumber = trackingNumber,
+            ErrorMessage = "Bosta live provider is not active. Configure Delivery__Provider=Bosta and Delivery__BostaApiKey to download official Bosta AWB PDFs."
+        });
+    }
+
+    public Task<CarrierConnectionStatusDto> TestConnectionAsync()
+    {
+        return Task.FromResult(new CarrierConnectionStatusDto
+        {
+            Provider = "Fake",
+            IsLive = false,
+            ApiUrl = "local://mock",
+            HasApiKey = false,
+            HasWebhookSecret = false,
+            ConnectionOk = true,
+            CitiesCount = Cities.Count,
+            Message = "Running in local mock mode (FakeDeliveryProvider).",
+            CheckedAtUtc = DateTime.UtcNow
+        });
+    }
+
+    public Task<CarrierPickupResultDto> RequestPickupAsync(CarrierPickupRequestDto request)
+    {
+        var date = (request.ScheduledDate ?? DateTime.UtcNow.AddDays(1)).ToString("yyyy-MM-dd");
+        long seq = Interlocked.Increment(ref _trackingSequence);
+        return Task.FromResult(new CarrierPickupResultDto
+        {
+            Success = true,
+            PickupId = $"MOCK-PKP-{seq}",
+            ScheduledDate = date,
+            ScheduledTimeSlot = request.ScheduledTimeSlot,
+            IsLive = false,
+            Message = $"Mock pickup scheduled for {date} ({request.ScheduledTimeSlot})."
+        });
+    }
+
+    public Task<CarrierReturnShipmentResult> CreateReturnShipmentAsync(CreateReturnShipmentRequest request)
+    {
+        long seq = Interlocked.Increment(ref _trackingSequence);
+        return Task.FromResult(new CarrierReturnShipmentResult
+        {
+            Success = true,
+            ReverseTrackingNumber = $"BOSTA-RET-{GetCityCode(request.BuyerCity)}-{seq}",
+            IsLive = false,
+            Message = "Mock reverse return shipment created."
+        });
+    }
+
     public Task<bool> CancelShipmentAsync(string trackingNumber)
     {
         ShipmentStatuses[trackingNumber] = ShipmentStatus.Cancelled;

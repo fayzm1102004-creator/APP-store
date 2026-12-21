@@ -22,7 +22,7 @@ export default function AuthHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-[#181A18] text-white shadow-md border-b border-[#2E3532]">
+    <header className="sticky top-0 z-40 bg-white/95 text-[#181A18] border-b border-[#E4E1D8] dark:bg-[#181A18] dark:text-white dark:border-[#2E3532] shadow-xs backdrop-blur-sm">
       <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
         {/* Brand Logo */}
         <Link to="/" className="flex items-center gap-2 group flex-shrink-0" title={t('nav.home')}>
@@ -30,14 +30,14 @@ export default function AuthHeader() {
             {isRTL ? 'س' : 'M'}
           </div>
           <div className="flex flex-col">
-            <span className="font-black text-xl tracking-tight leading-none text-white flex items-center gap-1">
+            <span className="font-black text-xl tracking-tight leading-none text-[#181A18] dark:text-white flex items-center gap-1">
               {isRTL ? (
                 <>سوق <span className="text-[#D95D39]">مصر</span></>
               ) : (
                 <>Egypt <span className="text-[#D95D39]">Market</span></>
               )}
             </span>
-            <span className="text-[10px] text-[#DCE7E3]/70 font-medium tracking-wider uppercase">
+            <span className="text-[10px] text-[#525855] dark:text-[#DCE7E3]/70 font-medium tracking-wider uppercase">
               {isRTL ? 'سوق إلكتروني مصري' : 'Egyptian Marketplace'}
             </span>
           </div>
@@ -47,7 +47,7 @@ export default function AuthHeader() {
         <div className="flex items-center gap-2 sm:gap-3">
           <Link
             to={returnUrl}
-            className="flex items-center gap-1.5 text-xs font-semibold text-[#DCE7E3] hover:text-white px-2.5 sm:px-3 py-1.5 rounded-lg hover:bg-[#2A302D] transition-colors"
+            className="flex items-center gap-1.5 text-xs font-semibold text-[#525855] hover:text-[#113932] dark:text-[#DCE7E3] dark:hover:text-white px-2.5 sm:px-3 py-1.5 rounded-lg hover:bg-[#F6F4EF] dark:hover:bg-[#2A302D] transition-colors"
           >
             {isRTL ? (
               <ArrowRight className="w-4 h-4 text-[#D95D39]" />

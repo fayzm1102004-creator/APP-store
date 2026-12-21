@@ -393,7 +393,7 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
         <div
           role="tablist"
           aria-label={t('auth.portalBadge')}
-          className="inline-flex p-1 rounded-2xl bg-[#181A18]/85 border border-[#D95D39]/40 shadow-xl backdrop-blur-md"
+          className="inline-flex p-1 rounded-2xl bg-white/95 dark:bg-[#181A18]/85 border border-[#E4E1D8] dark:border-[#D95D39]/40 shadow-md dark:shadow-xl backdrop-blur-md"
         >
           <button
             type="button"
@@ -403,7 +403,7 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
             className={`px-4 sm:px-5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
               !isFlipped
                 ? 'bg-gradient-to-r from-[#113932] to-[#0C2924] text-[#F6F4EF] shadow-md border border-[#D95D39]/60'
-                : 'text-[#E4E1D8]/80 hover:text-[#F6F4EF]'
+                : 'text-[#525855] hover:text-[#113932] dark:text-[#E4E1D8]/80 dark:hover:text-[#F6F4EF]'
             }`}
           >
             {t('auth.login')}
@@ -416,7 +416,7 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
             className={`px-4 sm:px-5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
               isFlipped
                 ? 'bg-gradient-to-r from-[#113932] to-[#0C2924] text-[#F6F4EF] shadow-md border border-[#D95D39]/60'
-                : 'text-[#E4E1D8]/80 hover:text-[#F6F4EF]'
+                : 'text-[#525855] hover:text-[#113932] dark:text-[#E4E1D8]/80 dark:hover:text-[#F6F4EF]'
             }`}
           >
             {t('auth.register')}
@@ -1064,7 +1064,7 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
       {/* Dev-Mode Environment Indicator (Strictly Dev-Only, Outside Card, No Secrets) */}
       {import.meta.env.DEV && (
         <div className="text-center mt-4">
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#181A18]/80 border border-[#D95D39]/35 text-[#E4E1D8]/80 font-mono text-[11px]">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 dark:bg-[#181A18]/80 border border-[#E4E1D8] dark:border-[#D95D39]/35 text-[#525855] dark:text-[#E4E1D8]/80 font-mono text-[11px]">
             <ShieldCheck className="w-3.5 h-3.5 text-[#D95D39]" />
             <span>Dev Environment</span>
           </span>

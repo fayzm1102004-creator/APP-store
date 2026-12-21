@@ -521,27 +521,27 @@ export default function BuyerOrdersPage() {
                     } overflow-hidden`}
                   >
                     {/* Order Header */}
-                    <div className="bg-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+                    <div className="bg-[#F6F4EF] text-[#181A18] border-b border-[#E4E1D8] dark:bg-[#212523] dark:text-white dark:border-[#2E3532] px-6 py-4 flex flex-wrap items-center justify-between gap-4">
                       <div className="flex flex-wrap items-center gap-4 text-xs">
                         <div>
                           <span className="text-slate-400 block text-[10px] uppercase font-bold">
                             {t('orders.orderNumber', { id: '' })}
                           </span>
-                          <span className="font-mono font-black text-sm text-white">#{order.id}</span>
+                          <span className="font-mono font-black text-sm text-[#181A18] dark:text-white">#{order.id}</span>
                         </div>
 
-                        <div className="hidden sm:block border-s border-slate-700 ps-4">
+                        <div className="hidden sm:block border-s border-[#E4E1D8] dark:border-slate-700 ps-4">
                           <span className="text-slate-400 block text-[10px] uppercase font-bold">
                             {t('common.date')}
                           </span>
-                          <span className="font-medium text-slate-200">{formattedDate}</span>
+                          <span className="font-medium text-[#525855] dark:text-slate-200">{formattedDate}</span>
                         </div>
 
-                        <div className="hidden md:block border-s border-slate-700 ps-4">
+                        <div className="hidden md:block border-s border-[#E4E1D8] dark:border-slate-700 ps-4">
                           <span className="text-slate-400 block text-[10px] uppercase font-bold">
                             {t('checkout.deliveryMethod')}
                           </span>
-                          <span className="font-semibold text-orange-400">
+                          <span className="font-semibold text-[#113932] dark:text-orange-400">
                             {getDeliveryMethodLabel(order.deliveryMethod, t)}
                           </span>
                         </div>
@@ -588,7 +588,7 @@ export default function BuyerOrdersPage() {
 
                         <button
                           onClick={() => setInvoiceOrder(order)}
-                          className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"
+                          className="px-3 py-1.5 bg-white hover:bg-[#DCE7E3] text-[#181A18] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border border-[#E4E1D8] dark:border-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors"
                         >
                           <Printer className="w-3.5 h-3.5 text-slate-300" />
                           <span>{t('invoice.print')}</span>

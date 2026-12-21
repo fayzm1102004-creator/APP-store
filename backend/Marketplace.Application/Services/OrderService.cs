@@ -416,7 +416,19 @@ public class OrderService : IOrderService
                     ToCity = destinationCity,
                     DeliveryMethod = deliveryMethod,
                     PickupPointId = pickupPointId,
-                    TotalWeightGrams = parcelWeightGrams
+                    TotalWeightGrams = parcelWeightGrams,
+                    RecipientName = request.RecipientName,
+                    RecipientPhone = request.RecipientPhone,
+                    AddressFirstLine = addressLine ?? destinationStreetBuilding,
+                    BuildingNumber = request.BuildingNumber,
+                    Floor = request.Floor,
+                    Apartment = request.Apartment,
+                    CodAmount = paymentMethod == PaymentMethod.OnReceipt ? parcelItemsSubtotal : 0m,
+                    ItemsCount = group.Sum(x => x.Quantity),
+                    Description = string.Join(", ", group.Select(x => x.Product.Name).Take(3)),
+                    AllowToOpenPackage = true,
+                    PickupAddressFirstLine = profile?.DispatchAddress,
+                    SellerContactPhone = profile?.ContactPhone
                 });
 
                 decimal deliveryCost = carrierShipment.DeliveryCost;

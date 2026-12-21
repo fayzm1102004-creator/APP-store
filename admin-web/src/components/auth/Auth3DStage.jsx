@@ -104,7 +104,7 @@ export default function Auth3DStage({
     <div className="relative flex flex-col items-center justify-center w-full py-4 sm:py-8">
       {/* Ambient Crimson & Gold Orbs + Subtle Depth Particles */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden z-0" aria-hidden="true">
-        <div className="absolute -top-28 end-1/5 w-80 h-80 sm:w-[440px] sm:h-[440px] rounded-full bg-[#0C2924]/30 blur-[120px]" />
+        <div className="absolute -top-28 end-1/5 w-80 h-80 sm:w-[440px] sm:h-[440px] rounded-full bg-[#113932]/10 dark:bg-[#0C2924]/30 blur-[120px]" />
         <div className="absolute -bottom-24 start-1/5 w-80 h-80 sm:w-[400px] sm:h-[400px] rounded-full bg-[#D95D39]/15 blur-[120px]" />
         <div className="hidden md:block absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full border border-[#D95D39]/10" />
         <div className="hidden md:block absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[740px] h-[740px] rounded-full border border-[#113932]/10" />
@@ -128,7 +128,7 @@ export default function Auth3DStage({
           className="hidden md:block float-3d-layer pointer-events-none absolute -top-7 -end-10 z-30 select-none"
           style={{ transform: 'translateZ(70px)' }}
         >
-          <div className={`anim-float-a w-16 h-16 drop-shadow-[0_14px_22px_rgba(0,0,0,0.65)] ${bagReacting ? 'bag-react' : ''}`}>
+          <div className={`anim-float-a w-16 h-16 drop-shadow-[0_10px_18px_rgba(17,57,50,0.22)] dark:drop-shadow-[0_14px_22px_rgba(0,0,0,0.65)] ${bagReacting ? 'bag-react' : ''}`}>
             <svg viewBox="0 0 64 64" className="w-full h-full overflow-visible">
               <defs>
                 <linearGradient id="egyBagGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -150,7 +150,7 @@ export default function Auth3DStage({
           className="hidden md:block float-3d-layer pointer-events-none absolute -bottom-6 -start-9 z-30 select-none"
           style={{ transform: 'translateZ(75px)' }}
         >
-          <div className={`anim-float-d w-14 h-14 drop-shadow-[0_14px_22px_rgba(0,0,0,0.65)] ${lockEngaged ? 'lock-engaged' : ''}`}>
+          <div className={`anim-float-d w-14 h-14 drop-shadow-[0_10px_18px_rgba(17,57,50,0.22)] dark:drop-shadow-[0_14px_22px_rgba(0,0,0,0.65)] ${lockEngaged ? 'lock-engaged' : ''}`}>
             <svg viewBox="0 0 64 64" className="w-full h-full overflow-visible">
               <path d="M21 28 V21 C21 14 43 14 43 21 V28" fill="none" stroke="#D95D39" strokeWidth="4" strokeLinecap="round" />
               <rect x="14" y="28" width="36" height="28" rx="8" fill="#181A18" stroke="#D95D39" strokeWidth="2" />

@@ -54,6 +54,8 @@ import {
   addToCodBlacklist,
   removeFromCodBlacklist,
 } from '../../api/adminApi';
+import { syncBostaShipment, downloadBostaAwb, cancelBostaShipment, createBostaReturnPickup } from '../../api/adminApi';
+import BostaControlCard from '../../components/admin/BostaControlCard';
 import {
   getTwoFactorStatus,
   setupTwoFactor,
@@ -606,6 +608,100 @@ export default function AdminPortalPage() {
     }
   };
 
+  // Bosta Live Shipment Control Handlers
+  const [bostaBusyId, setBostaBusyId] = useState(null);
+
+  const handleSyncBostaShipment = async (shipment) => {
+    setBostaBusyId(shipment.id);
+    try {
+      const res = await syncBostaShipment(shipment.id);
+      setBannerMsg({
+        type: 'success',
+        text: `${t('bosta.syncSuccess')} (#${shipment.id} → ${res.data?.status || ''})`,
+      });
+      fetchShipments(shipmentPage);
+    } catch (err) {
+      setBannerMsg({
+        type: 'error',
+        text: err?.response?.data?.error || t('common.error'),
+      });
+    } finally {
+      setBostaBusyId(null);
+    }
+  };
+
+  const handleDownloadBostaAwb = async (shipment) => {
+    setBostaBusyId(shipment.id);
+    try {
+      const res = await downloadBostaAwb(shipment.id);
+      const base64 = res.data?.pdfBase64;
+      if (!base64) {
+        throw new Error(t('common.error'));
+      }
+      const byteCharacters = atob(base64);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i += 1) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const blob = new Blob([new Uint8Array(byteNumbers)], { type: 'application/pdf' });
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = res.data?.fileName || `bosta-awb-${shipment.trackingNumber || shipment.id}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+    } catch (err) {
+      setBannerMsg({
+        type: 'error',
+        text: err?.response?.data?.error || err?.message || t('common.error'),
+      });
+    } finally {
+      setBostaBusyId(null);
+    }
+  };
+
+  const handleCancelBostaShipment = async (shipment) => {
+    if (!window.confirm(t('bosta.cancelConfirm', { id: shipment.id }))) return;
+    setBostaBusyId(shipment.id);
+    try {
+      await cancelBostaShipment(shipment.id);
+      setBannerMsg({
+        type: 'success',
+        text: t('bosta.cancelSuccess'),
+      });
+      fetchShipments(shipmentPage);
+    } catch (err) {
+      setBannerMsg({
+        type: 'error',
+        text: err?.response?.data?.error || t('common.error'),
+      });
+    } finally {
+      setBostaBusyId(null);
+    }
+  };
+
+  const handleCreateBostaReturn = async (shipment) => {
+    if (!window.confirm(t('bosta.returnPickupConfirm', { id: shipment.id }))) return;
+    setBostaBusyId(shipment.id);
+    try {
+      const res = await createBostaReturnPickup(shipment.id, shipment.returnReason || undefined);
+      setBannerMsg({
+        type: 'success',
+        text: t('bosta.returnPickupSuccess', { tracking: res.data?.reverseTrackingNumber || '' }),
+      });
+      fetchShipments(shipmentPage);
+    } catch (err) {
+      setBannerMsg({
+        type: 'error',
+        text: err?.response?.data?.error || t('common.error'),
+      });
+    } finally {
+      setBostaBusyId(null);
+    }
+  };
+
   // Handle Payout Processing
   const handleProcessPayout = async (e) => {
     e.preventDefault();
@@ -669,7 +765,7 @@ export default function AdminPortalPage() {
   return (
     <div className="space-y-6 pb-20">
       {/* Top Header */}
-      <div className="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
+      <div className="bg-white text-[#181A18] border border-[#E4E1D8] dark:bg-[#212523] dark:text-white dark:border-[#2E3532] rounded-3xl p-6 sm:p-8 shadow-sm dark:shadow-xl relative overflow-hidden">
         <div className="absolute top-0 end-0 -mt-8 -me-8 w-60 h-60 bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
@@ -692,7 +788,7 @@ export default function AdminPortalPage() {
             <button
               onClick={fetchData}
               disabled={refreshing}
-              className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-2 border border-slate-700 transition-all disabled:opacity-50"
+              className="px-4 py-2.5 rounded-xl bg-[#F6F4EF] hover:bg-[#DCE7E3] text-[#181A18] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-2 border border-[#E4E1D8] dark:border-slate-700 transition-all disabled:opacity-50"
             >
               <RefreshCw className={`w-4 h-4 text-orange-400 ${refreshing ? 'animate-spin' : ''}`} />
               <span>{t('common.refresh')}</span>
@@ -701,13 +797,13 @@ export default function AdminPortalPage() {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex gap-2 sm:gap-4 mt-6 pt-6 border-t border-slate-800 overflow-x-auto text-xs font-bold">
+        <div className="flex gap-2 sm:gap-4 mt-6 pt-6 border-t border-[#E4E1D8] dark:border-slate-800 overflow-x-auto text-xs font-bold">
           <button
             onClick={() => setActiveTab('kpis')}
             className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'kpis'
                 ? 'bg-red-600 text-white shadow-lg shadow-red-600/30 font-black'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                : 'text-[#525855] hover:text-[#113932] hover:bg-[#F6F4EF] dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/60'
             }`}
           >
             <TrendingUp className="w-4 h-4" />
@@ -719,7 +815,7 @@ export default function AdminPortalPage() {
             className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'users'
                 ? 'bg-red-600 text-white shadow-lg shadow-red-600/30 font-black'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                : 'text-[#525855] hover:text-[#113932] hover:bg-[#F6F4EF] dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/60'
             }`}
           >
             <Users className="w-4 h-4" />
@@ -731,7 +827,7 @@ export default function AdminPortalPage() {
             className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'payouts'
                 ? 'bg-red-600 text-white shadow-lg shadow-red-600/30 font-black'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                : 'text-[#525855] hover:text-[#113932] hover:bg-[#F6F4EF] dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/60'
             }`}
           >
             <CreditCard className="w-4 h-4" />
@@ -743,7 +839,7 @@ export default function AdminPortalPage() {
             className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'reviews'
                 ? 'bg-red-600 text-white shadow-lg shadow-red-600/30 font-black'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                : 'text-[#525855] hover:text-[#113932] hover:bg-[#F6F4EF] dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/60'
             }`}
           >
             <MessageSquare className="w-4 h-4" />
@@ -760,7 +856,7 @@ export default function AdminPortalPage() {
             className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'categories'
                 ? 'bg-red-600 text-white shadow-lg shadow-red-600/30 font-black'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                : 'text-[#525855] hover:text-[#113932] hover:bg-[#F6F4EF] dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/60'
             }`}
           >
             <Layers className="w-4 h-4" />
@@ -772,7 +868,7 @@ export default function AdminPortalPage() {
             className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'audit-logs'
                 ? 'bg-red-600 text-white shadow-lg shadow-red-600/30 font-black'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                : 'text-[#525855] hover:text-[#113932] hover:bg-[#F6F4EF] dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/60'
             }`}
           >
             <ClipboardList className="w-4 h-4" />
@@ -784,7 +880,7 @@ export default function AdminPortalPage() {
             className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'shipments'
                 ? 'bg-red-600 text-white shadow-lg shadow-red-600/30 font-black'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                : 'text-[#525855] hover:text-[#113932] hover:bg-[#F6F4EF] dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/60'
             }`}
           >
             <Truck className="w-4 h-4" />
@@ -796,7 +892,7 @@ export default function AdminPortalPage() {
             className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'cod-blacklist'
                 ? 'bg-red-600 text-white shadow-lg shadow-red-600/30 font-black'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                : 'text-[#525855] hover:text-[#113932] hover:bg-[#F6F4EF] dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/60'
             }`}
           >
             <ShieldAlert className="w-4 h-4" />
@@ -808,7 +904,7 @@ export default function AdminPortalPage() {
             className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
               activeTab === 'security'
                 ? 'bg-red-600 text-white shadow-lg shadow-red-600/30 font-black'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                : 'text-[#525855] hover:text-[#113932] hover:bg-[#F6F4EF] dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/60'
             }`}
           >
             <ShieldCheck className="w-4 h-4" />
@@ -2165,6 +2261,9 @@ export default function AdminPortalPage() {
               </button>
             </div>
 
+            {/* Bosta Live API v2 Control Panel */}
+            <BostaControlCard />
+
             {/* Shipment Filters */}
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-2xl border border-slate-100 text-xs">
               <div>
@@ -2378,10 +2477,50 @@ export default function AdminPortalPage() {
                           <button
                             type="button"
                             onClick={() => handleOpenShipmentModal(s)}
-                            className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-sm transition-all whitespace-nowrap"
+                            className="px-3 py-1.5 bg-[#113932] hover:bg-[#0C2924] text-white rounded-xl text-xs font-bold shadow-xs transition-all whitespace-nowrap cursor-pointer"
                           >
                             {isRTL ? 'تعديل / تسوية' : 'Manage'}
                           </button>
+                          {s.trackingNumber && (
+                            <div className="flex flex-wrap items-center justify-center gap-1 mt-1.5">
+                              <button
+                                type="button"
+                                disabled={bostaBusyId === s.id}
+                                onClick={() => handleSyncBostaShipment(s)}
+                                className="px-2 py-1 rounded-lg bg-[#DCE7E3] hover:bg-[#B6CEC6] text-[#113932] text-[10px] font-bold transition-colors disabled:opacity-40 whitespace-nowrap cursor-pointer"
+                              >
+                                {t('bosta.syncBtn')}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={bostaBusyId === s.id}
+                                onClick={() => handleDownloadBostaAwb(s)}
+                                className="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-bold transition-colors disabled:opacity-40 whitespace-nowrap cursor-pointer"
+                              >
+                                {t('bosta.awbBtn')}
+                              </button>
+                              {(s.status === 'Delivered' || s.status === 'Returned') && (
+                                <button
+                                  type="button"
+                                  disabled={bostaBusyId === s.id}
+                                  onClick={() => handleCreateBostaReturn(s)}
+                                  className="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-[10px] font-bold transition-colors disabled:opacity-40 whitespace-nowrap cursor-pointer"
+                                >
+                                  {t('bosta.returnPickupBtn')}
+                                </button>
+                              )}
+                              {s.status !== 'Delivered' && s.status !== 'Cancelled' && (
+                                <button
+                                  type="button"
+                                  disabled={bostaBusyId === s.id}
+                                  onClick={() => handleCancelBostaShipment(s)}
+                                  className="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-[10px] font-bold transition-colors disabled:opacity-40 whitespace-nowrap cursor-pointer"
+                                >
+                                  {t('bosta.cancelBtn')}
+                                </button>
+                              )}
+                            </div>
+                          )}
                         </td>
                       </tr>
                     ))}

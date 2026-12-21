@@ -13,13 +13,13 @@ export default function Footer() {
 
   if (!isShoppingMode) {
     return (
-      <footer className="bg-[#181A18] text-[#DCE7E3] border-t border-[#2E3532] mt-16">
+      <footer className="bg-white text-[#525855] border-t border-[#E4E1D8] dark:bg-[#181A18] dark:text-[#DCE7E3] dark:border-[#2E3532] mt-16">
         <div className="max-w-[1440px] w-[calc(100%-48px)] mx-auto py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
           <div className="flex items-center gap-2.5">
             <div className="w-7 h-7 rounded-lg bg-[#113932] flex items-center justify-center font-black text-white shadow-sm">
               {isRTL ? 'س' : 'M'}
             </div>
-            <span className="font-bold text-white">
+            <span className="font-bold text-[#181A18] dark:text-white">
               {userRole === 'Seller' ? t('seller.portalSubtitle') : t('nav.adminPortal')}
             </span>
             <span className="text-[#858C88] hidden md:inline">•</span>
@@ -29,7 +29,7 @@ export default function Footer() {
           </div>
 
           {userRole === 'Seller' && (
-            <div className="flex flex-wrap items-center justify-center gap-4 text-[#DCE7E3]/80">
+            <div className="flex flex-wrap items-center justify-center gap-4 text-[#525855] dark:text-[#DCE7E3]/80">
               <Link to="/seller/dashboard" className="hover:text-[#2E8B78] transition-colors">
                 {t('seller.dashboard')}
               </Link>
@@ -56,16 +56,16 @@ export default function Footer() {
   }
 
   return (
-    <footer className="bg-[#181A18] text-[#DCE7E3] border-t border-[#2E3532] mt-20">
+    <footer className="bg-white text-[#525855] border-t border-[#E4E1D8] dark:bg-[#181A18] dark:text-[#DCE7E3] dark:border-[#2E3532] mt-20">
       {/* 4 Feature Value Props */}
-      <div className="border-b border-[#2E3532] py-8 bg-[#212523]">
+      <div className="border-b border-[#E4E1D8] dark:border-[#2E3532] py-8 bg-[#F6F4EF] dark:bg-[#212523]">
         <div className="max-w-[1440px] w-[calc(100%-48px)] mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-[#113932]/10 border border-[#113932]/25 flex items-center justify-center text-[#113932] flex-shrink-0">
               <Truck className="w-6 h-6" />
             </div>
             <div>
-              <h4 className="font-bold text-white text-sm">
+              <h4 className="font-bold text-[#181A18] dark:text-white text-sm">
                 {isRTL ? 'توصيل لجميع المحافظات' : 'Nationwide Delivery'}
               </h4>
               <p className="text-xs text-[#858C88] mt-0.5">
@@ -79,7 +79,7 @@ export default function Footer() {
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div>
-              <h4 className="font-bold text-white text-sm">
+              <h4 className="font-bold text-[#181A18] dark:text-white text-sm">
                 {isRTL ? 'الدفع عند الاستلام' : 'Cash on Delivery'}
               </h4>
               <p className="text-xs text-[#858C88] mt-0.5">
@@ -89,11 +89,11 @@ export default function Footer() {
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-[#DCE7E3]/10 border border-[#E4E1D8]/25 flex items-center justify-center text-[#DCE7E3] flex-shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-[#DCE7E3] dark:bg-[#DCE7E3]/10 border border-[#B6CEC6] dark:border-[#E4E1D8]/25 flex items-center justify-center text-[#113932] dark:text-[#DCE7E3] flex-shrink-0">
               <RefreshCw className="w-6 h-6" />
             </div>
             <div>
-              <h4 className="font-bold text-white text-sm">
+              <h4 className="font-bold text-[#181A18] dark:text-white text-sm">
                 {isRTL ? 'حماية المستهلك المصري' : 'Consumer Protection'}
               </h4>
               <p className="text-xs text-[#858C88] mt-0.5">
@@ -107,7 +107,7 @@ export default function Footer() {
               <PhoneCall className="w-6 h-6" />
             </div>
             <div>
-              <h4 className="font-bold text-white text-sm">
+              <h4 className="font-bold text-[#181A18] dark:text-white text-sm">
                 {isRTL ? 'دعم محلي على مدار الساعة' : 'Local 24/7 Support'}
               </h4>
               <p className="text-xs text-[#858C88] mt-0.5">
@@ -125,7 +125,7 @@ export default function Footer() {
             <div className="w-8 h-8 rounded-lg bg-[#113932] flex items-center justify-center font-black text-white shadow-md shadow-[#113932]/25">
               {isRTL ? 'س' : 'M'}
             </div>
-            <span className="font-black text-lg text-white">
+            <span className="font-black text-lg text-[#181A18] dark:text-white">
               {isRTL ? (
                 <>سوق <span className="text-[#113932]">مصر</span></>
               ) : (
@@ -138,7 +138,7 @@ export default function Footer() {
               ? 'المنصة المصرية الرائدة للتجارة الإلكترونية متعددة التجار. نربط التجار والمشترين في كافة محافظات مصر مع تجربة تسوق سهلة ومضمونة.'
               : 'The leading Egyptian multi-vendor e-commerce platform connecting buyers and sellers across all Egyptian governorates with seamless Cash on Delivery.'}
           </p>
-          <div className="text-[11px] text-[#858C88] border border-[#2E3532] rounded-lg p-2.5 bg-[#212523]">
+          <div className="text-[11px] text-[#525855] dark:text-[#858C88] border border-[#E4E1D8] dark:border-[#2E3532] rounded-lg p-2.5 bg-[#F6F4EF] dark:bg-[#212523]">
             {isRTL
               ? 'نلتزم بأحكام قانون حماية البيانات الشخصية المصري رقم 151 لسنة 2020، وجميع بياناتك مستضافة ومحمية بالكامل داخل جمهورية مصر العربية.'
               : 'Compliant with Egyptian Personal Data Protection Law (PDPL 151/2020). All user personal data is hosted securely within Egypt.'}
@@ -146,7 +146,7 @@ export default function Footer() {
         </div>
 
         <div>
-          <h5 className="font-bold text-white text-sm mb-3">
+          <h5 className="font-bold text-[#181A18] dark:text-white text-sm mb-3">
             {isRTL ? 'تسوق معنا' : 'Shop With Us'}
           </h5>
           <ul className="space-y-2 text-xs">
@@ -159,7 +159,7 @@ export default function Footer() {
         </div>
 
         <div>
-          <h5 className="font-bold text-white text-sm mb-3">
+          <h5 className="font-bold text-[#181A18] dark:text-white text-sm mb-3">
             {isRTL ? 'بيع في سوق مصر' : 'Sell on Marketplace'}
           </h5>
           <ul className="space-y-2 text-xs">
@@ -173,7 +173,7 @@ export default function Footer() {
         </div>
 
         <div>
-          <h5 className="font-bold text-white text-sm mb-3">
+          <h5 className="font-bold text-[#181A18] dark:text-white text-sm mb-3">
             {isRTL ? 'الخصوصية والأمان' : 'Privacy & Security'}
           </h5>
           <ul className="space-y-2 text-xs">
@@ -184,7 +184,7 @@ export default function Footer() {
       </div>
 
       {/* Copyright Bar */}
-      <div className="border-t border-[#2E3532] py-4 bg-[#212523] text-center text-xs text-[#858C88] flex items-center justify-center gap-1">
+      <div className="border-t border-[#E4E1D8] dark:border-[#2E3532] py-4 bg-[#F6F4EF] dark:bg-[#212523] text-center text-xs text-[#525855] dark:text-[#858C88] flex items-center justify-center gap-1">
         <span>
           {isRTL
             ? `© ${new Date().getFullYear()} سوق مصر - جميع الحقوق محفوظة جمهورية مصر العربية`

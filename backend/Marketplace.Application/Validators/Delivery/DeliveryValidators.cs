@@ -39,3 +39,51 @@ public class CreateCarrierShipmentRequestValidator : AbstractValidator<CreateCar
             .GreaterThan(0).WithMessage("Total weight in grams must be greater than zero.");
     }
 }
+
+public class CreateReturnShipmentRequestValidator : AbstractValidator<CreateReturnShipmentRequest>
+{
+    public CreateReturnShipmentRequestValidator()
+    {
+        RuleFor(x => x.OriginalShipmentId)
+            .GreaterThan(0).WithMessage("Original shipment ID must be greater than zero.");
+
+        RuleFor(x => x.BuyerCity)
+            .NotEmpty().WithMessage("Buyer city is required.")
+            .MaximumLength(100);
+
+        RuleFor(x => x.SellerCity)
+            .NotEmpty().WithMessage("Seller city is required.")
+            .MaximumLength(100);
+
+        RuleFor(x => x.BuyerName)
+            .MaximumLength(120);
+
+        RuleFor(x => x.BuyerPhone)
+            .MaximumLength(30);
+
+        RuleFor(x => x.Reason)
+            .MaximumLength(500);
+    }
+}
+
+public class CarrierPickupRequestDtoValidator : AbstractValidator<CarrierPickupRequestDto>
+{
+    public CarrierPickupRequestDtoValidator()
+    {
+        RuleFor(x => x.ScheduledTimeSlot)
+            .NotEmpty().WithMessage("Scheduled time slot is required.")
+            .MaximumLength(50);
+
+        RuleFor(x => x.NumberOfPackages)
+            .InclusiveBetween(1, 500).WithMessage("Number of packages must be between 1 and 500.");
+
+        RuleFor(x => x.ContactName)
+            .MaximumLength(120);
+
+        RuleFor(x => x.ContactPhone)
+            .MaximumLength(30);
+
+        RuleFor(x => x.Notes)
+            .MaximumLength(500);
+    }
+}

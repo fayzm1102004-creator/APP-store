@@ -68,6 +68,28 @@ export const addToCodBlacklist = (data) =>
 export const removeFromCodBlacklist = (id) =>
   client.delete(`/admin/cod-blacklist/${id}`);
 
+// Bosta Shipping Integration Control (Admin only)
+export const getBostaStatus = () =>
+  client.get('/admin/bosta/status');
+
+export const testBostaConnection = () =>
+  client.post('/admin/bosta/test-connection');
+
+export const syncBostaShipment = (shipmentId) =>
+  client.post(`/admin/bosta/shipments/${shipmentId}/sync`);
+
+export const downloadBostaAwb = (shipmentId) =>
+  client.get(`/admin/bosta/shipments/${shipmentId}/awb`);
+
+export const cancelBostaShipment = (shipmentId) =>
+  client.post(`/admin/bosta/shipments/${shipmentId}/cancel`);
+
+export const requestBostaPickup = (data) =>
+  client.post('/admin/bosta/pickups', data);
+
+export const createBostaReturnPickup = (shipmentId, reason = null) =>
+  client.post(`/admin/bosta/shipments/${shipmentId}/create-return`, { reason });
+
 export default {
   getAdminStats,
   getAdminUsers,
@@ -84,4 +106,11 @@ export default {
   getCodBlacklist,
   addToCodBlacklist,
   removeFromCodBlacklist,
+  getBostaStatus,
+  testBostaConnection,
+  syncBostaShipment,
+  downloadBostaAwb,
+  cancelBostaShipment,
+  requestBostaPickup,
+  createBostaReturnPickup,
 };

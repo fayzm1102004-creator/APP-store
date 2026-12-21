@@ -114,10 +114,11 @@ public static class DependencyInjection
 
         // Delivery Provider
         services.AddSingleton<FakeDeliveryProvider>();
+        services.AddHttpClient<BostaDeliveryProvider>();
         var deliveryProviderName = configuration["Delivery:Provider"] ?? "Fake";
         if (string.Equals(deliveryProviderName, "Bosta", StringComparison.OrdinalIgnoreCase))
         {
-            services.AddHttpClient<IDeliveryProvider, BostaDeliveryProvider>();
+            services.AddTransient<IDeliveryProvider>(sp => sp.GetRequiredService<BostaDeliveryProvider>());
         }
         else
         {
