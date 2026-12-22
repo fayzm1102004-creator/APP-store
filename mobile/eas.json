@@ -17,7 +17,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://marketplacefayez.runasp.net/api"
+        "EXPO_PUBLIC_API_URL": "https://app-store-production-9fa6c1b1.up.railway.app/api"
       }
     },
     "production": {
@@ -25,7 +25,7 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://marketplacefayez.runasp.net/api"
+        "EXPO_PUBLIC_API_URL": "https://app-store-production-9fa6c1b1.up.railway.app/api"
       }
     }
   },
