@@ -159,6 +159,8 @@ async function run() {
         Jwt__Key: 'Stage3IntegrationTestJwtSecretKey_AtLeast32CharsLong!',
         Auth__CodeSecret: 'Stage3IntegrationTestCodeSecret_AtLeast32CharsLong!',
         Auth__RequireVerification: 'false',
+        Email__Provider: 'Console',
+        Sms__Provider: 'Console',
         Database__AutoMigrate: 'false',
         RateLimiting__UploadPermitLimit: '200',
       },

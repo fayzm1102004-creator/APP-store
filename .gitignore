@@ -525,3 +525,7 @@ service-account*.json
 .env.production
 .env.staging
 
+# Local MonsterASP publish output
+publish_monster/
+
+

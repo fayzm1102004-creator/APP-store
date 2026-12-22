@@ -72,12 +72,26 @@ runTest('4. secure_data_extraction_rules.xml excludes both cloud-backup and devi
   assert.strictEqual(xml.includes('<cloud-backup>'), true, 'Must define <cloud-backup>');
   assert.strictEqual(xml.includes('<device-transfer>'), true, 'Must define <device-transfer>');
 
-  // Check exclusion of all paths
-  const cloudMatch = xml.match(/<cloud-backup>[\s\S]*?<exclude\s+path="\."\s*\/>[\s\S]*?<\/cloud-backup>/);
-  assert.notStrictEqual(cloudMatch, null, 'Cloud backup must exclude all paths');
+  // Check exclusion of all required Android 12+ domains (sharedpref, database, root, file)
+  const cloudBlock = xml.match(/<cloud-backup>([\s\S]*?)<\/cloud-backup>/);
+  assert.notStrictEqual(cloudBlock, null, 'Cloud backup block must exist');
+  for (const domain of ['sharedpref', 'database', 'root', 'file']) {
+    assert.strictEqual(
+      new RegExp(`<exclude\\s+domain="${domain}"\\s+path="\\."\\s*/>`).test(cloudBlock[1]),
+      true,
+      `Cloud backup must exclude domain="${domain}" path="."`
+    );
+  }
 
-  const transferMatch = xml.match(/<device-transfer>[\s\S]*?<exclude\s+path="\."\s*\/>[\s\S]*?<\/device-transfer>/);
-  assert.notStrictEqual(transferMatch, null, 'Device-to-device transfer must exclude all paths');
+  const transferBlock = xml.match(/<device-transfer>([\s\S]*?)<\/device-transfer>/);
+  assert.notStrictEqual(transferBlock, null, 'Device-to-device transfer block must exist');
+  for (const domain of ['sharedpref', 'database', 'root', 'file']) {
+    assert.strictEqual(
+      new RegExp(`<exclude\\s+domain="${domain}"\\s+path="\\."\\s*/>`).test(transferBlock[1]),
+      true,
+      `Device-to-device transfer must exclude domain="${domain}" path="."`
+    );
+  }
 });
 
 // 5. Secure Full Backup Content (Android 6.0-11 / API 23-30)

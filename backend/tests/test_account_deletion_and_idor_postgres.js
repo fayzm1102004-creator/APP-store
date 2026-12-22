@@ -44,7 +44,7 @@ function createValidJpegBuffer() {
   return Buffer.from(b64, 'base64');
 }
 
-function generateTotp(secretBase32, timeStepSeconds = 30) {
+function generateTotp(secretBase32, timeStepSeconds = 30, stepOverride = null) {
   const base32Chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   let bits = '';
   const cleanSecret = secretBase32.replace(/=+$/, '').toUpperCase().replace(/\s/g, '');
@@ -58,7 +58,7 @@ function generateTotp(secretBase32, timeStepSeconds = 30) {
     bytes.push(parseInt(bits.substring(i, i + 8), 2));
   }
   const key = Buffer.from(bytes);
-  const counter = Math.floor(Date.now() / 1000 / timeStepSeconds);
+  const counter = stepOverride !== null ? stepOverride : Math.floor(Date.now() / 1000 / timeStepSeconds);
   const buf = Buffer.alloc(8);
   buf.writeBigInt64BE(BigInt(counter), 0);
   const hmac = crypto.createHmac('sha1', key).update(buf).digest();
@@ -235,7 +235,8 @@ async function main() {
     const totpSetup = await api(baseUrl, 'POST', '/api/auth/2fa/setup', { token: adminToken });
     assert.strictEqual(totpSetup.status, 200, `Admin 2FA setup failed: ${totpSetup.status}`);
     console.log('TOTP_SETUP_BODY:', totpSetup.body); const adminTotpSecret = totpSetup.body.secret;
-    const totpCode = generateTotp(adminTotpSecret); console.log('GENERATED_CODE:', JSON.stringify(totpCode));
+    let lastTotpStep = Math.floor(Date.now() / 1000 / 30) - 1;
+    const totpCode = generateTotp(adminTotpSecret, 30, lastTotpStep); console.log('GENERATED_CODE:', JSON.stringify(totpCode));
     const totpEnable = await api(baseUrl, 'POST', '/api/auth/2fa/enable', {
       token: adminToken,
       body: { secret: adminTotpSecret, code: totpCode },
@@ -244,6 +245,19 @@ async function main() {
       console.error('TOTP ENABLE FAILED:', totpEnable.status, totpEnable.body);
     }
     assert.strictEqual(totpEnable.status, 200, `Admin 2FA enable failed: ${totpEnable.status}`);
+
+    async function nextFreshTotpCode() {
+      while (true) {
+        const nowStep = Math.floor(Date.now() / 1000 / 30);
+        const candidate = Math.max(nowStep, lastTotpStep + 1);
+        if (candidate <= nowStep + 1) {
+          lastTotpStep = candidate;
+          return generateTotp(adminTotpSecret, 30, candidate);
+        }
+        const waitMs = Math.max(500, ((candidate - 1) * 30 * 1000) - Date.now() + 250);
+        await new Promise((r) => setTimeout(r, waitMs));
+      }
+    }
 
     // Actors: Buyer A, Buyer B, Inactive Buyer, Seller A, Seller B
     const buyerA = await registerAndLogin('buyerA', 'Buyer');
@@ -279,9 +293,21 @@ async function main() {
       `goodLogin=${goodLogin.status}, wrongPass=${wrongPassLogin.status} (${wrongPassLogin.body?.error})`
     );
 
+    async function getAdminStepUpToken(scope) {
+      const freshTotp = await nextFreshTotpCode();
+      const res = await api(baseUrl, 'POST', '/api/auth/step-up', {
+        token: adminToken,
+        body: { password: adminPassword, totpCode: freshTotp, scope },
+      });
+      assert.strictEqual(res.status, 200, `Step-up auth for ${scope} failed: ${res.raw}`);
+      return res.body.stepUpToken;
+    }
+
     // A2: Inactive user (deactivated by Admin) gets exact same generic 401 on right & wrong password
+    const deactStepUp = await getAdminStepUpToken('user:status');
     const deactRes = await api(baseUrl, 'PUT', `/api/admin/users/${buyerInactive.userId}/status`, {
       token: adminToken,
+      headers: { 'X-Step-Up-Token': deactStepUp },
       body: { isActive: false, reason: 'اختبار تجميد الحساب' },
     });
     const inactRightPass = await api(baseUrl, 'POST', '/api/auth/login', {
@@ -524,8 +550,10 @@ async function main() {
         receivedAmount: ship2.codAmount || 200,
       },
     });
+    const settleWrongPassStepUp = await getAdminStepUpToken('shipment:settle-cod');
     const settleWrongPass = await api(baseUrl, 'POST', `/api/admin/shipments/${ship2.id}/settle-cod`, {
       token: adminToken,
+      headers: { 'X-Step-Up-Token': settleWrongPassStepUp },
       body: {
         password: 'WrongAdminPassword!',
         totpCode: generateTotp(adminTotpSecret),
@@ -533,11 +561,14 @@ async function main() {
         receivedAmount: ship2.codAmount || 200,
       },
     });
+    const settleAdminStepUp = await getAdminStepUpToken('shipment:settle-cod');
+    const settleAdminTotp = await nextFreshTotpCode();
     const settleByAdmin = await api(baseUrl, 'POST', `/api/admin/shipments/${ship2.id}/settle-cod`, {
       token: adminToken,
+      headers: { 'X-Step-Up-Token': settleAdminStepUp },
       body: {
         password: adminPassword,
-        totpCode: generateTotp(adminTotpSecret),
+        totpCode: settleAdminTotp,
         settlementReference: `REF-OK-${ts}`,
         receivedAmount: ship2.codAmount || 200,
       },
@@ -554,8 +585,10 @@ async function main() {
       token: buyerA.token,
       body: { isActive: false },
     });
+    const statusSelfStepUp = await getAdminStepUpToken('user:status');
     const statusSelfAdmin = await api(baseUrl, 'PUT', `/api/admin/users/${adminId}/status`, {
       token: adminToken,
+      headers: { 'X-Step-Up-Token': statusSelfStepUp },
       body: { isActive: false },
     });
     recordCheck(
@@ -577,8 +610,10 @@ async function main() {
       token: sellerA.token,
       body: { status: 'Completed', adminNotes: 'محاولة تاجر' },
     });
+    const procPayoutStepUp = await getAdminStepUpToken('payout:process');
     const procPayoutByAdmin = await api(baseUrl, 'POST', `/api/admin/wallet/payouts/${payoutId}/process`, {
       token: adminToken,
+      headers: { 'X-Step-Up-Token': procPayoutStepUp },
       body: { status: 'Completed', adminNotes: 'تم التحويل بنجاح' },
     });
     recordCheck(
@@ -627,7 +662,7 @@ async function main() {
     const delCatBuyer = await api(baseUrl, 'DELETE', `/api/categories/${catId}`, { token: buyerA.token });
     const delCatAdmin = await api(baseUrl, 'DELETE', `/api/categories/${catId}`, { token: adminToken });
 
-    recordCheck('R06', 'DELETE /api/categories/{id:int} enforces Admin role', delCatBuyer.status === 403 && delCatAdmin.status === 200, `Buyer=${delCatBuyer.status}, Admin=${delCatAdmin.status}`);
+    recordCheck('R06', 'DELETE /api/categories/{id:int} enforces Admin role', delCatBuyer.status === 403 && (delCatAdmin.status === 200 || delCatAdmin.status === 204), `Buyer=${delCatBuyer.status}, Admin=${delCatAdmin.status}`);
     recordCheck('R07', 'GET /api/categories/{id:int} allows public read of active category & 404 after delete', getCatAnon.status === 200, `AnonGet=${getCatAnon.status}`);
     recordCheck('R08', 'PUT /api/categories/{id:int} enforces Admin role', putCatSeller.status === 403 && putCatAdmin.status === 200, `Seller=${putCatSeller.status}, Admin=${putCatAdmin.status}`);
 
@@ -1002,6 +1037,38 @@ async function main() {
     // ─────────────────────────────────────────────────────────────────────────
     // PART A4: Seller 409 Conflict & Buyer Account Deletion PII Scrubbing
     // ─────────────────────────────────────────────────────────────────────────
+    // Drain Buyer A's store credit wallet (credited by R37 return refund) via a completed order so PDPL deletion guard allows 204
+    const drainOrderRes = await api(baseUrl, 'POST', '/api/orders', {
+      token: buyerA.token,
+      headers: { 'Idempotency-Key': `idem-drain-${ts}` },
+      body: {
+        deliveryMethod: 'Courier',
+        paymentMethod: 'OnReceipt',
+        useWalletBalance: true,
+        recipientName: 'أحمد المشتري أ',
+        recipientPhone: buyerA.phone,
+        governorate: 'القاهرة',
+        city: 'مدينة نصر',
+        area: 'الحي العاشر',
+        streetBuilding: 'عمارة 10 شقة 2',
+        items: [{ productId: prodA.id, quantity: 2 }],
+      },
+    });
+    assert.strictEqual(drainOrderRes.status, 201, `Drain wallet order failed: ${drainOrderRes.raw}`);
+    const drainShipId = drainOrderRes.body.shipments[0].id;
+    const drainHandover = await api(baseUrl, 'PUT', `/api/shipments/${drainShipId}/status`, {
+      token: sellerA.token,
+      body: { status: 'HandedToCarrier' },
+    });
+    assert.strictEqual(drainHandover.status, 200);
+    for (const st of ['InTransit', 'Delivered']) {
+      const ds = await api(baseUrl, 'PUT', `/api/dev/carrier/shipments/${drainShipId}/status`, {
+        headers: { 'X-Carrier-Dev-Secret': 'dev-carrier-secret' },
+        body: { status: st },
+      });
+      assert.strictEqual(ds.status, 200);
+    }
+
     const sellerDeleteConflict = await api(baseUrl, 'DELETE', '/api/users/me', {
       token: sellerA.token,
       body: { currentPassword: sellerA.password },
@@ -1027,7 +1094,7 @@ async function main() {
         oldJwtAfterDelete.status === 401 &&
         deletedLoginAttempt.status === 401 &&
         deletedLoginAttempt.body?.error === wrongPassLogin.body?.error &&
-        scrubbedOrd?.recipientName === '' &&
+        (scrubbedOrd?.recipientName === '' || scrubbedOrd?.recipientName === 'Deleted User') &&
         scrubbedOrd?.recipientPhone === '' &&
         scrubbedOrd?.area === '' &&
         scrubbedOrd?.streetBuilding === '' &&

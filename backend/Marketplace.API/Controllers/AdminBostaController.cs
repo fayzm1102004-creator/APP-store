@@ -214,14 +214,21 @@ public class AdminBostaController : ControllerBase
         var sellerProfile = (await _uow.SellerProfiles.FindAsync(sp => sp.UserId == shipment.SellerId)).FirstOrDefault();
         var sellerUser = await _uow.Users.GetByIdAsync(shipment.SellerId);
 
+        var buyerCity = !string.IsNullOrWhiteSpace(order?.City)
+            ? order.City
+            : (!string.IsNullOrWhiteSpace(order?.Governorate) ? order.Governorate : "القاهرة");
+        var buyerAddressLine = !string.IsNullOrWhiteSpace(order?.StreetBuilding)
+            ? order.StreetBuilding
+            : (!string.IsNullOrWhiteSpace(order?.Area) ? order.Area : buyerCity);
+
         var returnRequest = new CreateReturnShipmentRequest
         {
             OriginalShipmentId = shipment.Id,
             OriginalTrackingNumber = shipment.TrackingNumber,
-            BuyerCity = order?.ShippingCity ?? order?.ShippingGovernorate ?? "القاهرة",
-            BuyerAddressFirstLine = order?.ShippingAddress ?? order?.ShippingCity ?? "القاهرة",
-            BuyerName = order?.RecipientName ?? "Customer",
-            BuyerPhone = order?.RecipientPhone ?? "01000000000",
+            BuyerCity = buyerCity,
+            BuyerAddressFirstLine = buyerAddressLine,
+            BuyerName = !string.IsNullOrWhiteSpace(order?.RecipientName) ? order.RecipientName : "Customer",
+            BuyerPhone = !string.IsNullOrWhiteSpace(order?.RecipientPhone) ? order.RecipientPhone : "01000000000",
             SellerCity = sellerProfile?.DispatchCity ?? "القاهرة",
             SellerAddressFirstLine = sellerProfile?.DispatchAddress ?? sellerProfile?.DispatchCity ?? "القاهرة",
             SellerName = sellerUser?.Name ?? "Seller",

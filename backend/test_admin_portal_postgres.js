@@ -96,6 +96,10 @@ async function main() {
   const serverLogFd = fs.openSync(serverLogPath, 'w');
   const jwtKey = 'AdminPortalIntegrationTestSecretKey_AtLeast32CharsLong!';
 
+  const ts = Date.now();
+  const adminEmail = `admin_portal_${ts}@marketplace.eg`;
+  const adminPassword = `AdminPortal@${ts}!16`;
+
   const serverProc = spawn(
     'dotnet',
     ['run', '--no-build', '--project', 'Marketplace.API/Marketplace.API.csproj', '--urls', BASE_URL],
@@ -109,6 +113,11 @@ async function main() {
         Jwt__Key: jwtKey,
         Auth__CodeSecret: 'AdminPortalIntegrationTestCodeSecret_AtLeast32CharsLong!',
         Auth__RequireVerification: 'false',
+        Email__Provider: 'Console',
+        Sms__Provider: 'Console',
+        Admin__Email: adminEmail,
+        Admin__Password: adminPassword,
+        Admin__Require2FA: 'false',
         Database__AutoMigrate: 'false',
       },
       stdio: ['ignore', serverLogFd, serverLogFd],
@@ -117,14 +126,22 @@ async function main() {
 
   try {
     await waitForHealth();
-    const ts = Date.now();
 
-    // 1. Setup users
+    // 1. Setup users & login as seeded Admin
     const buyer = await registerUser(`buyer_admin_${ts}@example.com`, 'Pass123$B', 'مشتري أدمن', 'Buyer');
     const seller = await registerUser(`seller_admin_${ts}@example.com`, 'Pass123$S', 'تاجر أدمن', 'Seller');
-    const adminUser = await registerUser(`admin_user_${ts}@example.com`, 'Pass123$A', 'مدير النظام', 'Buyer');
 
-    const { adminToken, adminId } = makeAdminToken(adminUser.token, jwtKey);
+    const adminLoginRes = await fetch(`${BASE_URL}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: adminEmail, password: adminPassword }),
+    });
+    if (adminLoginRes.status !== 200) {
+      throw new Error(`Seeded admin login failed: ${adminLoginRes.status} ${await adminLoginRes.text()}`);
+    }
+    const adminLoginData = await adminLoginRes.json();
+    const adminToken = adminLoginData.token || adminLoginData.accessToken;
+    const adminId = adminLoginData.userId;
 
     // TEST 1: Non-admin access to admin endpoints is rejected with 403 Forbidden
     const unauthStatsRes = await fetch(`${BASE_URL}/api/admin/stats`, {
@@ -178,12 +195,31 @@ async function main() {
       throw new Error('Role filter failed: found non-seller in seller filter');
     }
 
+    async function getAdminStepUpToken(scope) {
+      const res = await fetch(`${BASE_URL}/api/auth/step-up`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({ password: adminPassword, scope }),
+      });
+      if (res.status !== 200) {
+        const errText = await res.text();
+        throw new Error(`Step-up auth failed (${res.status}): ${errText}`);
+      }
+      const data = await res.json();
+      return data.stepUpToken;
+    }
+
     // TEST 4: Admin cannot deactivate their own account (Self-deactivation guard -> 400 BadRequest)
+    const selfStepUp = await getAdminStepUpToken('user:status');
     const selfDeactivateRes = await fetch(`${BASE_URL}/api/admin/users/${adminId}/status`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${adminToken}`,
+        'X-Step-Up-Token': selfStepUp,
       },
       body: JSON.stringify({ isActive: false, reason: 'محاولة إيقاف حسابي' }),
     });
@@ -195,11 +231,13 @@ async function main() {
     }
 
     // TEST 5: Admin can deactivate and reactivate a user account (PUT /api/admin/users/{id}/status)
+    const suspendStepUp = await getAdminStepUpToken('user:status');
     const suspendRes = await fetch(`${BASE_URL}/api/admin/users/${buyer.userId}/status`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${adminToken}`,
+        'X-Step-Up-Token': suspendStepUp,
       },
       body: JSON.stringify({ isActive: false, reason: 'تجميد حساب تجريبي' }),
     });
@@ -222,11 +260,13 @@ async function main() {
     }
 
     // Reactivate buyer
+    const reactivateStepUp = await getAdminStepUpToken('user:status');
     const reactivateRes = await fetch(`${BASE_URL}/api/admin/users/${buyer.userId}/status`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${adminToken}`,
+        'X-Step-Up-Token': reactivateStepUp,
       },
       body: JSON.stringify({ isActive: true, reason: 'إعادة تفعيل الحساب' }),
     });

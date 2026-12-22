@@ -21,6 +21,7 @@ public class StorageSettings
 
     // S3 / Cloudflare R2 options
     public string? S3ServiceUrl { get; set; }
+    public string? S3PublicBaseUrl { get; set; }
     public string? S3BucketName { get; set; }
     public string? S3AccessKey { get; set; }
     public string? S3SecretKey { get; set; }

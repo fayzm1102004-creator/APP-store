@@ -44,7 +44,7 @@ function check(cond, msg) { if (cond) console.log(`  [PASS] ${msg}`); else { fai
   let logs = '';
   const env = { ...process.env, TEST_DB: testDb, ConnectionStrings__DefaultConnection: testDb, Database__AutoMigrate: 'false',
     ASPNETCORE_ENVIRONMENT: 'Development', ASPNETCORE_URLS: BASE,
-    'Auth__RequireVerification': 'true', 'Auth__PhoneSignupEnabled': 'true', 'Sms__Provider': 'Console',
+    'Auth__RequireVerification': 'true', 'Auth__PhoneSignupEnabled': 'true', 'Email__Provider': 'Console', 'Sms__Provider': 'Console',
     'Auth__CodeSecret': 'DedicatedVerificationCodeSecret_AtLeast32CharsLong!',
     'Admin__Email': 'admin@marketplace.eg', 'Admin__Password': 'AdminSecurePassword123!' };
   delete env.UseInMemoryDatabase;
