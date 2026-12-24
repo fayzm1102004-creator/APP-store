@@ -1036,7 +1036,7 @@ export default function MyOrdersScreen({ route, navigation }) {
                             <OrderStatusBadge status={shipment.status} />
                           </View>
 
-                          {shipment.trackingNumber && (
+                          {Boolean(shipment.trackingNumber && shipment.trackingNumber.trim()) && (
                             <View
                               style={[
                                 tw`flex-row items-center my-1.5 px-2.5 py-1 rounded-lg border`,
@@ -1100,7 +1100,7 @@ export default function MyOrdersScreen({ route, navigation }) {
                             </Text>
                           )}
 
-                          {shipment.returnReason && (
+                          {Boolean(shipment.returnReason && shipment.returnReason.trim()) && (
                             <View
                               style={[
                                 tw`mt-1.5 p-1.5 rounded-lg`,

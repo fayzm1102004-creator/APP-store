@@ -1,9 +1,18 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Logging;
 
 namespace Marketplace.API.Controllers;
+
+public sealed record ClientErrorReportRequest(
+    string? ErrorName,
+    string? Message,
+    string? Screen,
+    string? ComponentStack,
+    string? Platform,
+    string? AppVersion);
 
 [ApiController]
 [Route("api/security")]
@@ -41,6 +50,40 @@ public class SecurityController : ControllerBase
         {
             _logger.LogDebug(ex, "Failed to parse CSP violation report payload");
         }
+
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Receives sanitized client-side crash reports (from mobile/web ErrorBoundary)
+    /// and logs them cleanly to server logs without storing or logging PII.
+    /// </summary>
+    [AllowAnonymous]
+    [EnableRateLimiting("auth-policy")]
+    [HttpPost("client-errors")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public IActionResult ReportClientError([FromBody] ClientErrorReportRequest? request)
+    {
+        if (request == null)
+        {
+            return NoContent();
+        }
+
+        static string Clean(string? value, int maxLen)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return "-";
+            var singleLine = value.Replace("\r", " ").Replace("\n", " | ").Trim();
+            return singleLine.Length > maxLen ? singleLine.Substring(0, maxLen) : singleLine;
+        }
+
+        _logger.LogError(
+            "[CLIENT_ERROR] Platform={Platform} Version={Version} Screen={Screen} Error={ErrorName}: {Message} | Stack={ComponentStack}",
+            Clean(request.Platform, 32),
+            Clean(request.AppVersion, 32),
+            Clean(request.Screen, 80),
+            Clean(request.ErrorName, 80),
+            Clean(request.Message, 400),
+            Clean(request.ComponentStack, 800));
 
         return NoContent();
     }
