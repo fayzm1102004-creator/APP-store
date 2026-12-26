@@ -89,29 +89,31 @@
 
   .dark {
     color-scheme: dark;
-    --primary: #2E8B78;
-    --primary-hover: #247262;
-    --primary-soft: #113932;
-    --primary-border: #235A4E;
+    --primary: #48A996;
+    --primary-cta: #236B5C;
+    --primary-hover: #2B806E;
+    --primary-soft: #1B2D29;
+    --primary-border: #2E3A36;
     --secondary: #113932;
-    --accent: #E36F4B;
-    --accent-hover: #EC8260;
-    --accent-soft: rgba(227, 111, 75, 0.16);
-    --accent-text: #F08A6B;
-    --screen-bg: #181A18;
-    --card-bg: #212523;
+    --accent: #E56B47;
+    --accent-hover: #ED7E5D;
+    --accent-soft: #321F1A;
+    --accent-text: #F28C6E;
+    --screen-bg: #111413;
+    --card-bg: #1A1F1D;
+    --elevated-bg: #202724;
     --promo-bg: #113932;
-    --soft-surface: #2A302D;
-    --neutral: #2A302D;
+    --soft-surface: #232C29;
+    --neutral: #232C29;
     --text-primary: #F6F4EF;
-    --text-secondary: #A3ABA7;
-    --text-muted: #858C88;
-    --border-color: #2E3532;
-    --success: #2A9D74;
-    --success-soft: rgba(31, 122, 90, 0.2);
-    --warning: #E5AE3E;
-    --danger: #E05A5A;
-    --danger-soft: rgba(196, 62, 62, 0.2);
+    --text-secondary: #A6B0AC;
+    --text-muted: #6E7874;
+    --border-color: #2A332F;
+    --success: #34B387;
+    --success-soft: #172E26;
+    --warning: #EAB348;
+    --danger: #E55C5C;
+    --danger-soft: rgba(229, 92, 92, 0.16);
     --info: #4696B5;
   }
 
@@ -129,34 +131,35 @@
 }
 
 /* ─── Egy Shop Dark Mode Surface & Token Remapping ─────────────────────────
-   Ensures EVERY card, surface, input, modal, border, and text element across
-   all storefront, buyer, seller, and admin views transforms to Dark Mode. */
+   Forest-Charcoal Dark Mode (#111413 canvas / #1A1F1D surface / #232C29 subtle) */
 .dark .bg-\[\#F6F4EF\],
 .dark .bg-slate-50,
 .dark .bg-gray-50 {
-  background-color: #181A18 !important;
+  background-color: #111413 !important;
 }
 .dark .bg-white,
 .dark .bg-white\/95,
 .dark .bg-white\/90,
 .dark .bg-white\/80 {
-  background-color: #212523 !important;
+  background-color: #1A1F1D !important;
 }
 .dark .bg-\[\#DCE7E3\],
 .dark .bg-\[\#E4E1D8\],
+.dark .bg-\[\#E7EFEA\],
 .dark .bg-slate-100,
 .dark .bg-gray-100,
 .dark .bg-slate-200 {
-  background-color: #2A302D !important;
+  background-color: #232C29 !important;
 }
-.dark .bg-\[\#FBEAE4\] {
-  background-color: rgba(227, 111, 75, 0.16) !important;
+.dark .bg-\[\#FBEAE4\],
+.dark .bg-\[\#FBECE7\] {
+  background-color: #321F1A !important;
 }
 .dark .bg-\[\#E6F4EE\] {
-  background-color: rgba(31, 122, 90, 0.2) !important;
+  background-color: #172E26 !important;
 }
 .dark .bg-\[\#FDECEC\] {
-  background-color: rgba(196, 62, 62, 0.2) !important;
+  background-color: rgba(229, 92, 92, 0.16) !important;
 }
 
 /* Semantic Pastel Backgrounds -> Translucent Dark Tints (Synced with Mobile darkColors) */

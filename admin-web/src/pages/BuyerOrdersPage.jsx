@@ -27,7 +27,17 @@ import {
   XCircle,
   AlertTriangle,
   Printer,
+  Heart,
+  Settings,
+  HelpCircle,
+  Phone,
+  Home,
+  Check,
+  MessageCircle,
+  Search,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { useWishlist } from '../context/WishlistContext';
 import { getMyOrders, getOrderById, cancelOrder, confirmOrder } from '../api/ordersApi';
 import { getBuyerDashboard } from '../api/usersApi';
 import { createReview } from '../api/reviewsApi';
@@ -53,8 +63,13 @@ const isWithinReturnWindow = (deliveredAt, orderCreatedAt) => {
 export default function BuyerOrdersPage() {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
+  const { userName, userEmail } = useAuth();
+  const { wishlistCount } = useWishlist();
 
   const [activeTab, setActiveTab] = useState('orders'); // 'orders' | 'returns'
+  const [orderStageTab, setOrderStageTab] = useState('active'); // 'active' | 'completed' | 'returned'
+  const [orderSearch, setOrderSearch] = useState('');
+  const [trackedOrderId, setTrackedOrderId] = useState(null);
   const [orders, setOrders] = useState([]);
   const [buyerReturns, setBuyerReturns] = useState([]);
   const [dashboard, setDashboard] = useState(null);
@@ -291,173 +306,408 @@ export default function BuyerOrdersPage() {
     );
   }
 
+  const activeOrdersCount = orders.filter((o) => {
+    const st = (o.status || '').toLowerCase();
+    return st !== 'delivered' && st !== 'completed' && st !== 'cancelled' && st !== 'returned';
+  }).length;
+  const completedOrdersCount = orders.filter((o) => {
+    const st = (o.status || '').toLowerCase();
+    return st === 'delivered' || st === 'completed';
+  }).length;
+
+  const featuredOrder =
+    (trackedOrderId ? orders.find((o) => o.id === trackedOrderId) : null) || orders[0] || null;
+  const featuredShipment =
+    featuredOrder?.shipments?.[0] || dashboard?.activeShipment || null;
+  const featuredStatus = (featuredShipment?.status || featuredOrder?.status || '').toLowerCase();
+  const featuredIsCarrier =
+    featuredStatus === 'handedtocarrier' ||
+    featuredStatus === 'intransit' ||
+    featuredStatus === 'outfordelivery' ||
+    featuredStatus === 'readyforpickup' ||
+    featuredStatus === 'delivered' ||
+    Boolean(featuredShipment?.courierName || featuredShipment?.courierPhone);
+  const featuredStepIdx =
+    featuredStatus === 'delivered'
+      ? 3
+      : featuredStatus === 'intransit' || featuredStatus === 'outfordelivery' || featuredStatus === 'readyforpickup'
+        ? 2
+        : featuredStatus === 'handedtocarrier' || featuredStatus === 'processing'
+          ? 1
+          : 0;
+  const userInitials = (userName || userEmail || 'ES')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join('')
+    .toUpperCase();
+
   return (
-    <div className="max-w-6xl mx-auto space-y-6 pb-20">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-2xl text-xs font-bold flex items-center justify-between shadow-sm animate-in fade-in">
-          <div className="flex items-center gap-2">
-            <CheckCircle className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-            <span>{toastMessage}</span>
-          </div>
-          <button onClick={() => setToastMessage(null)} className="text-emerald-600 hover:text-emerald-800">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-
-      {/* Page Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900">
-            {t('orders.hubTitle')}
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            {t('orders.hubSubtitle')}
-          </p>
-        </div>
-
-        <button
-          onClick={fetchOrdersAndDashboard}
-          className="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center gap-1.5 transition-colors"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>{t('common.refresh')}</span>
-        </button>
-      </div>
-
-      {/* Top Tab Switcher (Orders vs Returns) */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
-        <button
-          onClick={() => setActiveTab('orders')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-bold transition-all ${
-            activeTab === 'orders'
-              ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <Package className="w-4 h-4" />
-          <span>{isRTL ? 'طلباتي وشحناتي' : 'My Orders & Shipments'}</span>
-          <span
-            className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-              activeTab === 'orders' ? 'bg-orange-600 text-white' : 'bg-slate-100 text-slate-700'
-            }`}
-          >
-            {orders.length}
-          </span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('returns')}
-          className={`flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-bold transition-all ${
-            activeTab === 'returns'
-              ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-          }`}
-        >
-          <RotateCcw className="w-4 h-4" />
-          <span>{isRTL ? 'طلبات الإرجاع والاسترداد (قانون 181/2018)' : 'Returns & Refunds (Law 181)'}</span>
-          <span
-            className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
-              activeTab === 'returns' ? 'bg-orange-600 text-white' : 'bg-slate-100 text-slate-700'
-            }`}
-          >
-            {buyerReturns.length}
-          </span>
-        </button>
-      </div>
-
-      {/* 1. Buyer 5-Stage Order Status Counters Bar (Only shown on orders tab) */}
-      {activeTab === 'orders' && dashboard && (
-        <div className="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm space-y-3">
-          <h3 className="font-extrabold text-xs text-slate-700 uppercase tracking-wider flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-orange-500" />
-            <span>{t('orders.activeShipmentsTitle')}</span>
-          </h3>
-
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 text-center">
-              <span className="text-[11px] text-slate-500 font-bold block">{t('orderStatus.Pending')}</span>
-              <span className="text-xl font-black text-slate-900 mt-1 block">{dashboard.processingCount}</span>
+    <div className="max-w-7xl mx-auto pb-20">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Curated Account Sidebar (3 cols on Desktop) */}
+        <aside className="hidden lg:block lg:col-span-3 bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#EAE6DF] dark:border-[#2A332F] p-5 shadow-xs sticky top-28 space-y-5">
+          <div className="text-center space-y-2 pb-4 border-b border-[#EAE6DF] dark:border-[#2A332F]">
+            <div className="w-16 h-16 rounded-full bg-[#113932] dark:bg-[#236B5C] text-[#F6F4EF] font-black text-xl flex items-center justify-center mx-auto shadow-sm">
+              {userInitials}
             </div>
-
-            <div className="bg-blue-50/60 p-3.5 rounded-2xl border border-blue-100 text-center">
-              <span className="text-[11px] text-blue-700 font-bold block">{t('shipmentStatus.InTransit')}</span>
-              <span className="text-xl font-black text-blue-700 mt-1 block">{dashboard.inTransitCount}</span>
-            </div>
-
-            <div className="bg-purple-50/60 p-3.5 rounded-2xl border border-purple-100 text-center">
-              <span className="text-[11px] text-purple-700 font-bold block">{t('shipmentStatus.ReadyForPickup')}</span>
-              <span className="text-xl font-black text-purple-700 mt-1 block">{dashboard.readyForPickupCount}</span>
-            </div>
-
-            <div className="bg-emerald-50/60 p-3.5 rounded-2xl border border-emerald-100 text-center">
-              <span className="text-[11px] text-emerald-700 font-bold block">{t('shipmentStatus.Delivered')}</span>
-              <span className="text-xl font-black text-emerald-700 mt-1 block">{dashboard.deliveredCount}</span>
-            </div>
-
-            <div className="bg-red-50/60 p-3.5 rounded-2xl border border-red-100 text-center col-span-2 sm:col-span-1">
-              <span className="text-[11px] text-red-700 font-bold block">{t('shipmentStatus.Returned')}</span>
-              <span className="text-xl font-black text-red-700 mt-1 block">{dashboard.returnedCount}</span>
+            <div>
+              <h2 className="font-extrabold text-sm text-[#181A18] dark:text-[#F6F4EF] truncate">
+                {userName || (isRTL ? 'حسابي' : 'My Account')}
+              </h2>
+              {userEmail && (
+                <p className="text-[11px] text-[#858C88] dark:text-[#A6B0AC] truncate mt-0.5">
+                  {userEmail}
+                </p>
+              )}
             </div>
           </div>
-        </div>
-      )}
 
-      {/* 2. Live Active Shipment Tracker Pin Widget */}
-      {activeTab === 'orders' && dashboard?.activeShipment && (
-        <div className="bg-gradient-to-r from-slate-900 to-slate-800 text-white p-6 rounded-3xl shadow-xl space-y-4 border border-slate-700">
+          <nav className="space-y-1.5 text-xs font-bold">
+            <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996]">
+              <Truck className="w-4 h-4" />
+              <span>{isRTL ? 'طلباتي وتتبع الشحن' : 'Orders & Tracking'}</span>
+            </div>
+
+            <Link
+              to="/wishlist"
+              className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[#525855] dark:text-[#A6B0AC] hover:bg-[#F6F4EF] dark:hover:bg-[#232C29] transition-colors"
+            >
+              <span className="flex items-center gap-2.5">
+                <Heart className="w-4 h-4" />
+                <span>{t('wishlist.title')}</span>
+              </span>
+              {wishlistCount > 0 && (
+                <span className="text-[11px] font-extrabold text-[#113932] dark:text-[#48A996]">
+                  ({wishlistCount})
+                </span>
+              )}
+            </Link>
+
+            <Link
+              to="/profile"
+              className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-[#525855] dark:text-[#A6B0AC] hover:bg-[#F6F4EF] dark:hover:bg-[#232C29] transition-colors"
+            >
+              <MapPin className="w-4 h-4" />
+              <span>{isRTL ? 'العناوين المحفوظة' : 'Saved Addresses'}</span>
+            </Link>
+
+            <Link
+              to="/profile"
+              className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-[#525855] dark:text-[#A6B0AC] hover:bg-[#F6F4EF] dark:hover:bg-[#232C29] transition-colors"
+            >
+              <Settings className="w-4 h-4" />
+              <span>{isRTL ? 'إعدادات الحساب' : 'Account Settings'}</span>
+            </Link>
+          </nav>
+        </aside>
+
+        {/* Main Orders & Live Hybrid Tracking Column (9 cols) */}
+        <div className="lg:col-span-9 space-y-6">
+          {/* Toast Notification */}
+          {toastMessage && (
+            <div className="bg-[#E6F4EE] dark:bg-[#172E26] border border-[#1F7A5A]/30 text-[#1F7A5A] dark:text-[#34B387] px-4 py-3 rounded-2xl text-xs font-bold flex items-center justify-between shadow-sm">
+              <div className="flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 flex-shrink-0" />
+                <span>{toastMessage}</span>
+              </div>
+              <button onClick={() => setToastMessage(null)} className="cursor-pointer">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {/* Curated Header: طلباتي + Active Count + Inline Search */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="p-2.5 bg-orange-500 text-white rounded-2xl shadow-md shadow-orange-500/20">
-                <Navigation className="w-5 h-5 animate-pulse" />
+              <h1 className="text-2xl font-black text-[#181A18] dark:text-[#F6F4EF]">
+                {isRTL ? 'طلباتي' : 'My Orders'}
+              </h1>
+              <span className="px-3 py-1 rounded-full bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] text-xs font-extrabold">
+                {isRTL ? `${activeOrdersCount} جارية` : `${activeOrdersCount} active`}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
+              <div className="relative flex-1 sm:w-64">
+                <Search className="w-4 h-4 text-[#858C88] absolute top-1/2 -translate-y-1/2 start-3.5" />
+                <input
+                  type="text"
+                  value={orderSearch}
+                  onChange={(e) => setOrderSearch(e.target.value)}
+                  placeholder={isRTL ? 'ابحث برقم الطلب أو المنتج...' : 'Search by order # or product...'}
+                  className="w-full h-10 ps-10 pe-4 rounded-full bg-white dark:bg-[#1A1F1D] border border-[#EAE6DF] dark:border-[#2A332F] text-xs text-[#181A18] dark:text-[#F6F4EF] placeholder-[#858C88] outline-none focus:border-[#113932] dark:focus:border-[#48A996]"
+                />
               </div>
-              <div>
-                <span className="text-[10px] text-orange-400 font-bold uppercase tracking-wider block">
-                  {t('orders.currentActiveShipment')}
-                </span>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <h3 className="font-black text-sm text-white">
-                    {t('orders.shipment', { id: dashboard.activeShipment.shipmentId, seller: dashboard.activeShipment.sellerName || '' })}
-                  </h3>
-                  {dashboard.activeShipment.trackingNumber && (
-                    <span className="bg-slate-800 text-orange-400 font-mono text-[11px] px-2 py-0.5 rounded font-bold border border-slate-700">
-                      {dashboard.activeShipment.trackingNumber}
+
+              <button
+                onClick={fetchOrdersAndDashboard}
+                className="w-10 h-10 rounded-full border border-[#EAE6DF] dark:border-[#2A332F] bg-white dark:bg-[#1A1F1D] hover:bg-[#F6F4EF] dark:hover:bg-[#232C29] text-[#525855] dark:text-[#A6B0AC] flex items-center justify-center transition-colors cursor-pointer"
+                title={t('common.refresh')}
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Full-Width Soft-Sage 3-Segment Tabs Bar (الجارية | المكتملة | المرتجعة) */}
+          <div className="grid grid-cols-3 p-1.5 rounded-2xl bg-[#DCE7E3] dark:bg-[#1A1F1D] border border-[#C6DAD3] dark:border-[#2A332F] gap-1.5">
+            {[
+              {
+                key: 'active',
+                label: isRTL ? `الجارية (${activeOrdersCount})` : `Active (${activeOrdersCount})`,
+                onClick: () => {
+                  setActiveTab('orders');
+                  setOrderStageTab('active');
+                },
+                isCurrent: activeTab === 'orders' && orderStageTab === 'active',
+              },
+              {
+                key: 'completed',
+                label: isRTL ? `المكتملة (${completedOrdersCount})` : `Completed (${completedOrdersCount})`,
+                onClick: () => {
+                  setActiveTab('orders');
+                  setOrderStageTab('completed');
+                },
+                isCurrent: activeTab === 'orders' && orderStageTab === 'completed',
+              },
+              {
+                key: 'returns',
+                label: isRTL ? `المرتجعة (${buyerReturns.length})` : `Returns (${buyerReturns.length})`,
+                onClick: () => {
+                  setActiveTab('returns');
+                  setOrderStageTab('returned');
+                },
+                isCurrent: activeTab === 'returns',
+              },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={tab.onClick}
+                className={`py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
+                  tab.isCurrent
+                    ? 'bg-white dark:bg-[#232C29] text-[#113932] dark:text-[#48A996] shadow-xs border border-transparent dark:border-[#2E3A36]'
+                    : 'text-[#525855] dark:text-[#A6B0AC] hover:text-[#113932] dark:hover:text-[#F6F4EF]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* ─── LIVE HYBRID TRACKING HERO (Seller Phase 1 -> Bosta Phase 2) ─── */}
+          {activeTab === 'orders' && featuredOrder && (
+            <div className="space-y-4">
+              {/* Stepper Header Card */}
+              <div className="bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#EAE6DF] dark:border-[#2A332F] p-5 sm:p-6 space-y-6 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg sm:text-xl font-black text-[#181A18] dark:text-[#F6F4EF]">
+                      {isRTL
+                        ? `تتبع الطلب #EGY-${featuredOrder.id}`
+                        : `Track Order #EGY-${featuredOrder.id}`}
+                    </h2>
+                    <p className="text-xs text-[#525855] dark:text-[#A6B0AC] mt-0.5">
+                      {featuredShipment?.estimatedDeliveryAt
+                        ? new Date(featuredShipment.estimatedDeliveryAt).toLocaleString(
+                            isRTL ? 'ar-EG' : 'en-US',
+                            { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }
+                          )
+                        : t('orders.eta', {
+                            min: featuredShipment?.etaMinDays || 1,
+                            max: featuredShipment?.etaMaxDays || 3,
+                          })}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <span className="px-3 py-1 rounded-full bg-[#FBECE7] dark:bg-[#321F1A] text-[#C85A38] dark:text-[#F28C6E] text-xs font-extrabold">
+                      {getShipmentStatusLabel(featuredShipment?.status || featuredOrder.status, t)}
                     </span>
+                    <Link
+                      to="/profile"
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] text-xs font-bold"
+                    >
+                      <HelpCircle className="w-3.5 h-3.5" />
+                      <span>{isRTL ? 'مساعدة' : 'Help'}</span>
+                    </Link>
+                  </div>
+                </div>
+
+                {/* Horizontal 4-Step Progress Bar */}
+                <div className="grid grid-cols-4 gap-2 relative">
+                  {[
+                    isRTL ? 'تم تأكيد الطلب' : 'Confirmed',
+                    isRTL ? 'تم تجهيز الشحنة' : 'Prepared',
+                    isRTL ? 'في الطريق إليك' : 'On the Way',
+                    isRTL ? 'تم التوصيل' : 'Delivered',
+                  ].map((label, idx) => {
+                    const done = idx < featuredStepIdx || (idx === 3 && featuredStepIdx === 3);
+                    const active = idx === featuredStepIdx && idx < 3;
+                    return (
+                      <div key={label} className="flex flex-col items-center text-center gap-2 relative">
+                        <div
+                          className={`w-9 h-9 rounded-full flex items-center justify-center font-bold border-2 transition-all ${
+                            done
+                              ? 'bg-[#113932] dark:bg-[#236B5C] border-[#113932] dark:border-[#48A996] text-white'
+                              : active
+                                ? 'bg-[#D95D39] dark:bg-[#E56B47] border-[#FBECE7] dark:border-[#321F1A] text-white ring-4 ring-[#D95D39]/20'
+                                : 'bg-white dark:bg-[#141918] border-[#DCE7E3] dark:border-[#2A332F] text-[#858C88]'
+                          }`}
+                        >
+                          {done ? (
+                            <Check className="w-4 h-4 stroke-[3]" />
+                          ) : active ? (
+                            <Truck className="w-4 h-4" />
+                          ) : (
+                            <span className="text-xs">{idx + 1}</span>
+                          )}
+                        </div>
+                        <span
+                          className={`text-[11px] sm:text-xs font-bold ${
+                            active
+                              ? 'text-[#D95D39] dark:text-[#E56B47]'
+                              : done
+                                ? 'text-[#181A18] dark:text-[#F6F4EF]'
+                                : 'text-[#858C88] dark:text-[#6E7874]'
+                          }`}
+                        >
+                          {label}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Stylized Route Map Canvas */}
+              <div className="relative h-56 sm:h-64 rounded-3xl overflow-hidden border border-[#EAE6DF] dark:border-[#2A332F] bg-[#EFECE6] dark:bg-[#171E1C]">
+                <svg className="w-full h-full" viewBox="0 0 800 260" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M0 70 H800 M0 155 H800 M0 215 H800 M180 0 V260 M430 0 V260 M640 0 V260" className="stroke-white/80 dark:stroke-[#232D2A]" strokeWidth="10" fill="none" />
+                  <path d="M230 95 C 310 190, 410 110, 520 175" className="stroke-[#113932] dark:stroke-[#48A996]" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+                </svg>
+
+                <div className="absolute top-[28%] start-[26%] -translate-x-1/2 -translate-y-1/2">
+                  <div className="w-10 h-10 rounded-full bg-[#113932] dark:bg-[#236B5C] text-white flex items-center justify-center shadow-lg ring-4 ring-white/80 dark:ring-[#171E1C]">
+                    <Home className="w-5 h-5" />
+                  </div>
+                </div>
+
+                <div className="absolute top-[64%] start-[65%] -translate-x-1/2 -translate-y-1/2">
+                  <div className="w-11 h-11 rounded-full bg-[#D95D39] dark:bg-[#E56B47] text-white flex items-center justify-center shadow-lg ring-8 ring-[#D95D39]/25">
+                    {featuredIsCarrier ? <Truck className="w-5 h-5" /> : <Store className="w-5 h-5" />}
+                  </div>
+                </div>
+
+                <div className="absolute top-4 end-4 px-3.5 py-2 rounded-full bg-white/95 dark:bg-[#202724] border border-[#EAE6DF] dark:border-[#2A332F] shadow-md text-xs font-extrabold text-[#181A18] dark:text-[#F6F4EF] flex items-center gap-2">
+                  {featuredIsCarrier ? (
+                    <Truck className="w-4 h-4 text-[#113932] dark:text-[#48A996]" />
+                  ) : (
+                    <Store className="w-4 h-4 text-[#113932] dark:text-[#48A996]" />
                   )}
+                  <span>
+                    {featuredIsCarrier
+                      ? featuredShipment?.trackingNumber
+                        ? `Bosta • #${featuredShipment.trackingNumber}`
+                        : isRTL ? 'تحديث بوسطة التلقائي' : 'Live Bosta Update'
+                      : isRTL ? 'قيد التجهيز لدى التاجر' : 'Seller Preparing Order'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Bottom 2-Column Hybrid Contact & Order Mini-Summary */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="bg-white dark:bg-[#1A1F1D] rounded-2xl border border-[#EAE6DF] dark:border-[#2A332F] p-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-11 h-11 rounded-full bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] flex items-center justify-center flex-shrink-0">
+                      {featuredIsCarrier ? <Truck className="w-5 h-5" /> : <Store className="w-5 h-5" />}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-extrabold text-sm text-[#181A18] dark:text-[#F6F4EF] truncate">
+                        {featuredIsCarrier
+                          ? featuredShipment?.courierName || (isRTL ? 'مندوب بوسطة Express' : 'Bosta Express Courier')
+                          : featuredShipment?.sellerName || (isRTL ? 'التاجر المعتمد' : 'Verified Seller')}
+                      </p>
+                      <p className="text-xs text-[#525855] dark:text-[#A6B0AC] truncate">
+                        {featuredIsCarrier
+                          ? isRTL ? 'مندوب بوسطة • تحديث تلقائي' : 'Bosta Courier • Live Tracking'
+                          : isRTL ? 'متجر موثق • مرحلة التجهيز' : 'Verified Store • Preparation'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    {featuredShipment?.courierPhone && (
+                      <>
+                        <a
+                          href={`https://wa.me/${featuredShipment.courierPhone.replace(/\D/g, '')}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="w-9 h-9 rounded-full bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] flex items-center justify-center"
+                          title={isRTL ? 'واتساب' : 'WhatsApp'}
+                        >
+                          <MessageCircle className="w-4 h-4" />
+                        </a>
+                        <a
+                          href={`tel:${featuredShipment.courierPhone}`}
+                          className="w-9 h-9 rounded-full bg-[#113932] dark:bg-[#236B5C] text-white flex items-center justify-center"
+                          title={isRTL ? 'اتصال' : 'Call'}
+                        >
+                          <Phone className="w-4 h-4" />
+                        </a>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                <div className="bg-white dark:bg-[#1A1F1D] rounded-2xl border border-[#EAE6DF] dark:border-[#2A332F] p-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center -space-x-2 rtl:space-x-reverse">
+                      {(featuredOrder.items || []).slice(0, 2).map((it, i) => {
+                        const raw = it.productImageUrl || it.imageUrl;
+                        return (
+                          <div
+                            key={`mini-${it.id || i}`}
+                            className="w-11 h-11 rounded-xl bg-[#E7EFEA] dark:bg-[#232C29] border border-white dark:border-[#1A1F1D] p-1 flex items-center justify-center overflow-hidden"
+                          >
+                            {raw ? (
+                              <img
+                                src={getImageUrl(raw)}
+                                alt=""
+                                onError={handleImageError}
+                                className="w-full h-full object-contain dark:brightness-95"
+                              />
+                            ) : (
+                              <Package className="w-4 h-4 text-[#858C88]" />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-extrabold text-sm text-[#181A18] dark:text-[#F6F4EF] truncate">
+                        {formatCurrency(featuredOrder.totalAmount)}
+                      </p>
+                      <p className="text-xs text-[#525855] dark:text-[#A6B0AC] truncate">
+                        {featuredOrder.shippingCity || (isRTL ? 'الدفع عند الاستلام' : 'Cash on Delivery')}
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setInvoiceOrder(featuredOrder)}
+                    className="text-xs font-extrabold text-[#D95D39] dark:text-[#E56B47] hover:underline flex items-center gap-1 flex-shrink-0 cursor-pointer"
+                  >
+                    <span>{isRTL ? 'الفاتورة' : 'Invoice'}</span>
+                    {isRTL ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
+                  </button>
                 </div>
               </div>
             </div>
-
-            <div className="text-end">
-              <span className="text-xs text-slate-400 block">{t('orders.codLabel', { amount: '' })}</span>
-              <span className="text-base font-black text-orange-400">
-                {formatCurrency(dashboard.activeShipment.codAmount)}
-              </span>
-            </div>
-          </div>
-
-          <div className="bg-slate-950/70 p-4 rounded-2xl border border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs">
-            <div className="flex items-center gap-2 text-slate-300">
-              <Truck className="w-4 h-4 text-emerald-400" />
-              <span>{t('orders.officialCarrier')} <strong className="text-white">{dashboard.activeShipment.carrierName || 'Bosta Express'}</strong></span>
-            </div>
-            <div className="flex items-center gap-2 text-slate-300">
-              <MapPin className="w-4 h-4 text-orange-400" />
-              <span>{t('orders.destination')} <strong className="text-white">{dashboard.activeShipment.recipientCity}</strong></span>
-            </div>
-            <div className="flex items-center gap-2 text-slate-300">
-              <Clock className="w-4 h-4 text-blue-400" />
-              <span>
-                {t('orders.eta', {
-                  min: dashboard.activeShipment.etaMinDays || 1,
-                  max: dashboard.activeShipment.etaMaxDays || 3,
-                })}
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
+          )}
 
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-800 rounded-2xl p-4 text-xs font-semibold flex items-center gap-2">
@@ -1309,6 +1559,8 @@ export default function BuyerOrdersPage() {
           </div>
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 }

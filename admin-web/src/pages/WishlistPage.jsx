@@ -1,26 +1,59 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Heart, ShoppingCart, Trash2, ArrowRight, ArrowLeft, Package, Store, Check, AlertCircle } from 'lucide-react';
+import {
+  Heart,
+  ShoppingBag,
+  Trash2,
+  Package,
+  Check,
+  AlertCircle,
+  MapPin,
+  CreditCard,
+  HelpCircle,
+  Settings,
+  ClipboardList,
+  Sparkles,
+  Loader2,
+} from 'lucide-react';
 import { getWishlist } from '../api/wishlistApi';
 import { useWishlist } from '../context/WishlistContext';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 import { formatCurrency } from '../utils/currency';
 import { getImageUrl } from '../utils/imageUrl';
 import StoreLoader from '../components/StoreLoader';
 
+const FALLBACK_IMG =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><rect width="240" height="240" fill="#E7EFEA"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#6E7874" font-family="sans-serif" font-size="14">EgyShop</text></svg>'
+  );
+
+function getInitials(user) {
+  const raw = user?.fullName || user?.name || user?.email || 'ES';
+  const parts = String(raw).trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  return String(raw).slice(0, 2).toUpperCase();
+}
+
 export default function WishlistPage() {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
-  const navigate = useNavigate();
   const { toggleWishlist, refreshWishlist } = useWishlist();
   const { add } = useCart();
+  const { user } = useAuth();
 
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [movingId, setMovingId] = useState(null);
+  const [movingAll, setMovingAll] = useState(false);
   const [feedback, setFeedback] = useState({});
+  const [activeFilter, setActiveFilter] = useState('all');
+  const [isEditing, setIsEditing] = useState(false);
 
   const fetchWishlist = useCallback(async () => {
     try {
@@ -34,11 +67,15 @@ export default function WishlistPage() {
       }
     } catch (err) {
       console.error('Error fetching wishlist:', err);
-      setError(err?.response?.data?.message || err.message || 'Failed to load wishlist');
+      setError(
+        err?.response?.data?.message ||
+          err.message ||
+          (isRTL ? 'تعذّر تحميل المفضلة' : 'Failed to load wishlist')
+      );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isRTL]);
 
   useEffect(() => {
     fetchWishlist();
@@ -53,25 +90,28 @@ export default function WishlistPage() {
     }
   };
 
+  const buildCartProduct = useCallback(
+    (item) => ({
+      id: item.productId,
+      name: isRTL
+        ? item.productNameAr || item.productNameEn
+        : item.productNameEn || item.productNameAr,
+      nameAr: item.productNameAr,
+      nameEn: item.productNameEn,
+      price: item.price,
+      stock: item.stock,
+      imageUrls: item.imageUrl ? [item.imageUrl] : [],
+      sellerName: item.sellerName,
+      categoryName: item.categoryName,
+    }),
+    [isRTL]
+  );
+
   const handleMoveToCart = async (item) => {
     const pId = item.productId;
     setMovingId(pId);
     try {
-      // Construct product object for cart
-      const productObj = {
-        id: item.productId,
-        name: isRTL ? (item.productNameAr || item.productNameEn) : (item.productNameEn || item.productNameAr),
-        nameAr: item.productNameAr,
-        nameEn: item.productNameEn,
-        price: item.price,
-        stock: item.stock,
-        imageUrls: item.imageUrl ? [item.imageUrl] : [],
-        sellerName: item.sellerName,
-        categoryName: item.categoryName,
-      };
-
-      add(productObj, 1);
-      // Remove from wishlist after moving to cart
+      add(buildCartProduct(item), 1);
       await toggleWishlist(pId);
       setItems((prev) => prev.filter((i) => i.productId !== pId));
 
@@ -90,177 +130,468 @@ export default function WishlistPage() {
     }
   };
 
+  const inStockItems = useMemo(
+    () => items.filter((item) => (item.stock ?? 0) > 0),
+    [items]
+  );
+
+  const handleMoveAllToCart = async () => {
+    if (inStockItems.length === 0 || movingAll) return;
+    setMovingAll(true);
+    try {
+      const movedIds = new Set();
+      for (const item of inStockItems) {
+        add(buildCartProduct(item), 1);
+        try {
+          await toggleWishlist(item.productId);
+          movedIds.add(item.productId);
+        } catch (err) {
+          console.error('Failed to toggle wishlist for item:', item.productId, err);
+        }
+      }
+      setItems((prev) => prev.filter((i) => !movedIds.has(i.productId)));
+      if (typeof refreshWishlist === 'function') {
+        refreshWishlist();
+      }
+    } finally {
+      setMovingAll(false);
+    }
+  };
+
+  const discountedItems = useMemo(
+    () =>
+      items.filter(
+        (item) =>
+          (item.oldPrice && item.oldPrice > item.price) ||
+          (item.discountPercent && item.discountPercent > 0)
+      ),
+    [items]
+  );
+
+  const categories = useMemo(() => {
+    const set = new Set();
+    items.forEach((item) => {
+      if (item.categoryName) set.add(item.categoryName);
+    });
+    return Array.from(set);
+  }, [items]);
+
+  const filteredItems = useMemo(() => {
+    if (activeFilter === 'all') return items;
+    if (activeFilter === 'discounts') {
+      return items.filter(
+        (item) =>
+          (item.oldPrice && item.oldPrice > item.price) ||
+          (item.discountPercent && item.discountPercent > 0)
+      );
+    }
+    if (activeFilter === 'in_stock') {
+      return items.filter((item) => (item.stock ?? 0) > 0);
+    }
+    return items.filter((item) => item.categoryName === activeFilter);
+  }, [items, activeFilter]);
+
+  const handleImageError = (e) => {
+    e.currentTarget.onerror = null;
+    e.currentTarget.src = FALLBACK_IMG;
+  };
+
   if (loading) {
     return (
       <StoreLoader
-        label={isRTL ? 'جاري تحميل قائمة الرغبات...' : 'Loading wishlist...'}
+        label={isRTL ? 'جاري تحميل المفضلة...' : 'Loading wishlist...'}
       />
     );
   }
 
+  const displayName =
+    user?.fullName || user?.name || (isRTL ? 'حسابي' : 'My Account');
+  const displayEmail = user?.email || '';
+  const initials = getInitials(user);
+
+  const sidebarLinks = [
+    {
+      key: 'orders',
+      to: '/orders',
+      icon: ClipboardList,
+      label: isRTL ? 'طلباتي' : 'My Orders',
+      active: false,
+    },
+    {
+      key: 'wishlist',
+      to: '/wishlist',
+      icon: Heart,
+      label: isRTL ? `المفضلة (${items.length})` : `Wishlist (${items.length})`,
+      active: true,
+    },
+    {
+      key: 'addresses',
+      to: '/profile',
+      icon: MapPin,
+      label: isRTL ? 'العناوين المحفوظة' : 'Saved Addresses',
+      active: false,
+    },
+    {
+      key: 'payment',
+      to: '/profile',
+      icon: CreditCard,
+      label: isRTL ? 'طرق الدفع' : 'Payment Methods',
+      active: false,
+    },
+    {
+      key: 'help',
+      to: '/help',
+      icon: HelpCircle,
+      label: isRTL ? 'مركز المساعدة' : 'Help Center',
+      active: false,
+    },
+    {
+      key: 'settings',
+      to: '/profile',
+      icon: Settings,
+      label: isRTL ? 'إعدادات الحساب' : 'Account Settings',
+      active: false,
+    },
+  ];
+
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
-      {/* Header */}
-      <div className="flex items-center justify-between pb-6 mb-6 border-b border-slate-200">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center shadow-sm border border-rose-100">
-            <Heart className="w-6 h-6 fill-rose-500" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-black text-slate-900">{t('wishlist.title')}</h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {t('wishlist.itemCount', { count: items.length })}
-            </p>
-          </div>
-        </div>
+    <div className="min-h-[calc(100vh-120px)] bg-[#F6F4EF] dark:bg-[#111413] py-6 lg:py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Account Sidebar */}
+          <aside className="lg:col-span-3 bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#113932]/10 dark:border-[#2A332F] p-5 shadow-sm lg:sticky lg:top-24">
+            <div className="flex flex-col items-center text-center pb-5 border-b border-[#113932]/10 dark:border-[#2A332F]">
+              <div className="w-16 h-16 rounded-full bg-[#113932] dark:bg-[#236B5C] text-[#F6F4EF] flex items-center justify-center text-xl font-black tracking-wide shadow-sm mb-3">
+                {initials}
+              </div>
+              <h2 className="text-base font-black text-[#111413] dark:text-[#F6F4EF] truncate max-w-full">
+                {displayName}
+              </h2>
+              {displayEmail && (
+                <p className="text-xs text-[#6E7874] dark:text-[#A6B0AC] truncate max-w-full mt-0.5">
+                  {displayEmail}
+                </p>
+              )}
+            </div>
 
-        <Link
-          to="/search"
-          className="flex items-center gap-2 text-xs font-bold text-orange-600 hover:text-orange-700 bg-orange-50 px-3.5 py-2 rounded-xl transition-colors"
-        >
-          {isRTL ? <ArrowRight className="w-4 h-4" /> : <ArrowLeft className="w-4 h-4" />}
-          <span>{isRTL ? 'مواصلة التسوق' : 'Continue Shopping'}</span>
-        </Link>
-      </div>
-
-      {error && (
-        <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
-          <AlertCircle className="w-5 h-5 flex-shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {/* Empty State */}
-      {items.length === 0 ? (
-        <div className="text-center py-16 bg-white rounded-3xl border border-slate-200/80 shadow-sm max-w-xl mx-auto px-6">
-          <div className="w-20 h-20 rounded-full bg-rose-50 text-rose-400 flex items-center justify-center mx-auto mb-4">
-            <Heart className="w-10 h-10" />
-          </div>
-          <h2 className="text-xl font-bold text-slate-900 mb-2">{t('wishlist.emptyTitle')}</h2>
-          <p className="text-slate-500 text-sm max-w-md mx-auto mb-6">
-            {t('wishlist.emptySubtitle')}
-          </p>
-          <Link
-            to="/search"
-            className="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-md shadow-orange-500/20 transition-all active:scale-95"
-          >
-            {isRTL ? 'استكشف المنتجات الآن' : 'Explore Products'}
-          </Link>
-        </div>
-      ) : (
-        /* Items Grid */
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {items.map((item) => {
-            const isOutOfStock = item.stock <= 0;
-            const imageUrl = item.imageUrl ? getImageUrl(item.imageUrl) : null;
-            const name = isRTL ? (item.productNameAr || item.productNameEn) : (item.productNameEn || item.productNameAr);
-
-            return (
-              <div
-                key={item.id}
-                className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between group"
-              >
-                {/* Image & Badges */}
-                <div className="relative aspect-square bg-slate-100 overflow-hidden">
-                  <Link to={`/product/${item.productId}`} className="block w-full h-full">
-                    {imageUrl ? (
-                      <img
-                        src={imageUrl}
-                        alt={name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        onError={(e) => {
-                          e.currentTarget.onerror = null;
-                          e.currentTarget.src = '';
-                        }}
-                      />
-                    ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center text-slate-400">
-                        <Package className="w-8 h-8 text-slate-300" />
-                        <span className="text-xs mt-1">{t('common.noImage')}</span>
-                      </div>
-                    )}
-                  </Link>
-
-                  {/* Stock status */}
-                  {isOutOfStock ? (
-                    <span className="absolute top-3 start-3 bg-slate-900/80 backdrop-blur text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
-                      {t('wishlist.outOfStock')}
-                    </span>
-                  ) : (
-                    <span className="absolute top-3 start-3 bg-emerald-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
-                      {t('wishlist.inStock')}
-                    </span>
-                  )}
-
-                  {/* Remove Button */}
-                  <button
-                    onClick={() => handleRemove(item.productId)}
-                    className="absolute top-3 end-3 w-8 h-8 rounded-full bg-white/90 backdrop-blur text-slate-400 hover:text-red-500 hover:bg-white shadow-sm flex items-center justify-center transition-colors"
-                    title={t('wishlist.removeFromWishlist')}
+            <nav className="mt-4 space-y-1.5" aria-label="Account Navigation">
+              {sidebarLinks.map((navItem) => {
+                const Icon = navItem.icon;
+                return (
+                  <Link
+                    key={navItem.key}
+                    to={navItem.to}
+                    className={`flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm transition-colors ${
+                      navItem.active
+                        ? 'bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] font-extrabold'
+                        : 'text-[#5C6662] dark:text-[#A6B0AC] font-semibold hover:bg-[#F6F4EF] dark:hover:bg-[#202724] hover:text-[#111413] dark:hover:text-[#F6F4EF]'
+                    }`}
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${
+                        navItem.active && navItem.key === 'wishlist'
+                          ? 'fill-[#113932] text-[#113932] dark:fill-[#48A996] dark:text-[#48A996]'
+                          : ''
+                      }`}
+                    />
+                    <span className="truncate">{navItem.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </aside>
+
+          {/* Main Wishlist Column */}
+          <main className="lg:col-span-9 space-y-5">
+            {/* Header Card */}
+            <div className="bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#113932]/10 dark:border-[#2A332F] p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <h1 className="text-2xl font-black text-[#111413] dark:text-[#F6F4EF]">
+                  {t('wishlist.title')}
+                </h1>
+                <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996]">
+                  {t('wishlist.itemCount', { count: items.length })}
+                </span>
+              </div>
+
+              {items.length > 0 && (
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => setIsEditing((prev) => !prev)}
+                    className={`px-4 py-2 rounded-full text-xs font-bold border transition-colors ${
+                      isEditing
+                        ? 'bg-[#321F1A] border-[#D95D39]/40 text-[#F28C6E]'
+                        : 'bg-white dark:bg-[#141918] border-[#113932]/15 dark:border-[#2A332F] text-[#5C6662] dark:text-[#A6B0AC] hover:text-[#111413] dark:hover:text-[#F6F4EF]'
+                    }`}
+                  >
+                    {isEditing
+                      ? isRTL
+                        ? 'تم التعديل'
+                        : 'Done'
+                      : isRTL
+                      ? 'تعديل'
+                      : 'Edit'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleMoveAllToCart}
+                    disabled={inStockItems.length === 0 || movingAll}
+                    className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-[#113932] dark:bg-[#236B5C] hover:bg-[#174B42] dark:hover:bg-[#2B806E] text-[#F6F4EF] text-xs font-extrabold shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]"
+                  >
+                    <span className="w-6 h-6 rounded-full bg-[#D95D39] dark:bg-[#E56B47] text-white flex items-center justify-center shrink-0">
+                      {movingAll ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <ShoppingBag className="w-3.5 h-3.5" />
+                      )}
+                    </span>
+                    <span>
+                      {isRTL
+                        ? `نقل الكل للسلة (${inStockItems.length})`
+                        : `Move All to Cart (${inStockItems.length})`}
+                    </span>
                   </button>
                 </div>
+              )}
+            </div>
 
-                {/* Details */}
-                <div className="p-4 flex-1 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center gap-1 text-[11px] text-slate-500 mb-1">
-                      <Store className="w-3 h-3 text-slate-400" />
-                      <span className="truncate">{item.sellerName || (isRTL ? 'تاجر معتمد' : 'Verified Merchant')}</span>
-                      {item.categoryName && (
-                        <span className="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded text-[10px] ms-auto">
-                          {item.categoryName}
-                        </span>
-                      )}
-                    </div>
-
-                    <Link
-                      to={`/product/${item.productId}`}
-                      className="font-bold text-slate-900 text-sm hover:text-orange-600 transition-colors line-clamp-2 leading-snug mb-2"
-                    >
-                      {name}
-                    </Link>
-                  </div>
-
-                  <div className="pt-3 border-t border-slate-100">
-                    <div className="flex items-baseline justify-between mb-3">
-                      <span className="text-xs text-slate-400">{t('invoice.unitPrice')}</span>
-                      <span className="text-base font-black text-slate-900">
-                        {formatCurrency(item.price)}
-                      </span>
-                    </div>
-
-                    <button
-                      onClick={() => handleMoveToCart(item)}
-                      disabled={isOutOfStock || movingId === item.productId}
-                      className={`w-full py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-sm ${
-                        isOutOfStock
-                          ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                          : feedback[item.productId] === 'moved'
-                          ? 'bg-emerald-600 text-white'
-                          : 'bg-orange-500 hover:bg-orange-600 text-white shadow-orange-500/20 active:scale-[0.98]'
-                      }`}
-                    >
-                      {feedback[item.productId] === 'moved' ? (
-                        <>
-                          <Check className="w-4 h-4 stroke-[3]" />
-                          <span>{isRTL ? 'تم النقل!' : 'Moved!'}</span>
-                        </>
-                      ) : (
-                        <>
-                          <ShoppingCart className="w-4 h-4" />
-                          <span>{t('wishlist.moveToCart')}</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </div>
+            {error && (
+              <div className="p-4 rounded-2xl bg-[#FDF2EE] dark:bg-[#321F1A] border border-[#D95D39]/30 text-[#B84323] dark:text-[#F28C6E] text-sm flex items-center gap-2.5">
+                <AlertCircle className="w-5 h-5 shrink-0" />
+                <span>{error}</span>
               </div>
-            );
-          })}
+            )}
+
+            {/* Filter Pills Row */}
+            {items.length > 0 && (
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setActiveFilter('all')}
+                  className={`px-4 py-2 rounded-full text-xs font-extrabold transition-colors ${
+                    activeFilter === 'all'
+                      ? 'bg-[#113932] dark:bg-[#236B5C] text-[#F6F4EF] shadow-sm'
+                      : 'bg-white dark:bg-[#1A1F1D] text-[#5C6662] dark:text-[#A6B0AC] border border-[#113932]/10 dark:border-[#2A332F] hover:text-[#111413] dark:hover:text-[#F6F4EF]'
+                  }`}
+                >
+                  {isRTL ? `الكل (${items.length})` : `All (${items.length})`}
+                </button>
+
+                {discountedItems.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveFilter('discounts')}
+                    className={`px-4 py-2 rounded-full text-xs font-extrabold transition-colors ${
+                      activeFilter === 'discounts'
+                        ? 'bg-[#113932] dark:bg-[#236B5C] text-[#F6F4EF] shadow-sm'
+                        : 'bg-white dark:bg-[#1A1F1D] text-[#5C6662] dark:text-[#A6B0AC] border border-[#113932]/10 dark:border-[#2A332F] hover:text-[#111413] dark:hover:text-[#F6F4EF]'
+                    }`}
+                  >
+                    {isRTL
+                      ? `تخفيضات (${discountedItems.length})`
+                      : `Discounts (${discountedItems.length})`}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setActiveFilter('in_stock')}
+                  className={`px-4 py-2 rounded-full text-xs font-extrabold transition-colors ${
+                    activeFilter === 'in_stock'
+                      ? 'bg-[#113932] dark:bg-[#236B5C] text-[#F6F4EF] shadow-sm'
+                      : 'bg-white dark:bg-[#1A1F1D] text-[#5C6662] dark:text-[#A6B0AC] border border-[#113932]/10 dark:border-[#2A332F] hover:text-[#111413] dark:hover:text-[#F6F4EF]'
+                  }`}
+                >
+                  {isRTL ? 'متوفر الآن' : 'In Stock'}
+                </button>
+
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setActiveFilter(cat)}
+                    className={`px-4 py-2 rounded-full text-xs font-extrabold transition-colors ${
+                      activeFilter === cat
+                        ? 'bg-[#113932] dark:bg-[#236B5C] text-[#F6F4EF] shadow-sm'
+                        : 'bg-white dark:bg-[#1A1F1D] text-[#5C6662] dark:text-[#A6B0AC] border border-[#113932]/10 dark:border-[#2A332F] hover:text-[#111413] dark:hover:text-[#F6F4EF]'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Empty State */}
+            {items.length === 0 ? (
+              <div className="text-center py-16 bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#113932]/10 dark:border-[#2A332F] shadow-sm px-6">
+                <div className="w-20 h-20 rounded-full bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] flex items-center justify-center mx-auto mb-4">
+                  <Heart className="w-9 h-9" />
+                </div>
+                <h2 className="text-xl font-black text-[#111413] dark:text-[#F6F4EF] mb-2">
+                  {t('wishlist.emptyTitle')}
+                </h2>
+                <p className="text-[#6E7874] dark:text-[#A6B0AC] text-sm max-w-md mx-auto mb-6">
+                  {t('wishlist.emptySubtitle')}
+                </p>
+                <Link
+                  to="/search"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-[#113932] dark:bg-[#236B5C] hover:bg-[#174B42] dark:hover:bg-[#2B806E] text-[#F6F4EF] font-extrabold text-sm shadow-sm transition-all active:scale-95"
+                >
+                  <Sparkles className="w-4 h-4 text-[#E56B47]" />
+                  <span>
+                    {isRTL ? 'استكشف المنتجات الآن' : 'Explore Products'}
+                  </span>
+                </Link>
+              </div>
+            ) : filteredItems.length === 0 ? (
+              <div className="text-center py-12 bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#113932]/10 dark:border-[#2A332F] px-6">
+                <p className="text-sm font-bold text-[#6E7874] dark:text-[#A6B0AC] mb-3">
+                  {isRTL
+                    ? 'لا توجد منتجات مطابقة لهذا الفلتر حالياً.'
+                    : 'No wishlist items match this filter.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveFilter('all')}
+                  className="px-4 py-2 rounded-full bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] text-xs font-extrabold"
+                >
+                  {isRTL ? 'عرض كل المفضلة' : 'Show All Wishlist'}
+                </button>
+              </div>
+            ) : (
+              /* 4-Column Product Grid */
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                {filteredItems.map((item) => {
+                  const isOutOfStock = (item.stock ?? 0) <= 0;
+                  const imageUrl = item.imageUrl
+                    ? getImageUrl(item.imageUrl)
+                    : null;
+                  const name = isRTL
+                    ? item.productNameAr || item.productNameEn
+                    : item.productNameEn || item.productNameAr;
+                  const discountPct =
+                    item.discountPercent > 0
+                      ? Math.round(item.discountPercent)
+                      : item.oldPrice && item.oldPrice > item.price
+                      ? Math.round(
+                          ((item.oldPrice - item.price) / item.oldPrice) * 100
+                        )
+                      : 0;
+
+                  return (
+                    <div
+                      key={item.id || item.productId}
+                      className="bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#113932]/10 dark:border-[#2A332F] p-3.5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between group"
+                    >
+                      <div>
+                        {/* Soft-Sage Inset Image Frame */}
+                        <div className="relative aspect-square rounded-2xl bg-[#E7EFEA] dark:bg-[#232C29] overflow-hidden mb-3.5">
+                          <Link
+                            to={`/product/${item.productId}`}
+                            className="block w-full h-full"
+                          >
+                            {imageUrl ? (
+                              <img
+                                src={imageUrl}
+                                alt={name}
+                                className="w-full h-full object-contain p-3 dark:brightness-95 group-hover:scale-105 transition-transform duration-300"
+                                onError={handleImageError}
+                              />
+                            ) : (
+                              <div className="w-full h-full flex flex-col items-center justify-center text-[#6E7874] dark:text-[#A6B0AC]">
+                                <Package className="w-8 h-8 opacity-50" />
+                                <span className="text-[11px] mt-1 font-semibold">
+                                  {t('common.noImage')}
+                                </span>
+                              </div>
+                            )}
+                          </Link>
+
+                          {/* Top-Start Badge: Discount or Out of Stock */}
+                          {isOutOfStock ? (
+                            <span className="absolute top-2.5 start-2.5 bg-[#111413]/80 text-[#F6F4EF] text-[10px] font-extrabold px-2.5 py-1 rounded-full">
+                              {t('wishlist.outOfStock')}
+                            </span>
+                          ) : discountPct > 0 ? (
+                            <span className="absolute top-2.5 start-2.5 bg-[#D95D39] dark:bg-[#E56B47] text-white text-[10px] font-extrabold px-2.5 py-1 rounded-full shadow-sm">
+                              {isRTL ? `خصم ${discountPct}%` : `-${discountPct}%`}
+                            </span>
+                          ) : null}
+
+                          {/* Top-End Heart / Remove Button */}
+                          <button
+                            type="button"
+                            onClick={() => handleRemove(item.productId)}
+                            className="absolute top-2.5 end-2.5 w-8 h-8 rounded-full bg-white dark:bg-[#1A1F1D] border border-[#113932]/10 dark:border-[#2A332F] shadow-sm flex items-center justify-center transition-transform hover:scale-105 active:scale-95"
+                            title={t('wishlist.removeFromWishlist')}
+                            aria-label={t('wishlist.removeFromWishlist')}
+                          >
+                            {isEditing ? (
+                              <Trash2 className="w-4 h-4 text-[#D95D39] dark:text-[#E56B47]" />
+                            ) : (
+                              <Heart className="w-4 h-4 fill-[#D95D39] text-[#D95D39] dark:fill-[#E56B47] dark:text-[#E56B47]" />
+                            )}
+                          </button>
+                        </div>
+
+                        {/* Product Name & Price */}
+                        <Link
+                          to={`/product/${item.productId}`}
+                          className="block font-extrabold text-sm text-[#111413] dark:text-[#F6F4EF] hover:text-[#113932] dark:hover:text-[#48A996] transition-colors line-clamp-2 leading-snug mb-1.5"
+                        >
+                          {name}
+                        </Link>
+
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-base font-black text-[#113932] dark:text-[#48A996]">
+                            {formatCurrency(item.price)}
+                          </span>
+                          {item.oldPrice && item.oldPrice > item.price && (
+                            <span className="text-xs line-through text-[#6E7874]">
+                              {formatCurrency(item.oldPrice)}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Soft-Sage Add to Cart CTA */}
+                      <button
+                        type="button"
+                        onClick={() => handleMoveToCart(item)}
+                        disabled={isOutOfStock || movingId === item.productId}
+                        className={`w-full mt-3.5 py-2.5 px-3 rounded-2xl font-extrabold text-xs flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${
+                          isOutOfStock
+                            ? 'bg-[#F6F4EF] dark:bg-[#232C29] text-[#6E7874] cursor-not-allowed'
+                            : feedback[item.productId] === 'moved'
+                            ? 'bg-[#113932] dark:bg-[#236B5C] text-[#F6F4EF]'
+                            : 'bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] border border-transparent dark:border-[#26423B] hover:bg-[#113932] hover:text-[#F6F4EF] dark:hover:bg-[#236B5C] dark:hover:text-[#F6F4EF]'
+                        }`}
+                      >
+                        {feedback[item.productId] === 'moved' ? (
+                          <>
+                            <Check className="w-4 h-4 stroke-[3]" />
+                            <span>{isRTL ? 'تمت الإضافة!' : 'Added!'}</span>
+                          </>
+                        ) : movingId === item.productId ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <>
+                            <ShoppingBag className="w-4 h-4" />
+                            <span>{isRTL ? 'أضف للسلة' : 'Add to Cart'}</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </main>
         </div>
-      )}
+      </div>
     </div>
   );
 }

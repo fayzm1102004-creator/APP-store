@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import StoreLoader from '../../components/StoreLoader';
 import {
@@ -15,6 +15,7 @@ import {
   RotateCcw,
   ShieldCheck,
   X,
+  FileDown,
 } from 'lucide-react';
 import { getSellerWallet, requestPayout, getSellerPayouts } from '../../api/walletApi';
 import { fetchSafeAppConfig } from '../../api/configApi';
@@ -45,6 +46,7 @@ export default function SellerWalletPage() {
   const [payoutSuccessMsg, setPayoutSuccessMsg] = useState(null);
   const [isFeatureDisabled, setIsFeatureDisabled] = useState(false);
   const [configChecked, setConfigChecked] = useState(false);
+  const [ledgerFilter, setLedgerFilter] = useState('all'); // 'all' | 'sales' | 'payouts'
 
   const loadWalletData = useCallback(async () => {
     setLoading(true);
@@ -159,190 +161,265 @@ export default function SellerWalletPage() {
   const availableBalance = Number(wallet?.balance || 0);
   const pendingBalance = Number(wallet?.pendingBalance || 0);
   const totalEarned = Number(wallet?.totalEarned || 0);
+  const totalWithdrawn = useMemo(
+    () =>
+      payouts
+        .filter((p) => p.status === 'Completed' || p.status === 'Approved')
+        .reduce((sum, p) => sum + Number(p.amount || 0), 0),
+    [payouts]
+  );
+
+  const combinedRows = useMemo(() => {
+    const txs = (wallet?.recentTransactions || []).map((tx) => ({
+      id: `tx-${tx.id}`,
+      kind: tx.amount > 0 ? 'sales' : 'payouts',
+      title: tx.description || (tx.shipmentId ? `#EGY-${tx.shipmentId}` : t('wallet.recentTransactions')),
+      date: tx.createdAt,
+      statusLabel: tx.amount > 0 ? (isRTL ? 'مكتمل' : 'Completed') : (isRTL ? 'تم التحويل' : 'Transferred'),
+      isPending: false,
+      amount: Number(tx.amount || 0),
+    }));
+    const pRows = payouts.map((p) => ({
+      id: `po-${p.id}`,
+      kind: 'payouts',
+      title: isRTL
+        ? `سحب إلى ${getPayoutMethodLabel(p.method, t)} (${p.destinationAccount})`
+        : `Payout to ${getPayoutMethodLabel(p.method, t)} (${p.destinationAccount})`,
+      date: p.createdAt,
+      statusLabel: getPayoutStatusLabel(p.status, t),
+      isPending: p.status === 'Pending',
+      amount: -Math.abs(Number(p.amount || 0)),
+    }));
+    const merged = [...txs, ...pRows].sort(
+      (a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime()
+    );
+    if (ledgerFilter === 'all') return merged;
+    return merged.filter((r) => r.kind === ledgerFilter);
+  }, [wallet, payouts, ledgerFilter, isRTL, t]);
+
+  const latestPayout = payouts[0] || null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Toast feedback */}
       {payoutSuccessMsg && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-2xl text-xs font-bold flex items-center justify-between shadow-sm animate-in fade-in">
+        <div className="bg-[#E6F4EE] dark:bg-[#172E26] border border-[#1F7A5A]/30 text-[#1F7A5A] dark:text-[#34B387] px-4 py-3 rounded-2xl text-xs font-bold flex items-center justify-between shadow-sm">
           <div className="flex items-center gap-2">
-            <CheckCircle className="w-4 h-4 text-emerald-600" />
+            <CheckCircle className="w-4 h-4" />
             <span>{payoutSuccessMsg}</span>
           </div>
-          <button onClick={() => setPayoutSuccessMsg(null)} className="text-emerald-600 hover:text-emerald-800">
+          <button onClick={() => setPayoutSuccessMsg(null)} className="cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {/* Header Info */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+      {/* Top Curated Header Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-[#1A1F1D] p-5 rounded-3xl border border-[#EAE6DF] dark:border-[#2A332F] shadow-xs">
         <div>
-          <h2 className="font-extrabold text-slate-900 text-sm">
-            {t('wallet.title')}
+          <h2 className="font-black text-[#181A18] dark:text-[#F6F4EF] text-lg">
+            {isRTL ? 'المحفظة والأرباح' : 'Wallet & Earnings'}
           </h2>
-          <p className="text-[11px] text-slate-500">
-            {isRTL
-              ? 'متابعة تحصيلات الدفع عند الاستلام (COD)، عمولة المنصة 10%، وطلب تحويل الأرباح عبر إنستاباي ومحافظ الموبايل'
-              : 'Track COD collections, 10% platform commission, and request payouts via InstaPay & mobile wallets'}
+          <p className="text-xs text-[#525855] dark:text-[#A6B0AC] mt-0.5">
+            {isRTL ? 'إدارة الأرباح والسحوبات وحسابات التحويل' : 'Manage earnings, payouts, and transfer accounts'}
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
-            onClick={loadWalletData}
-            className="p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
-            title={t('common.refresh')}
+            type="button"
+            onClick={() => window.print()}
+            className="h-10 px-4 rounded-full bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] font-bold text-xs inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
           >
-            <RotateCcw className="w-4 h-4" />
+            <FileDown className="w-4 h-4" />
+            <span>{isRTL ? 'تصدير كشف حساب PDF' : 'Export Statement'}</span>
           </button>
+
           <button
+            type="button"
             onClick={() => setShowPayoutModal(true)}
             disabled={availableBalance <= 0}
-            className="px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-md shadow-orange-500/20 disabled:opacity-50 transition-all active:scale-95"
+            className="h-10 px-5 rounded-full bg-[#D95D39] hover:bg-[#BF4B29] dark:bg-[#E56B47] dark:hover:bg-[#ED7E5D] text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-sm disabled:opacity-50 transition-all active:scale-95 cursor-pointer"
           >
-            <PlusCircle className="w-4 h-4" />
-            <span>{t('wallet.requestPayout')}</span>
+            <Wallet className="w-4 h-4" />
+            <span>{isRTL ? 'طلب سحب رصيد' : 'Request Payout'}</span>
           </button>
         </div>
       </div>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-800 rounded-2xl p-4 text-xs font-semibold flex items-center gap-2">
-          <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
+        <div className="bg-[#FDECEC] dark:bg-[#321F1A] border border-[#C43E3E]/30 text-[#C43E3E] dark:text-[#F28C6E] rounded-2xl p-4 text-xs font-semibold flex items-center gap-2">
+          <AlertCircle className="w-5 h-5 flex-shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* 1. Wallet Balance Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Available Balance */}
-        <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white p-6 rounded-3xl shadow-xl space-y-3 relative overflow-hidden">
-          <div className="flex justify-between items-start">
-            <span className="text-xs text-slate-400 font-bold uppercase tracking-wider">
-              {t('wallet.availableBalance')}
+      {/* 2-Column Hero Row: Forest Balance Card + Default Transfer Account */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {/* Hero Balance Card (#113932) */}
+        <div className="lg:col-span-6 rounded-3xl bg-[#113932] border border-[#1F544A] p-6 text-[#F6F4EF] flex flex-col justify-between shadow-lg relative overflow-hidden">
+          <div className="absolute -bottom-16 -end-16 w-48 h-48 rounded-full border-[30px] border-white/[0.04] pointer-events-none" />
+
+          <div className="flex items-center justify-between gap-2 relative z-10">
+            <span className="text-xs font-bold text-[#DCE7E3]/80">
+              {isRTL ? 'الرصيد القابل للسحب' : 'Available to Withdraw'}
             </span>
-            <div className="p-2 bg-orange-500/20 text-orange-400 rounded-xl border border-orange-500/30">
-              <Wallet className="w-5 h-5" />
-            </div>
+            <span className="px-3 py-1 rounded-full bg-white/10 text-[11px] font-bold text-[#DCE7E3]">
+              {isRTL ? 'عمولة المنصة 10%' : 'Platform Fee 10%'}
+            </span>
           </div>
-          <span className="text-3xl font-black text-white block">
+
+          <div className="text-4xl font-black text-white my-5 relative z-10">
             {formatCurrency(availableBalance)}
-          </span>
-          <div className="pt-2 flex items-center justify-between text-xs">
-            <span className="text-slate-400">{isRTL ? 'جاهز للتحويل البنكي أو إنستاباي' : 'Ready for transfer via InstaPay / Bank'}</span>
+          </div>
+
+          <div className="pt-4 border-t border-white/10 flex flex-wrap items-center gap-3 text-xs text-[#DCE7E3]/85 relative z-10">
+            <span>
+              {isRTL ? 'رصيد معلّق:' : 'Pending:'}{' '}
+              <strong className="text-white">{formatCurrency(pendingBalance)}</strong>
+            </span>
+            <span className="opacity-40">•</span>
+            <span>
+              {isRTL ? 'إجمالي الأرباح:' : 'Total Earned:'}{' '}
+              <strong className="text-white">{formatCurrency(totalEarned)}</strong>
+            </span>
+            <span className="opacity-40">•</span>
+            <span>
+              {isRTL ? 'إجمالي المسحوب:' : 'Withdrawn:'}{' '}
+              <strong className="text-white">{formatCurrency(totalWithdrawn)}</strong>
+            </span>
+          </div>
+        </div>
+
+        {/* Default Transfer Account Card */}
+        <div className="lg:col-span-6 bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#EAE6DF] dark:border-[#2A332F] p-6 flex flex-col justify-between shadow-xs space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="font-black text-base text-[#181A18] dark:text-[#F6F4EF]">
+              {isRTL ? 'حساب التحويل الافتراضي' : 'Default Payout Account'}
+            </h3>
             <button
+              type="button"
               onClick={() => setShowPayoutModal(true)}
-              disabled={availableBalance <= 0}
-              className="text-orange-400 font-bold hover:underline disabled:opacity-40"
+              className="text-xs font-extrabold text-[#D95D39] dark:text-[#E56B47] hover:underline cursor-pointer"
             >
-              {isRTL ? 'سحب الآن ←' : 'Withdraw →'}
+              {isRTL ? 'تغيير' : 'Change'}
             </button>
           </div>
-        </div>
 
-        {/* Pending Clearance */}
-        <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm space-y-3">
-          <div className="flex justify-between items-start">
-            <span className="text-xs text-slate-500 font-bold uppercase tracking-wider">
-              {t('wallet.pendingBalance')}
-            </span>
-            <div className="p-2 bg-amber-50 text-amber-600 rounded-xl">
-              <Clock className="w-5 h-5" />
+          <div className="p-4 rounded-2xl bg-[#F6F4EF] dark:bg-[#141918] border border-[#EAE6DF] dark:border-[#2A332F] flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-xl bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] flex items-center justify-center flex-shrink-0">
+              <Building className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="font-extrabold text-sm text-[#181A18] dark:text-[#F6F4EF] truncate">
+                {latestPayout ? getPayoutMethodLabel(latestPayout.method, t) : isRTL ? 'إنستاباي (InstaPay)' : 'InstaPay'}
+              </p>
+              <p className="text-xs text-[#525855] dark:text-[#A6B0AC] truncate mt-0.5">
+                {latestPayout?.destinationAccount
+                  ? `${latestPayout.destinationAccount} • ${isRTL ? 'تحويل خلال 24 ساعة' : '24h transfer'}`
+                  : isRTL ? 'تحويل سريع خلال 24 ساعة عمل' : 'Fast payout within 24 business hours'}
+              </p>
             </div>
           </div>
-          <span className="text-3xl font-black text-amber-600 block">
-            {formatCurrency(pendingBalance)}
-          </span>
-          <p className="text-[11px] text-slate-400">
-            {isRTL
-              ? 'مبالغ شحنات تم تسليمها وتنتظر دورة تحصيل الناقل قبل إضافتها للرصيد المتاح.'
-              : 'Delivered COD amounts awaiting courier settlement cycle.'}
-          </p>
-        </div>
 
-        {/* Total Earned */}
-        <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-sm space-y-3">
-          <div className="flex justify-between items-start">
-            <span className="text-xs text-slate-500 font-bold uppercase tracking-wider">
-              {t('wallet.totalEarned')}
+          <div className="flex items-center gap-2 text-xs text-[#525855] dark:text-[#A6B0AC]">
+            <ShieldCheck className="w-4 h-4 text-[#113932] dark:text-[#48A996] flex-shrink-0" />
+            <span>
+              {isRTL
+                ? 'تتم التسوية بشفافية كاملة بعد تأكيد استلام الشحنة من العميل.'
+                : 'Transparent automated settlement upon verified customer delivery.'}
             </span>
-            <div className="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
-              <CheckCircle className="w-5 h-5" />
-            </div>
           </div>
-          <span className="text-3xl font-black text-slate-900 block">
-            {formatCurrency(totalEarned)}
-          </span>
-          <p className="text-[11px] text-slate-400">
-            {isRTL ? 'صافي أرباح مبيعات متجرك منذ بدء النشاط' : 'All-time net earnings from completed orders.'}
-          </p>
         </div>
       </div>
 
-      {/* 2. Platform Commission Notice */}
-      <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 text-xs text-blue-900 flex items-start gap-3">
-        <ShieldCheck className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-        <div>
-          <span className="font-bold block">
-            {isRTL ? 'شفافية الحسابات والعمولة (Ledger Transparency):' : 'Ledger Transparency:'}
-          </span>
-          <p className="text-[11px] text-blue-800 mt-0.5 leading-relaxed">
-            {isRTL
-              ? 'يتم قيد مبالغ الشحنات المسلمة في حسابك بعد خصم عمولة المنصة الثابتة 10% تلقائياً، وتتحمل المنصة تكاليف البوابة وخدمات الدعم الفني وتنسيق الشحن.'
-              : 'Delivered orders credit your wallet after a transparent 10% platform commission deduction. No hidden fees.'}
-          </p>
+      {/* Unified Financial Transactions Ledger Card */}
+      <div className="bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#EAE6DF] dark:border-[#2A332F] shadow-xs overflow-hidden">
+        <div className="p-5 border-b border-[#EAE6DF] dark:border-[#2A332F] flex flex-wrap items-center justify-between gap-3">
+          <h3 className="font-black text-base text-[#181A18] dark:text-[#F6F4EF]">
+            {isRTL ? 'سجل المعاملات المالية' : 'Financial Transactions'}
+          </h3>
+
+          <div className="flex items-center gap-2">
+            {[
+              { key: 'all', label: isRTL ? 'الكل' : 'All' },
+              { key: 'sales', label: isRTL ? 'مبيعات' : 'Sales' },
+              { key: 'payouts', label: isRTL ? 'سحوبات' : 'Payouts' },
+            ].map((tab) => {
+              const active = ledgerFilter === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setLedgerFilter(tab.key)}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-all cursor-pointer border ${
+                    active
+                      ? 'bg-[#113932] dark:bg-[#236B5C] text-white border-[#113932] dark:border-[#236B5C]'
+                      : 'bg-white dark:bg-[#141918] text-[#525855] dark:text-[#A6B0AC] border-[#EAE6DF] dark:border-[#2A332F]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
 
-      {/* 3. Payout Requests History */}
-      <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4">
-        <h3 className="font-extrabold text-sm text-slate-900">
-          {t('wallet.payoutHistory')} ({payouts.length})
-        </h3>
-
-        {payouts.length === 0 ? (
-          <div className="text-center py-6 text-xs text-slate-400 bg-slate-50 rounded-2xl">
+        {combinedRows.length === 0 ? (
+          <div className="text-center py-10 text-xs text-[#858C88]">
             {t('wallet.noPayouts')}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 uppercase">
+              <thead className="bg-[#F6F4EF] dark:bg-[#141918] text-[#525855] dark:text-[#A6B0AC] font-extrabold border-b border-[#EAE6DF] dark:border-[#2A332F]">
                 <tr>
-                  <th className="py-3 px-4 text-start">{isRTL ? 'رقم الطلب' : 'Request ID'}</th>
-                  <th className="py-3 px-4 text-start">{t('common.amount')}</th>
-                  <th className="py-3 px-4 text-start">{t('wallet.method')}</th>
-                  <th className="py-3 px-4 text-start">{t('wallet.destinationAccount')}</th>
-                  <th className="py-3 px-4 text-start">{t('common.status')}</th>
-                  <th className="py-3 px-4 text-start">{t('common.date')}</th>
-                  <th className="py-3 px-4 text-start">{t('admin.adminNotes')}</th>
+                  <th className="py-3.5 px-5 text-start">{isRTL ? 'العملية' : 'Transaction'}</th>
+                  <th className="py-3.5 px-4 text-start">{t('common.date')}</th>
+                  <th className="py-3.5 px-4 text-center">{t('common.status')}</th>
+                  <th className="py-3.5 px-5 text-end">{isRTL ? 'الصافي' : 'Net'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {payouts.map((p) => {
-                  const badgeClass = getPayoutStatusBadgeClass(p.status);
-                  const dateStr = p.createdAt
-                    ? new Date(p.createdAt).toLocaleDateString(isRTL ? 'ar-EG' : 'en-US', {
+              <tbody className="divide-y divide-[#EAE6DF] dark:divide-[#2A332F]">
+                {combinedRows.map((row) => {
+                  const isCredit = row.amount > 0;
+                  const dateStr = row.date
+                    ? new Date(row.date).toLocaleDateString(isRTL ? 'ar-EG' : 'en-US', {
                         month: 'short',
                         day: 'numeric',
-                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
                       })
-                    : '';
-
+                    : '—';
                   return (
-                    <tr key={`payout-${p.id}`} className="hover:bg-slate-50/80">
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900">#{p.id}</td>
-                      <td className="py-3 px-4 font-black text-slate-900">{formatCurrency(p.amount)}</td>
-                      <td className="py-3 px-4 font-semibold text-slate-700">{getPayoutMethodLabel(p.method, t)}</td>
-                      <td className="py-3 px-4 font-mono text-slate-600 text-[11px]">{p.destinationAccount}</td>
-                      <td className="py-3 px-4">
-                        <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${badgeClass}`}>
-                          {getPayoutStatusLabel(p.status, t)}
+                    <tr key={row.id} className="hover:bg-[#F6F4EF]/60 dark:hover:bg-[#232C29]/40 transition-colors">
+                      <td className="py-3.5 px-5 font-bold text-[#181A18] dark:text-[#F6F4EF]">
+                        {row.title}
+                      </td>
+                      <td className="py-3.5 px-4 text-[#525855] dark:text-[#A6B0AC]">{dateStr}</td>
+                      <td className="py-3.5 px-4 text-center">
+                        <span
+                          className={`inline-block px-3 py-1 rounded-full text-[11px] font-extrabold ${
+                            row.isPending
+                              ? 'bg-[#FBECE7] dark:bg-[#321F1A] text-[#C85A38] dark:text-[#F28C6E]'
+                              : 'bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996]'
+                          }`}
+                        >
+                          {row.statusLabel}
                         </span>
                       </td>
-                      <td className="py-3 px-4 text-slate-500 text-[11px]">{dateStr}</td>
-                      <td className="py-3 px-4 text-slate-500 text-[11px]">{p.adminNotes || '-'}</td>
+                      <td
+                        className={`py-3.5 px-5 text-end font-black text-sm ${
+                          row.isPending
+                            ? 'text-[#858C88] dark:text-[#A6B0AC]'
+                            : isCredit
+                              ? 'text-[#113932] dark:text-[#48A996]'
+                              : 'text-[#D95D39] dark:text-[#E56B47]'
+                        }`}
+                      >
+                        {isCredit ? '+' : ''}
+                        {formatCurrency(row.amount)}
+                      </td>
                     </tr>
                   );
                 })}
@@ -351,57 +428,6 @@ export default function SellerWalletPage() {
           </div>
         )}
       </div>
-
-      {/* 4. Recent Wallet Transactions Ledger */}
-      {wallet?.recentTransactions && wallet.recentTransactions.length > 0 && (
-        <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4">
-          <h3 className="font-extrabold text-sm text-slate-900">
-            {t('wallet.recentTransactions')}:
-          </h3>
-
-          <div className="divide-y divide-slate-100">
-            {wallet.recentTransactions.map((tx) => {
-              const isCredit = tx.amount > 0;
-              const dateStr = tx.createdAt
-                ? new Date(tx.createdAt).toLocaleDateString(isRTL ? 'ar-EG' : 'en-US', {
-                    month: 'short',
-                    day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })
-                : '';
-
-              return (
-                <div key={`tx-${tx.id}`} className="py-3 flex items-center justify-between text-xs gap-3">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center ${
-                        isCredit ? 'bg-emerald-50 text-emerald-600' : 'bg-red-50 text-red-600'
-                      }`}
-                    >
-                      {isCredit ? <ArrowDownLeft className="w-4 h-4" /> : <ArrowUpRight className="w-4 h-4" />}
-                    </div>
-                    <div>
-                      <span className="font-bold text-slate-900 block">{tx.description}</span>
-                      <span className="text-[10px] text-slate-400 font-mono">
-                        {dateStr} {tx.shipmentId ? (isRTL ? `• شحنة #${tx.shipmentId}` : `• Shipment #${tx.shipmentId}`) : ''}
-                      </span>
-                    </div>
-                  </div>
-
-                  <span
-                    className={`font-black text-sm font-mono ${
-                      isCredit ? 'text-emerald-600' : 'text-red-600'
-                    }`}
-                  >
-                    {isCredit ? '+' : ''}{formatCurrency(tx.amount)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
       {/* Payout Request Modal */}
       {showPayoutModal && (

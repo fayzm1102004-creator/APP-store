@@ -1,168 +1,153 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { ShoppingBag, ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import heroFallbackImg from '../../assets/hero.png';
+
+const SHOWCASE_ITEMS = [
+  {
+    src: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&auto=format&fit=crop&q=80',
+    alt: 'Sneakers',
+  },
+  {
+    src: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&auto=format&fit=crop&q=80',
+    alt: 'Headphones',
+  },
+  {
+    src: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400&auto=format&fit=crop&q=80',
+    alt: 'Smartwatch',
+  },
+];
 
 /**
- * 3D Perspective Stage & Ambient Backdrop for Egypt Shop Authentication.
- * Provides smooth mouse/touch 3D tilt on desktop/tablet and disables heavy
- * 3D transforms on mobile viewports or when prefers-reduced-motion is enabled.
+ * Curated Split Editorial Auth Stage (Light Warm Ivory + Forest-Charcoal Dark Mode).
+ * Displays the Deep Forest Green brand showcase panel alongside the form card on desktop.
  */
 export default function Auth3DStage({
   children,
   maxWidthClass = 'max-w-[500px]',
-  bagPulseKey = 0,
-  lockPulseKey = 0,
 }) {
-  const tiltRef = useRef(null);
-  const bagLayerRef = useRef(null);
-  const lockLayerRef = useRef(null);
-  const [bagReacting, setBagReacting] = useState(false);
-  const [lockEngaged, setLockEngaged] = useState(false);
-
-  useEffect(() => {
-    if (!bagPulseKey) return;
-    setBagReacting(true);
-    const timer = setTimeout(() => setBagReacting(false), 580);
-    return () => clearTimeout(timer);
-  }, [bagPulseKey]);
-
-  useEffect(() => {
-    if (!lockPulseKey) return;
-    setLockEngaged(true);
-    const timer = setTimeout(() => setLockEngaged(false), 540);
-    return () => clearTimeout(timer);
-  }, [lockPulseKey]);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return undefined;
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const smallScreen = window.innerWidth < 768;
-    if (reducedMotion || smallScreen) return undefined;
-
-    let targetX = 0;
-    let targetY = 0;
-    let currentX = 0;
-    let currentY = 0;
-    let rafId = null;
-
-    const updatePointer = (clientX, clientY) => {
-      const el = tiltRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
-      const normX = Math.max(-1.25, Math.min(1.25, (clientX - centerX) / (rect.width / 2)));
-      const normY = Math.max(-1.25, Math.min(1.25, (clientY - centerY) / (rect.height / 2)));
-
-      targetY = normX * 6.5;
-      targetX = -normY * 5.5;
-
-      const relX = ((clientX - rect.left) / rect.width) * 100;
-      const relY = ((clientY - rect.top) / rect.height) * 100;
-      el.style.setProperty('--mouse-x', `${relX}%`);
-      el.style.setProperty('--mouse-y', `${relY}%`);
-    };
-
-    const handleMouseMove = (e) => updatePointer(e.clientX, e.clientY);
-    const handleMouseLeave = () => {
-      targetX = 0;
-      targetY = 0;
-    };
-
-    const tick = () => {
-      currentX += (targetX - currentX) * 0.1;
-      currentY += (targetY - currentY) * 0.1;
-
-      if (tiltRef.current) {
-        tiltRef.current.style.transform = `rotateX(${currentX.toFixed(2)}deg) rotateY(${currentY.toFixed(2)}deg)`;
-      }
-
-      const px = currentY * 1.35;
-      const py = -currentX * 1.35;
-      if (bagLayerRef.current) {
-        bagLayerRef.current.style.transform = `translate3d(${(px * 1.15).toFixed(1)}px, ${(py * 1.15).toFixed(1)}px, 70px)`;
-      }
-      if (lockLayerRef.current) {
-        lockLayerRef.current.style.transform = `translate3d(${(px * 1.2).toFixed(1)}px, ${(py * 1.1).toFixed(1)}px, 75px)`;
-      }
-
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    document.addEventListener('mousemove', handleMouseMove, { passive: true });
-    document.addEventListener('mouseleave', handleMouseLeave);
-    rafId = window.requestAnimationFrame(tick);
-
-    return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseleave', handleMouseLeave);
-      if (rafId) window.cancelAnimationFrame(rafId);
-    };
-  }, []);
+  const { i18n } = useTranslation();
+  const isRTL = i18n.language === 'ar';
 
   return (
-    <div className="relative flex flex-col items-center justify-center w-full py-4 sm:py-8">
-      {/* Ambient Crimson & Gold Orbs + Subtle Depth Particles */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden z-0" aria-hidden="true">
-        <div className="absolute -top-28 end-1/5 w-80 h-80 sm:w-[440px] sm:h-[440px] rounded-full bg-[#113932]/10 dark:bg-[#0C2924]/30 blur-[120px]" />
-        <div className="absolute -bottom-24 start-1/5 w-80 h-80 sm:w-[400px] sm:h-[400px] rounded-full bg-[#D95D39]/15 blur-[120px]" />
-        <div className="hidden md:block absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[520px] h-[520px] rounded-full border border-[#D95D39]/10" />
-        <div className="hidden md:block absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[740px] h-[740px] rounded-full border border-[#113932]/10" />
-        <span className="gold-dust hidden sm:block absolute top-[18%] end-[14%] w-2 h-2 rounded-full bg-[#D95D39] shadow-[0_0_12px_#D95D39]" />
-        <span
-          className="gold-dust hidden sm:block absolute top-[28%] start-[16%] w-1.5 h-1.5 rounded-full bg-[#113932] shadow-[0_0_10px_#113932]"
-          style={{ animationDelay: '1.4s' }}
-        />
-        <span
-          className="gold-dust hidden sm:block absolute bottom-[22%] end-[20%] w-1.5 h-1.5 rounded-full bg-[#D95D39] shadow-[0_0_12px_#D95D39]"
-          style={{ animationDelay: '2.6s' }}
-        />
-      </div>
+    <div className="w-full max-w-6xl mx-auto py-4 sm:py-8 px-2 sm:px-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch min-h-[640px]">
+        {/* Form Column (Start in RTL: 6 cols) */}
+        <div className="lg:col-span-6 flex flex-col justify-between">
+          {/* Top Brand + Return to Shopping Header */}
+          <div className="flex items-center justify-between gap-4 pb-6 mb-4 border-b border-[#EAE6DF] dark:border-[#2A332F]">
+            <Link to="/" className="flex items-center gap-2.5 group">
+              <div className="relative w-10 h-10 rounded-xl bg-[#113932] text-white flex items-center justify-center shadow-xs border border-white/10">
+                <ShoppingBag className="w-5 h-5" />
+                <span className="absolute -top-1 -end-1 w-2.5 h-2.5 rounded-full bg-[#D95D39] dark:bg-[#E56B47] ring-2 ring-[#F6F4EF] dark:ring-[#111413]" />
+              </div>
+              <div className="flex flex-col">
+                <span className="font-black text-lg text-[#181A18] dark:text-[#F6F4EF] leading-none">
+                  EgyShop
+                </span>
+                <span className="text-[11px] font-bold text-[#525855] dark:text-[#A6B0AC] mt-0.5">
+                  {isRTL ? 'ايجي شوب' : 'Curated Market'}
+                </span>
+              </div>
+            </Link>
 
-      {/* 3D Perspective Stage */}
-      <div className={`perspective-stage relative z-20 w-full ${maxWidthClass} mx-auto`}>
-        {/* Minimal 3D Shopping Bag Accent (Desktop/Tablet only) */}
-        <div
-          ref={bagLayerRef}
-          aria-hidden="true"
-          className="hidden md:block float-3d-layer pointer-events-none absolute -top-7 -end-10 z-30 select-none"
-          style={{ transform: 'translateZ(70px)' }}
-        >
-          <div className={`anim-float-a w-16 h-16 drop-shadow-[0_10px_18px_rgba(17,57,50,0.22)] dark:drop-shadow-[0_14px_22px_rgba(0,0,0,0.65)] ${bagReacting ? 'bag-react' : ''}`}>
-            <svg viewBox="0 0 64 64" className="w-full h-full overflow-visible">
-              <defs>
-                <linearGradient id="egyBagGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#113932" />
-                  <stop offset="100%" stopColor="#0C2924" />
-                </linearGradient>
-              </defs>
-              <path d="M22 22 C22 12, 42 12, 42 22" fill="none" stroke="#D95D39" strokeWidth="3.5" strokeLinecap="round" />
-              <path d="M13 22 H51 L55 55 C55 57.5 53 59 50.5 59 H13.5 C11 59 9 57.5 9 55 Z" fill="url(#egyBagGrad)" stroke="#D95D39" strokeWidth="2" />
-              <path d="M32 31 L34.8 36.6 L41 37.5 L36.5 41.8 L37.6 48 L32 45 L26.4 48 L27.5 41.8 L23 37.5 L29.2 36.6 Z" fill="#D95D39" />
-            </svg>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#525855] dark:text-[#A6B0AC] hover:text-[#113932] dark:hover:text-[#48A996] transition-colors"
+            >
+              <span>{isRTL ? 'العودة للتسوق' : 'Back to Shopping'}</span>
+              {isRTL ? <ArrowLeft className="w-3.5 h-3.5" /> : <ArrowRight className="w-3.5 h-3.5" />}
+            </Link>
+          </div>
+
+          {/* Auth Form Content */}
+          <div className={`w-full ${maxWidthClass} mx-auto my-auto`}>
+            {children}
           </div>
         </div>
 
-        {/* Minimal 3D Security Lock Accent (Desktop/Tablet only) */}
-        <div
-          ref={lockLayerRef}
-          aria-hidden="true"
-          className="hidden md:block float-3d-layer pointer-events-none absolute -bottom-6 -start-9 z-30 select-none"
-          style={{ transform: 'translateZ(75px)' }}
-        >
-          <div className={`anim-float-d w-14 h-14 drop-shadow-[0_10px_18px_rgba(17,57,50,0.22)] dark:drop-shadow-[0_14px_22px_rgba(0,0,0,0.65)] ${lockEngaged ? 'lock-engaged' : ''}`}>
-            <svg viewBox="0 0 64 64" className="w-full h-full overflow-visible">
-              <path d="M21 28 V21 C21 14 43 14 43 21 V28" fill="none" stroke="#D95D39" strokeWidth="4" strokeLinecap="round" />
-              <rect x="14" y="28" width="36" height="28" rx="8" fill="#181A18" stroke="#D95D39" strokeWidth="2" />
-              <circle cx="32" cy="40" r="4" fill="#D95D39" />
-              <rect x="30.5" y="43" width="3" height="6" rx="1.5" fill="#113932" />
-            </svg>
-          </div>
-        </div>
+        {/* Curated Deep Forest Green Brand Showcase Panel (Desktop only: 6 cols) */}
+        <div className="hidden lg:flex lg:col-span-6 rounded-[32px] bg-[#113932] border border-[#1F544A] p-10 text-[#F6F4EF] flex-col items-center justify-between relative overflow-hidden shadow-xl">
+          {/* Subtle Concentric Decorative Rings */}
+          <div className="absolute -top-24 -end-24 w-72 h-72 rounded-full border border-white/10 pointer-events-none" />
+          <div className="absolute -bottom-28 -start-20 w-80 h-80 rounded-full border border-[#48A996]/15 pointer-events-none" />
 
-        {/* Interactive Tilt Wrapper */}
-        <div ref={tiltRef} className="tilt-wrapper relative">
-          {children}
+          {/* Top Verified Platform Pill */}
+          <div className="relative z-10 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-[#DCE7E3]">
+            <Check className="w-3.5 h-3.5 text-[#48A996]" />
+            <span>{isRTL ? 'منصة تسوق مصرية مختارة' : 'Curated Egyptian Marketplace'}</span>
+          </div>
+
+          {/* Floating Curated Product Collage */}
+          <div className="relative z-10 w-full max-w-sm my-8">
+            <span className="w-3 h-3 rounded-full bg-[#E56B47] absolute top-6 left-1/2 -translate-x-1/2 z-20 shadow-md" />
+            <div className="grid grid-cols-2 gap-4 items-center">
+              <div className="space-y-4">
+                <div className="aspect-square rounded-2xl bg-[#E7F0EC] dark:bg-[#232C29] p-4 flex items-center justify-center shadow-lg">
+                  <img
+                    src={SHOWCASE_ITEMS[0].src}
+                    alt={SHOWCASE_ITEMS[0].alt}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = heroFallbackImg;
+                    }}
+                    className="w-full h-full object-contain dark:brightness-95"
+                  />
+                </div>
+                <div className="w-4/5 ms-auto aspect-square rounded-2xl bg-[#E7F0EC] dark:bg-[#232C29] p-4 flex items-center justify-center shadow-lg">
+                  <img
+                    src={SHOWCASE_ITEMS[2].src}
+                    alt={SHOWCASE_ITEMS[2].alt}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = heroFallbackImg;
+                    }}
+                    className="w-full h-full object-contain dark:brightness-95"
+                  />
+                </div>
+              </div>
+
+              <div className="aspect-[4/5] rounded-2xl bg-[#E7F0EC] dark:bg-[#232C29] p-5 flex items-center justify-center shadow-lg">
+                <img
+                  src={SHOWCASE_ITEMS[1].src}
+                  alt={SHOWCASE_ITEMS[1].alt}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = heroFallbackImg;
+                  }}
+                  className="w-full h-full object-contain dark:brightness-95"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Editorial Headline + 3 Trust Pills */}
+          <div className="relative z-10 text-center space-y-4 max-w-md">
+            <h2 className="text-3xl font-black text-[#F6F4EF] tracking-tight">
+              {isRTL ? 'تسوق بذوق مختلف' : 'Shop with Refined Taste'}
+            </h2>
+            <p className="text-sm text-[#DCE7E3]/80 leading-relaxed">
+              {isRTL
+                ? 'منتجات منتقاة بعناية من أفضل التجار في مصر مع توصيل سريع ودفع آمن'
+                : 'Carefully curated products from Egypt’s finest merchants with fast shipping & safe checkout'}
+            </p>
+
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+              {[
+                isRTL ? 'متاجر معتمدة' : 'Verified Stores',
+                isRTL ? 'شحن عبر بوسطة' : 'Bosta Shipping',
+                isRTL ? 'استرجاع 14 يوم' : '14-Day Returns',
+              ].map((tag) => (
+                <span
+                  key={tag}
+                  className="px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-[11px] font-bold text-[#DCE7E3]"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     </div>

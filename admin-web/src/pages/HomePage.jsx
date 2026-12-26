@@ -492,73 +492,61 @@ export default function HomePage() {
   return (
     <div className="space-y-10 sm:space-y-12 md:space-y-16 pb-16">
       {/* =========================================================================
-          1. WIDE PROMOTIONAL HERO BANNER (Egyptian Brand Authority & Global Polish)
-          Max width 1440px container, Charcoal #181A18, Primary Red #113932, Gold #D95D39
+          1. WIDE EDITORIAL HERO BANNER (Deep Forest Green #113932 + Terracotta CTA)
           ========================================================================= */}
       <section
         role="region"
         aria-roledescription="carousel"
-        aria-label={isRTL ? 'حملات سوق مصر الترويجية' : 'Egypt Shop Promotional Campaigns'}
+        aria-label={isRTL ? 'حملات إيجي شوب الترويجية' : 'EgyShop Promotional Campaigns'}
         onMouseEnter={() => setIsHeroPaused(true)}
         onMouseLeave={() => setIsHeroPaused(false)}
         onFocus={() => setIsHeroPaused(true)}
         onBlur={() => setIsHeroPaused(false)}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#181A18] via-[#212523] to-[#212523] text-white shadow-2xl border border-[#2E3532]"
+        className="relative overflow-hidden rounded-3xl bg-[#113932] text-[#F6F4EF] shadow-xl border border-[#1F544A]"
       >
-        {/* Egyptian atmospheric ambient lighting */}
-        <div className="absolute -top-32 -end-32 w-[550px] h-[550px] bg-[#113932]/20 rounded-full blur-[110px] pointer-events-none" />
-        <div className="absolute -bottom-32 -start-32 w-[550px] h-[550px] bg-[#D95D39]/15 rounded-full blur-[110px] pointer-events-none" />
-        <div className="absolute inset-0 bg-[radial-gradient(#ffffff0a_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
+        {/* Subtle geometric curve overlay matching curated identity */}
+        <div className="absolute -top-28 -end-20 w-[440px] h-[440px] rounded-full border-[48px] border-white/[0.04] pointer-events-none" />
+        <div className="absolute -bottom-32 -start-16 w-[380px] h-[380px] rounded-full border-[40px] border-[#48A996]/[0.08] pointer-events-none" />
 
-        <div className="relative px-6 py-10 sm:px-10 sm:py-12 lg:px-14 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          {/* Start Column (7 cols in RTL: Right side) - Marketing Content */}
-          <div className="lg:col-span-7 space-y-5">
-            {/* Egyptian Brand Eyebrow Badge */}
-            <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-[#DCE7E3] text-xs font-bold backdrop-blur-md shadow-xs">
-              <span className="text-base select-none">🇪🇬</span>
-              <span className="text-[#D95D39] font-black">
-                {isRTL ? activeSlide.eyebrowAr : activeSlide.eyebrowEn}
-              </span>
-              <Sparkles className="w-3.5 h-3.5 text-[#D95D39]" />
+        <div className="relative px-6 py-8 sm:px-10 sm:py-10 lg:px-12 lg:py-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          {/* Start Column (6 cols) - Editorial Marketing Content */}
+          <div className="lg:col-span-6 space-y-5">
+            {/* Soft Translucent Eyebrow Pill */}
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-[#DCE7E3] text-xs font-bold">
+              <span>{isRTL ? activeSlide.tagAr : activeSlide.tagEn}</span>
             </div>
 
-            {/* Main Arabic Headline with Gold Highlight */}
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-[46px] font-black tracking-tight leading-[1.22] text-white">
+            {/* Bold Headline with Warm Terracotta Highlight */}
+            <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-black tracking-tight leading-[1.2] text-[#F6F4EF]">
               {isRTL ? (
                 <>
                   {activeSlide.headlineArPrefix}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#D95D39] via-[#F3C9BA] to-[#D95D39]">
+                  <span className="text-[#E56B47]">
                     {activeSlide.headlineArHighlight}
                   </span>
                 </>
               ) : (
                 <>
                   {activeSlide.headlineEnPrefix}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#D95D39] via-[#F3C9BA] to-[#D95D39]">
+                  <span className="text-[#E56B47]">
                     {activeSlide.headlineEnHighlight}
                   </span>
                 </>
               )}
             </h1>
 
-            {/* Supporting Headline */}
-            <p className="text-base sm:text-lg font-bold text-[#D95D39]/90 tracking-wide">
-              {isRTL ? activeSlide.subheadlineAr : activeSlide.subheadlineEn}
-            </p>
-
-            {/* Short Persuasive Description */}
-            <p className="text-sm sm:text-base text-[#DCE7E3]/85 max-w-xl leading-relaxed">
+            {/* Concise Description */}
+            <p className="text-sm sm:text-base text-[#DCE7E3]/85 max-w-lg leading-relaxed">
               {isRTL ? activeSlide.descAr : activeSlide.descEn}
             </p>
 
-            {/* Action Buttons */}
-            <div className="pt-2 flex flex-wrap items-center gap-3.5">
+            {/* Terracotta Primary CTA + Translucent Secondary CTA */}
+            <div className="pt-2 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={handleCtaPrimaryClick}
-                className="bg-[#113932] hover:bg-[#0C2924] text-white font-black text-sm sm:text-base px-6 sm:px-7 py-3.5 rounded-xl shadow-lg shadow-[#113932]/35 hover:shadow-xl hover:shadow-[#113932]/45 transition-all active:scale-[0.98] flex items-center gap-2.5"
+                className="bg-[#D95D39] hover:bg-[#BF4B29] dark:bg-[#E56B47] dark:hover:bg-[#ED7E5D] text-white font-bold text-sm px-6 py-3 rounded-xl shadow-md transition-all active:scale-[0.98] flex items-center gap-2 cursor-pointer"
               >
-                <Flame className="w-4 h-4 text-[#D95D39]" />
                 <span>{isRTL ? activeSlide.ctaPrimaryAr : activeSlide.ctaPrimaryEn}</span>
                 {isRTL ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
               </button>
@@ -566,176 +554,108 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={handleCtaSecondaryClick}
-                className="bg-white/10 hover:bg-white/15 text-white border border-white/20 font-bold text-sm sm:text-base px-5 sm:px-6 py-3.5 rounded-xl backdrop-blur-md transition-all active:scale-[0.98] flex items-center gap-2"
+                className="bg-white/10 hover:bg-white/15 text-[#F6F4EF] border border-white/20 font-bold text-sm px-5 py-3 rounded-xl transition-all active:scale-[0.98] flex items-center gap-2 cursor-pointer"
               >
-                <Grid className="w-4 h-4 text-[#DCE7E3]" />
                 <span>{isRTL ? activeSlide.ctaSecondaryAr : activeSlide.ctaSecondaryEn}</span>
               </button>
             </div>
+
+            {/* Subtle Carousel Indicators */}
+            <div className="pt-2 flex items-center gap-2">
+              {CAMPAIGN_SLIDES.map((slide, idx) => (
+                <button
+                  key={slide.id}
+                  type="button"
+                  onClick={() => setCurrentSlideIndex(idx)}
+                  aria-label={`Slide ${idx + 1}`}
+                  className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                    currentSlideIndex === idx
+                      ? 'w-7 bg-[#E56B47]'
+                      : 'w-2 bg-white/25 hover:bg-white/50'
+                  }`}
+                />
+              ))}
+            </div>
           </div>
 
-          {/* End Column (5 cols in RTL: Left side) - Premium Editorial Product Showcase */}
-          <div className="lg:col-span-5 flex flex-col justify-center">
-            <div className="relative w-full max-w-lg mx-auto">
-              {/* Editorial Showcase Card with Ambient Glow */}
-              <div className="relative rounded-3xl bg-gradient-to-br from-[#2A302D]/85 via-[#212523]/90 to-[#212523]/95 p-5 sm:p-6 border border-white/10 backdrop-blur-xl shadow-2xl overflow-hidden group">
-                {/* Dynamic Ambient Color Wash */}
-                <div className="absolute -top-16 -end-16 w-48 h-48 bg-[#D95D39]/15 rounded-full blur-3xl pointer-events-none" />
-                <div className="absolute -bottom-16 -start-16 w-48 h-48 bg-[#113932]/20 rounded-full blur-3xl pointer-events-none" />
-
-                {/* Top Banner Bar: Campaign Badge + Slide Controls */}
-                <div className="relative z-10 flex items-center justify-between pb-3.5 mb-4 border-b border-white/10">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-bold text-[#D95D39]">
-                    <Sparkles className="w-3.5 h-3.5 text-[#D95D39]" />
-                    <span>{isRTL ? activeSlide.tagAr : activeSlide.tagEn}</span>
-                  </div>
-
-                  {/* Manual Prev/Next Buttons */}
-                  <div className="flex items-center gap-1.5" role="toolbar" aria-label="Campaign navigation">
-                    <button
-                      type="button"
-                      onClick={handlePrevSlide}
-                      aria-label={isRTL ? 'الحملة السابقة' : 'Previous campaign'}
-                      className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 active:bg-white/30 text-white flex items-center justify-center transition-all border border-white/10"
-                    >
-                      {isRTL ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleNextSlide}
-                      aria-label={isRTL ? 'الحملة التالية' : 'Next campaign'}
-                      className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 active:bg-white/30 text-white flex items-center justify-center transition-all border border-white/10"
-                    >
-                      {isRTL ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
-                    </button>
-                  </div>
+          {/* End Column (6 cols) - Curated Light Sage/Ivory Product Showcase Cards */}
+          <div className="lg:col-span-6">
+            <div className="grid grid-cols-12 gap-3.5 items-stretch">
+              {/* Main Tall Showcase Card (7 cols) */}
+              <div
+                onClick={() => handleShowcaseItemClick(activeSlide.heroProduct.category)}
+                role="button"
+                tabIndex={0}
+                className="col-span-7 cursor-pointer rounded-2xl bg-[#E7F0EC] dark:bg-[#232C29] border border-white/40 dark:border-[#2E3A36] p-4 hover:shadow-lg transition-all duration-300 flex flex-col justify-between group/hero"
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/80 dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996]">
+                    {isRTL ? activeSlide.heroProduct.badgeAr : activeSlide.heroProduct.badgeEn}
+                  </span>
                 </div>
 
-                {/* Product Showcase Composition: Layered Multi-Category Editorial Arrangement */}
-                <div className="relative z-10 grid grid-cols-12 gap-3 min-h-[250px] sm:min-h-[280px] items-stretch">
-                  {/* Main Focal Hero Product (7 cols) */}
-                  <div
-                    onClick={() => handleShowcaseItemClick(activeSlide.heroProduct.category)}
-                    role="button"
-                    tabIndex={0}
-                    className="col-span-7 relative group/hero cursor-pointer rounded-2xl bg-gradient-to-b from-white/10 to-white/5 border border-white/15 p-3.5 backdrop-blur-md hover:border-[#D95D39]/60 transition-all duration-300 hover:shadow-xl hover:shadow-black/40 flex flex-col justify-between"
-                  >
-                    {/* Badge */}
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#113932] text-white shadow-xs">
-                        {isRTL ? activeSlide.heroProduct.badgeAr : activeSlide.heroProduct.badgeEn}
-                      </span>
-                      <span className="text-[10px] text-[#DCE7E3]/70 font-semibold flex items-center gap-1 group-hover/hero:text-white transition-colors">
-                        <span>{isRTL ? 'عرض' : 'View'}</span>
-                        {isRTL ? <ChevronLeft className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
-                      </span>
-                    </div>
-
-                    {/* Focal Image Container with realistic drop shadow */}
-                    <div className="relative w-full h-32 sm:h-36 my-1 flex items-center justify-center overflow-hidden rounded-xl bg-[#181A18]/40">
-                      <img
-                        src={activeSlide.heroProduct.image}
-                        alt={isRTL ? activeSlide.heroProduct.titleAr : activeSlide.heroProduct.titleEn}
-                        loading="lazy"
-                        className="max-h-full max-w-full object-contain filter drop-shadow-[0_10px_16px_rgba(0,0,0,0.5)] group-hover/hero:scale-105 transition-transform duration-300"
-                        onError={(e) => {
-                          e.currentTarget.onerror = null;
-                          e.currentTarget.src = heroFallbackImg;
-                        }}
-                      />
-                    </div>
-
-                    {/* Title */}
-                    <div className="pt-2">
-                      <h4 className="font-extrabold text-xs sm:text-sm text-white group-hover/hero:text-[#D95D39] transition-colors truncate">
-                        {isRTL ? activeSlide.heroProduct.titleAr : activeSlide.heroProduct.titleEn}
-                      </h4>
-                    </div>
-                  </div>
-
-                  {/* Secondary Stacked Product Cards (5 cols) */}
-                  <div className="col-span-5 flex flex-col gap-2.5 justify-between">
-                    {/* Top Secondary Card */}
-                    <div
-                      onClick={() => handleShowcaseItemClick(activeSlide.sideProductTop.category)}
-                      role="button"
-                      tabIndex={0}
-                      className="group/side cursor-pointer rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#D95D39]/40 p-2.5 backdrop-blur-md transition-all duration-200 flex flex-col justify-between flex-1"
-                    >
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-[#D95D39]">
-                          {isRTL ? activeSlide.sideProductTop.badgeAr : activeSlide.sideProductTop.badgeEn}
-                        </span>
-                      </div>
-                      <div className="w-full h-14 sm:h-16 my-1 flex items-center justify-center overflow-hidden rounded-lg bg-[#181A18]/30">
-                        <img
-                          src={activeSlide.sideProductTop.image}
-                          alt={isRTL ? activeSlide.sideProductTop.titleAr : activeSlide.sideProductTop.titleEn}
-                          loading="lazy"
-                          className="max-h-full max-w-full object-contain filter drop-shadow-md group-hover/side:scale-105 transition-transform duration-300"
-                          onError={(e) => {
-                            e.currentTarget.src = heroFallbackImg;
-                          }}
-                        />
-                      </div>
-                      <h5 className="font-bold text-[11px] text-white/90 group-hover/side:text-[#D95D39] transition-colors truncate">
-                        {isRTL ? activeSlide.sideProductTop.titleAr : activeSlide.sideProductTop.titleEn}
-                      </h5>
-                    </div>
-
-                    {/* Bottom Secondary Card */}
-                    <div
-                      onClick={() => handleShowcaseItemClick(activeSlide.sideProductBottom.category)}
-                      role="button"
-                      tabIndex={0}
-                      className="group/side cursor-pointer rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#D95D39]/40 p-2.5 backdrop-blur-md transition-all duration-200 flex flex-col justify-between flex-1"
-                    >
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/10 text-emerald-400">
-                          {isRTL ? activeSlide.sideProductBottom.badgeAr : activeSlide.sideProductBottom.badgeEn}
-                        </span>
-                      </div>
-                      <div className="w-full h-14 sm:h-16 my-1 flex items-center justify-center overflow-hidden rounded-lg bg-[#181A18]/30">
-                        <img
-                          src={activeSlide.sideProductBottom.image}
-                          alt={isRTL ? activeSlide.sideProductBottom.titleAr : activeSlide.sideProductBottom.titleEn}
-                          loading="lazy"
-                          className="max-h-full max-w-full object-contain filter drop-shadow-md group-hover/side:scale-105 transition-transform duration-300"
-                          onError={(e) => {
-                            e.currentTarget.src = heroFallbackImg;
-                          }}
-                        />
-                      </div>
-                      <h5 className="font-bold text-[11px] text-white/90 group-hover/side:text-[#D95D39] transition-colors truncate">
-                        {isRTL ? activeSlide.sideProductBottom.titleAr : activeSlide.sideProductBottom.titleEn}
-                      </h5>
-                    </div>
-                  </div>
+                <div className="w-full h-44 sm:h-52 my-1 flex items-center justify-center overflow-hidden rounded-xl">
+                  <img
+                    src={activeSlide.heroProduct.image}
+                    alt={isRTL ? activeSlide.heroProduct.titleAr : activeSlide.heroProduct.titleEn}
+                    loading="lazy"
+                    className="max-h-full max-w-full object-contain dark:brightness-95 group-hover/hero:scale-105 transition-transform duration-300"
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = heroFallbackImg;
+                    }}
+                  />
                 </div>
 
-                {/* Floating Glassmorphic Trust Footer Tag inside Showcase */}
-                <div className="relative z-10 mt-3.5 pt-3 border-t border-white/10 flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-1.5 text-[#D95D39] font-semibold text-[11px]">
-                    <Award className="w-3.5 h-3.5 flex-shrink-0" />
-                    <span>{isRTL ? activeSlide.floatBadge.textAr : activeSlide.floatBadge.textEn}</span>
-                  </div>
+                <h4 className="font-extrabold text-sm text-[#181A18] dark:text-[#F6F4EF] text-center truncate pt-2">
+                  {isRTL ? activeSlide.heroProduct.titleAr : activeSlide.heroProduct.titleEn}
+                </h4>
+              </div>
 
-                  {/* Carousel Slide Indicators */}
-                  <div className="flex items-center gap-1.5">
-                    {CAMPAIGN_SLIDES.map((slide, idx) => (
-                      <button
-                        key={slide.id}
-                        type="button"
-                        onClick={() => setCurrentSlideIndex(idx)}
-                        aria-label={`Go to slide ${idx + 1}`}
-                        className={`h-1.5 rounded-full transition-all duration-300 ${
-                          currentSlideIndex === idx
-                            ? 'w-6 bg-[#D95D39]'
-                            : 'w-2 bg-white/25 hover:bg-white/50'
-                        }`}
-                      />
-                    ))}
+              {/* Stacked Secondary Showcase Cards (5 cols) */}
+              <div className="col-span-5 flex flex-col gap-3.5 justify-between">
+                <div
+                  onClick={() => handleShowcaseItemClick(activeSlide.sideProductTop.category)}
+                  role="button"
+                  tabIndex={0}
+                  className="cursor-pointer rounded-2xl bg-[#E7F0EC] dark:bg-[#232C29] border border-white/40 dark:border-[#2E3A36] p-3.5 hover:shadow-lg transition-all duration-300 flex flex-col justify-between flex-1 group/side"
+                >
+                  <div className="w-full h-20 sm:h-24 flex items-center justify-center overflow-hidden rounded-xl">
+                    <img
+                      src={activeSlide.sideProductTop.image}
+                      alt={isRTL ? activeSlide.sideProductTop.titleAr : activeSlide.sideProductTop.titleEn}
+                      loading="lazy"
+                      className="max-h-full max-w-full object-contain dark:brightness-95 group-hover/side:scale-105 transition-transform duration-300"
+                      onError={(e) => {
+                        e.currentTarget.src = heroFallbackImg;
+                      }}
+                    />
                   </div>
+                  <h5 className="font-bold text-xs text-[#181A18] dark:text-[#F6F4EF] text-center truncate pt-2">
+                    {isRTL ? activeSlide.sideProductTop.titleAr : activeSlide.sideProductTop.titleEn}
+                  </h5>
+                </div>
+
+                <div
+                  onClick={() => handleShowcaseItemClick(activeSlide.sideProductBottom.category)}
+                  role="button"
+                  tabIndex={0}
+                  className="cursor-pointer rounded-2xl bg-[#E7F0EC] dark:bg-[#232C29] border border-white/40 dark:border-[#2E3A36] p-3.5 hover:shadow-lg transition-all duration-300 flex flex-col justify-between flex-1 group/side"
+                >
+                  <div className="w-full h-20 sm:h-24 flex items-center justify-center overflow-hidden rounded-xl">
+                    <img
+                      src={activeSlide.sideProductBottom.image}
+                      alt={isRTL ? activeSlide.sideProductBottom.titleAr : activeSlide.sideProductBottom.titleEn}
+                      loading="lazy"
+                      className="max-h-full max-w-full object-contain dark:brightness-95 group-hover/side:scale-105 transition-transform duration-300"
+                      onError={(e) => {
+                        e.currentTarget.src = heroFallbackImg;
+                      }}
+                    />
+                  </div>
+                  <h5 className="font-bold text-xs text-[#181A18] dark:text-[#F6F4EF] text-center truncate pt-2">
+                    {isRTL ? activeSlide.sideProductBottom.titleAr : activeSlide.sideProductBottom.titleEn}
+                  </h5>
                 </div>
               </div>
             </div>

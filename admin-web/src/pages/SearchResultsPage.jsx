@@ -306,57 +306,78 @@ export default function SearchResultsPage() {
         </div>
       )}
 
-      {/* Header Info & Mobile Filter Trigger */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-slate-900 flex items-center gap-2">
-            <span>{isRTL ? 'نتائج البحث' : 'Search Results'}</span>
-            {queryParam && (
-              <span className="text-orange-600 font-bold">"{queryParam}"</span>
-            )}
-          </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            {isLoading
-              ? isRTL
-                ? 'جارٍ جلب المنتجات...'
-                : 'Loading products...'
-              : isRTL
-              ? `تم العثور على ${results.totalCount} منتج`
-              : `Found ${results.totalCount} products`}
-          </p>
-        </div>
-
-        {/* Sort & Mobile Filter Buttons */}
-        <div className="flex items-center gap-2.5 ms-auto">
-          {/* Mobile Filter Toggle */}
-          <button
-            type="button"
-            onClick={() => setMobileFiltersOpen(true)}
-            className="lg:hidden flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 transition-colors"
-          >
-            <SlidersHorizontal className="w-4 h-4 text-orange-500" />
-            <span>{isRTL ? 'الفلاتر والتصفية' : 'Filters'}</span>
-            {activeFiltersCount > 0 && (
-              <span className="w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] flex items-center justify-center font-bold">
-                {activeFiltersCount}
+      {/* Breadcrumb + Header Info & Sort / Active Chips */}
+      <div className="space-y-2">
+        <nav className="flex items-center gap-1.5 text-xs text-[#525855] dark:text-[#A6B0AC]">
+          <Link to="/" className="hover:text-[#113932] dark:hover:text-[#48A996]">
+            {t('nav.home')}
+          </Link>
+          <span>›</span>
+          <Link to="/categories" className="hover:text-[#113932] dark:hover:text-[#48A996]">
+            {t('nav.categories')}
+          </Link>
+          {(selectedCategoryObj || queryParam) && (
+            <>
+              <span>›</span>
+              <span className="font-bold text-[#181A18] dark:text-[#F6F4EF]">
+                {selectedCategoryObj
+                  ? isRTL
+                    ? selectedCategoryObj.nameAr || selectedCategoryObj.name
+                    : selectedCategoryObj.nameEn || selectedCategoryObj.name
+                  : queryParam}
               </span>
-            )}
-          </button>
+            </>
+          )}
+        </nav>
 
-          {/* Sort By Dropdown */}
-          <div className="flex items-center gap-2 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm">
-            <ArrowUpDown className="w-3.5 h-3.5 text-slate-400" />
-            <select
-              value={sortParam}
-              onChange={(e) => updateParam('sort', e.target.value)}
-              className="bg-transparent outline-none cursor-pointer text-slate-800 font-medium"
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-baseline gap-2.5 flex-wrap">
+            <h1 className="text-2xl font-black text-[#181A18] dark:text-[#F6F4EF]">
+              {selectedCategoryObj
+                ? isRTL
+                  ? selectedCategoryObj.nameAr || selectedCategoryObj.name
+                  : selectedCategoryObj.nameEn || selectedCategoryObj.name
+                : queryParam
+                  ? `"${queryParam}"`
+                  : isRTL ? 'تصفح المنتجات' : 'Browse Products'}
+            </h1>
+            <span className="text-xs font-semibold text-[#525855] dark:text-[#A6B0AC]">
+              {isLoading
+                ? isRTL ? 'جارٍ التحميل...' : 'Loading...'
+                : isRTL ? `(${results.totalCount} منتج)` : `(${results.totalCount} items)`}
+            </span>
+          </div>
+
+          {/* Sort & Mobile Filter Buttons */}
+          <div className="flex items-center gap-2.5 ms-auto">
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(true)}
+              className="lg:hidden flex items-center gap-2 px-4 py-2 bg-white dark:bg-[#1A1F1D] border border-[#EAE6DF] dark:border-[#2A332F] rounded-full text-xs font-bold text-[#181A18] dark:text-[#F6F4EF] shadow-xs cursor-pointer"
             >
-              {SORT_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {isRTL ? opt.labelAr : opt.labelEn}
-                </option>
-              ))}
-            </select>
+              <SlidersHorizontal className="w-4 h-4 text-[#113932] dark:text-[#48A996]" />
+              <span>{isRTL ? 'الفلاتر' : 'Filters'}</span>
+              {activeFiltersCount > 0 && (
+                <span className="w-5 h-5 rounded-full bg-[#D95D39] dark:bg-[#E56B47] text-white text-[10px] flex items-center justify-center font-bold">
+                  {activeFiltersCount}
+                </span>
+              )}
+            </button>
+
+            <div className="flex items-center gap-2 bg-white dark:bg-[#1A1F1D] border border-[#EAE6DF] dark:border-[#2A332F] rounded-full px-4 py-2 text-xs font-bold text-[#181A18] dark:text-[#F6F4EF] shadow-xs">
+              <ArrowUpDown className="w-3.5 h-3.5 text-[#525855] dark:text-[#A6B0AC]" />
+              <select
+                value={sortParam}
+                onChange={(e) => updateParam('sort', e.target.value)}
+                className="bg-transparent outline-none cursor-pointer text-[#181A18] dark:text-[#F6F4EF] font-bold"
+              >
+                {SORT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value} className="bg-white dark:bg-[#1A1F1D]">
+                    {isRTL ? opt.labelAr : opt.labelEn}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
       </div>
@@ -432,20 +453,19 @@ export default function SearchResultsPage() {
         </div>
       )}
 
-      {/* Main Layout: Filter Sidebar + Product Grid */}
+      {/* Main Layout: Curated Filter Sidebar + 3-Column Product Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
         {/* DESKTOP FILTER SIDEBAR */}
-        <aside className="hidden lg:block lg:col-span-1 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm sticky top-24 space-y-6">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <Filter className="w-4 h-4 text-orange-500" />
-              <span>{isRTL ? 'تصفية المنتجات' : 'Filter Products'}</span>
+        <aside className="hidden lg:block lg:col-span-1 bg-white dark:bg-[#1A1F1D] p-5 rounded-3xl border border-[#EAE6DF] dark:border-[#2A332F] shadow-xs sticky top-28 space-y-6">
+          <div className="flex items-center justify-between pb-3 border-b border-[#EAE6DF] dark:border-[#2A332F]">
+            <h2 className="text-sm font-black text-[#181A18] dark:text-[#F6F4EF]">
+              {isRTL ? 'تصفية النتائج' : 'Filter Results'}
             </h2>
             {activeFiltersCount > 0 && (
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="text-xs text-orange-600 hover:underline font-semibold"
+                className="text-xs text-[#D95D39] dark:text-[#E56B47] hover:underline font-extrabold cursor-pointer"
               >
                 {isRTL ? 'إعادة ضبط' : 'Reset'}
               </button>
@@ -454,17 +474,17 @@ export default function SearchResultsPage() {
 
           {/* Filter 1: Categories */}
           <div>
-            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-2.5">
+            <h3 className="text-xs font-extrabold text-[#181A18] dark:text-[#F6F4EF] mb-2.5">
               {isRTL ? 'الأقسام' : 'Categories'}
             </h3>
             <div className="space-y-1 max-h-56 overflow-y-auto pe-1">
               <button
                 type="button"
                 onClick={() => updateParam('category', '')}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold text-start transition-colors ${
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-start transition-colors cursor-pointer ${
                   !categoryParam
-                    ? 'bg-orange-50 text-orange-600 font-bold'
-                    : 'text-slate-600 hover:bg-slate-50'
+                    ? 'bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996]'
+                    : 'text-[#525855] dark:text-[#A6B0AC] hover:bg-[#F6F4EF] dark:hover:bg-[#232C29]'
                 }`}
               >
                 <span>{isRTL ? 'جميع الأقسام' : 'All Categories'}</span>

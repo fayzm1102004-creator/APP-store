@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Search,
   ShoppingCart,
+  ShoppingBag,
   User,
   MapPin,
   Globe,
@@ -17,6 +18,7 @@ import {
   Truck,
   Grid,
   Tag,
+  Percent,
   RotateCcw,
   Flame,
   Heart,
@@ -225,12 +227,12 @@ export default function Navbar({ isStorefrontEnabled = true }) {
           LEVEL 1: SLIM ANNOUNCEMENT BAR (Soft Calm Sage in Light, Charcoal in Dark)
           Minimal text, subtle details, clear RTL alignment
           ========================================================================= */}
-      <div className="bg-[#DCE7E3] text-[#113932] border-b border-[#B6CEC6] dark:bg-[#181A18] dark:text-[#DCE7E3] dark:border-[#2E3532] text-xs">
+      <div className="bg-[#DCE7E3] text-[#113932] border-b border-[#B6CEC6] dark:bg-[#162420] dark:text-[#A6B0AC] dark:border-[#243631] text-xs">
         <div className="max-w-[1440px] w-[calc(100%-48px)] mx-auto h-9 flex items-center justify-between gap-4">
           {/* RTL Right (Start): Minimal text & trust promise */}
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5 font-semibold text-[#113932] dark:text-[#DCE7E3]">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#113932] dark:text-[#D95D39] flex-shrink-0" />
+            <div className="flex items-center gap-1.5 font-semibold text-[#113932] dark:text-[#F6F4EF]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#113932] dark:text-[#48A996] flex-shrink-0" />
               <span>
                 {userRole === 'Seller'
                   ? t('seller.portalBanner')
@@ -317,35 +319,29 @@ export default function Navbar({ isStorefrontEnabled = true }) {
       </div>
 
       {/* =========================================================================
-          LEVEL 2: SPACIOUS MAIN HEADER (Warm Off-White #F6F4EF)
-          Prominent brand logo on the right, wide search bar center, neatly grouped icons left
+          LEVEL 2: SPACIOUS MAIN HEADER (Pure White in Light, #1A1F1D in Dark)
           ========================================================================= */}
-      <div className="bg-[#F6F4EF] border-b border-[#E4E1D8] text-[#181A18]">
+      <div className="bg-white/95 dark:bg-[#1A1F1D]/92 backdrop-blur-md border-b border-[#EAE6DF] dark:border-[#2A332F] text-[#181A18] dark:text-[#F6F4EF]">
         <div className="max-w-[1440px] w-[calc(100%-48px)] mx-auto py-3.5 sm:py-4 flex items-center justify-between gap-4 lg:gap-8">
           
-          {/* RTL Right (Start): Prominent Brand Logo */}
-          <Link to={homePath} className="flex items-center gap-3 group flex-shrink-0 select-none">
-            <div className="relative w-11 h-11 rounded-2xl bg-[#113932] flex items-center justify-center font-black text-2xl text-white shadow-sm shadow-[#113932]/25 group-hover:scale-105 transition-transform duration-200">
-              <span>{isRTL ? 'س' : 'E'}</span>
-              {/* Subtle gold accent crown dot */}
-              <span className="absolute -top-1 -end-1 w-3 h-3 rounded-full bg-[#D95D39] ring-2 ring-[#F6F4EF]" />
+          {/* RTL Right (Start): Curated EgyShop Brand Logo */}
+          <Link to={homePath} className="flex items-center gap-2.5 group flex-shrink-0 select-none">
+            <div className="relative w-10 h-10 rounded-xl bg-[#113932] dark:bg-[#236B5C] flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform duration-200 border border-white/10 dark:border-[#2E7D6C]">
+              <ShoppingBag className="w-5 h-5 text-white" />
+              <span className="absolute -top-1 -end-1 w-2.5 h-2.5 rounded-full bg-[#D95D39] dark:bg-[#E56B47] ring-2 ring-white dark:ring-[#1A1F1D]" />
             </div>
             <div className="flex flex-col">
-              <span className="font-black text-2xl tracking-tight leading-none text-[#181A18] flex items-center gap-1.5">
-                {isRTL ? (
-                  <>سوق <span className="text-[#113932]">مصر</span></>
-                ) : (
-                  <>Egypt <span className="text-[#113932]">Shop</span></>
-                )}
+              <span className="font-black text-xl tracking-tight leading-none text-[#181A18] dark:text-[#F6F4EF]">
+                EgyShop
               </span>
-              <span className="text-[10px] text-[#525855] font-bold tracking-widest uppercase mt-1">
+              <span className="text-[11px] text-[#525855] dark:text-[#48A996] font-bold mt-0.5">
                 {userRole === 'Seller'
                   ? t('seller.portalSubtitle')
                   : userRole === 'Admin'
                   ? t('nav.adminPortal')
                   : isRTL
-                  ? 'المتجر المصري الرائد'
-                  : 'Premium Egyptian Marketplace'}
+                  ? 'ايجي شوب'
+                  : 'Curated Market'}
               </span>
             </div>
           </Link>
@@ -405,13 +401,13 @@ export default function Navbar({ isStorefrontEnabled = true }) {
                 <div className="flex items-center gap-2">
                   <Link
                     to="/login"
-                    className="px-3.5 py-2 rounded-xl text-xs font-bold text-[#181A18] hover:text-[#113932] hover:bg-white transition-colors"
+                    className="px-3.5 py-2 rounded-full text-xs font-bold text-[#181A18] dark:text-[#F6F4EF] hover:text-[#113932] dark:hover:text-[#48A996] hover:bg-[#F6F4EF] dark:hover:bg-[#232C29] transition-colors"
                   >
                     {t('nav.login')}
                   </Link>
                   <Link
                     to="/register"
-                    className="hidden sm:inline-flex px-4 py-2 rounded-xl text-xs font-bold bg-[#113932] text-white hover:bg-[#0C2924] transition-all shadow-sm shadow-[#113932]/20"
+                    className="hidden sm:inline-flex px-4 py-2 rounded-full text-xs font-bold bg-[#113932] dark:bg-[#236B5C] text-white hover:bg-[#0C2924] dark:hover:bg-[#2B806E] transition-all shadow-sm"
                   >
                     {t('nav.register')}
                   </Link>
@@ -648,29 +644,26 @@ export default function Navbar({ isStorefrontEnabled = true }) {
               <Link
                 to={isAuthenticated ? "/cart" : "/register"}
                 state={isAuthenticated ? undefined : { from: location }}
-                className="relative flex items-center gap-2.5 px-3 sm:px-3.5 py-2 rounded-xl bg-white border border-[#E4E1D8] hover:border-[#113932] transition-all shadow-sm group"
+                className="relative flex items-center gap-2 px-3.5 py-2 rounded-full bg-white dark:bg-[#1A1F1D] border border-[#E4E1D8] dark:border-[#2A332F] hover:border-[#113932] dark:hover:border-[#48A996] transition-all shadow-sm group"
               >
                 <div className="relative">
-                  <ShoppingCart className="w-5 h-5 text-[#181A18] group-hover:text-[#113932] group-hover:scale-105 transition-all" />
+                  <ShoppingBag className="w-4 h-4 text-[#181A18] dark:text-[#F6F4EF] group-hover:text-[#113932] dark:group-hover:text-[#48A996] transition-all" />
                   {totalCount > 0 && (
-                    <span className="absolute -top-2 -end-2 bg-[#113932] text-white text-[10px] font-black min-w-4 h-4 px-1 rounded-full flex items-center justify-center border-2 border-white shadow-sm">
+                    <span className="absolute -top-2.5 -end-2.5 bg-[#D95D39] dark:bg-[#E56B47] text-white text-[10px] font-black min-w-4 h-4 px-1 rounded-full flex items-center justify-center border-2 border-white dark:border-[#1A1F1D] shadow-sm">
                       {totalCount > 99 ? '99+' : totalCount}
                     </span>
                   )}
                 </div>
-                <div className="hidden sm:flex flex-col text-xs leading-none">
-                  <span className="text-[10px] text-[#525855]">{t('nav.cart')}</span>
-                  <span className="font-bold text-[#181A18] mt-0.5">
-                    {formatCurrency(totalPrice)}
-                  </span>
-                </div>
+                <span className="hidden sm:inline text-xs font-bold text-[#181A18] dark:text-[#F6F4EF]">
+                  {t('nav.cart')} • {formatCurrency(totalPrice)}
+                </span>
               </Link>
             )}
 
             {/* Mobile Menu Toggle Button */}
             <button
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="md:hidden p-2.5 rounded-xl bg-white border border-[#E4E1D8] text-[#181A18] hover:text-[#113932] hover:bg-[#F6F4EF] transition-colors"
+              className="md:hidden p-2.5 rounded-xl bg-white dark:bg-[#202724] border border-[#E4E1D8] dark:border-[#2A332F] text-[#181A18] dark:text-[#F6F4EF] hover:text-[#113932] dark:hover:text-[#48A996] hover:bg-[#F6F4EF] dark:hover:bg-[#232C29] transition-colors"
               aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -681,40 +674,38 @@ export default function Navbar({ isStorefrontEnabled = true }) {
 
       {/* =========================================================================
           LEVEL 3: SEPARATE CLEAN NAVIGATION MENU (Storefront / Buyer only)
-          Subtle bottom border, well-spaced category links, refined red active-state indicator
           ========================================================================= */}
       {isShoppingMode && (
-        <nav className="bg-white border-b border-[#E4E1D8] shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+        <nav className="bg-white dark:bg-[#141918] border-b border-[#EAE6DF] dark:border-[#2A332F]">
           <div className="max-w-[1440px] w-[calc(100%-48px)] mx-auto flex items-center justify-between gap-4 overflow-x-auto scrollbar-none">
             
-            {/* RTL Right (Start): Categories Button & Links */}
-            <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
-              {/* All Categories Button */}
+            {/* RTL Right (Start): Categories Pill & Links */}
+            <div className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
+              {/* All Categories Pill Button */}
               <Link
                 to="/categories"
-                className="flex items-center gap-2 px-3.5 py-2 my-1.5 rounded-lg bg-[#113932] hover:bg-[#0C2924] text-white font-bold text-xs transition-colors shadow-sm flex-shrink-0"
+                className="flex items-center gap-2 px-4 py-2 my-2 rounded-full bg-[#113932] dark:bg-[#236B5C] hover:bg-[#0C2924] dark:hover:bg-[#2B806E] text-white font-bold text-xs transition-colors shadow-sm flex-shrink-0"
               >
-                <Grid className="w-3.5 h-3.5 text-[#D95D39]" />
+                <Grid className="w-3.5 h-3.5 text-white" />
                 <span>{t('nav.categories')}</span>
-                <ChevronDown className="w-3 h-3 text-[#DCE7E3]/60" />
               </Link>
 
               {/* Home Navigation Link */}
               <Link
                 to="/"
-                className={`relative px-3.5 py-3 text-xs sm:text-sm font-semibold transition-colors flex items-center ${
+                className={`relative px-3 py-3 text-xs sm:text-sm font-semibold transition-colors flex items-center ${
                   isHomeActive
-                    ? 'text-[#113932] font-bold'
-                    : 'text-[#525855] hover:text-[#181A18]'
+                    ? 'text-[#113932] dark:text-[#48A996] font-bold'
+                    : 'text-[#525855] dark:text-[#A6B0AC] hover:text-[#181A18] dark:hover:text-[#F6F4EF]'
                 }`}
               >
                 <span>{t('nav.home')}</span>
                 {isHomeActive && (
-                  <span className="absolute bottom-0 inset-x-2 h-[2.5px] bg-[#113932] rounded-t-full shadow-[0_-1px_4px_rgba(200,16,46,0.3)]" />
+                  <span className="absolute bottom-0 inset-x-2 h-[2.5px] bg-[#D95D39] dark:bg-[#E56B47] rounded-t-full" />
                 )}
               </Link>
 
-              {/* Dynamic Category Links with Refined Red Indicator */}
+              {/* Dynamic Category Links */}
               {categories.slice(0, 7).map((cat) => {
                 const isActive = activeCategoryId === String(cat.id);
 
@@ -724,32 +715,31 @@ export default function Navbar({ isStorefrontEnabled = true }) {
                     to={`/?category=${cat.id}`}
                     className={`relative hidden md:inline-flex items-center px-3 py-3 text-xs sm:text-sm whitespace-nowrap transition-colors ${
                       isActive
-                        ? 'text-[#113932] font-bold'
-                        : 'text-[#525855] hover:text-[#181A18] font-medium'
+                        ? 'text-[#113932] dark:text-[#48A996] font-bold'
+                        : 'text-[#525855] dark:text-[#A6B0AC] hover:text-[#181A18] dark:hover:text-[#F6F4EF] font-medium'
                     }`}
                   >
                     <span>{isRTL ? cat.nameAr || cat.name : cat.nameEn || cat.name}</span>
                     {isActive && (
-                      <span className="absolute bottom-0 inset-x-2 h-[2.5px] bg-[#113932] rounded-t-full shadow-[0_-1px_4px_rgba(200,16,46,0.3)]" />
+                      <span className="absolute bottom-0 inset-x-2 h-[2.5px] bg-[#D95D39] dark:bg-[#E56B47] rounded-t-full" />
                     )}
                   </Link>
                 );
               })}
             </div>
 
-            {/* RTL Left (End): Deals & Orders Highlight Links */}
+            {/* RTL Left (End): Today's Deals Terracotta Pill & Orders */}
             <div className="hidden sm:flex items-center gap-3 flex-shrink-0 py-1.5">
-              {/* Today's Deals Pill Link */}
               <Link
                 to="/?hasDiscount=true"
-                className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
+                className={`relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
                   isDealsActive
-                    ? 'bg-[#113932] text-white shadow-sm shadow-[#113932]/25'
-                    : 'bg-[#DCE7E3] text-[#113932] hover:bg-[#DCE7E3]'
+                    ? 'bg-[#D95D39] dark:bg-[#E56B47] text-white shadow-sm'
+                    : 'bg-[#FBECE7] dark:bg-[#321F1A] text-[#C85A38] dark:text-[#F28C6E] hover:opacity-90'
                 }`}
               >
-                <Flame className={`w-3.5 h-3.5 ${isDealsActive ? 'text-white' : 'text-[#113932]'}`} />
-                <span>{isRTL ? 'عروض وتخفيضات اليوم' : "Today's Deals"}</span>
+                <Percent className="w-3.5 h-3.5" />
+                <span>{isRTL ? 'عروض اليوم' : "Today's Deals"}</span>
               </Link>
 
               {/* Orders Quick Link (when authenticated Buyer) */}
@@ -758,14 +748,14 @@ export default function Navbar({ isStorefrontEnabled = true }) {
                   to="/orders"
                   className={`relative hidden lg:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold transition-colors ${
                     location.pathname === '/orders'
-                      ? 'text-[#113932] font-bold'
-                      : 'text-[#525855] hover:text-[#181A18]'
+                      ? 'text-[#113932] dark:text-[#48A996] font-bold'
+                      : 'text-[#525855] dark:text-[#A6B0AC] hover:text-[#181A18] dark:hover:text-[#F6F4EF]'
                   }`}
                 >
-                  <Package className="w-3.5 h-3.5 text-[#525855]" />
+                  <Package className="w-3.5 h-3.5 text-[#525855] dark:text-[#A6B0AC]" />
                   <span>{t('nav.orders')}</span>
                   {location.pathname === '/orders' && (
-                    <span className="absolute bottom-0 inset-x-2 h-[2.5px] bg-[#113932] rounded-t-full shadow-[0_-1px_4px_rgba(200,16,46,0.3)]" />
+                    <span className="absolute bottom-0 inset-x-2 h-[2.5px] bg-[#D95D39] dark:bg-[#E56B47] rounded-t-full" />
                   )}
                 </Link>
               )}

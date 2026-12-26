@@ -24,6 +24,7 @@ const CartPage = React.lazy(() => import('./pages/CartPage'));
 const CheckoutPage = React.lazy(() => import('./pages/CheckoutPage'));
 const BuyerOrdersPage = React.lazy(() => import('./pages/BuyerOrdersPage'));
 const WishlistPage = React.lazy(() => import('./pages/WishlistPage'));
+const HelpPage = React.lazy(() => import('./pages/HelpPage'));
 const ProfilePage = React.lazy(() => import('./pages/ProfilePage'));
 const LoginPage = React.lazy(() => import('./pages/LoginPage'));
 const RegisterPage = React.lazy(() => import('./pages/RegisterPage'));
@@ -69,7 +70,9 @@ export default function App() {
   return (
     <div
       className={`min-h-screen flex flex-col ${
-        isAuthPage ? 'luxury-stage-bg text-[#181A18] dark:text-[#F6F4EF]' : 'bg-[#F6F4EF] text-[#181A18]'
+        isAuthPage
+          ? 'luxury-stage-bg text-[#181A18] dark:text-[#F6F4EF]'
+          : 'bg-[#F6F4EF] dark:bg-[#111413] text-[#181A18] dark:text-[#F6F4EF]'
       }`}
     >
       {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
@@ -97,6 +100,7 @@ export default function App() {
               <Route path="/search" element={<StorefrontRoute><SearchResultsPage /></StorefrontRoute>} />
               <Route path="/product/:id" element={<StorefrontRoute><ProductDetailsPage /></StorefrontRoute>} />
               <Route path="/store/:sellerId" element={<StorefrontRoute><SellerStorePage /></StorefrontRoute>} />
+              <Route path="/help" element={<StorefrontRoute><HelpPage /></StorefrontRoute>} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />

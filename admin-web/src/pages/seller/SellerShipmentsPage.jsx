@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import StoreLoader from '../../components/StoreLoader';
 import {
@@ -13,11 +13,12 @@ import {
   ShieldCheck,
   Printer,
   X,
+  Search,
 } from 'lucide-react';
 import { getSellerShipments, updateShipmentStatus } from '../../api/shipmentsApi';
 import { formatCurrency } from '../../utils/currency';
-import { getImageUrl } from '../../utils/imageUrl';
-import { getShipmentStatusLabel, getShipmentStatusBadgeClass } from '../../utils/enumTranslations';
+import { getImageUrl, handleImageError } from '../../utils/imageUrl';
+import { getShipmentStatusLabel } from '../../utils/enumTranslations';
 
 export default function SellerShipmentsPage() {
   const { t, i18n } = useTranslation();
@@ -28,6 +29,8 @@ export default function SellerShipmentsPage() {
   const [error, setError] = useState(null);
   const [actionLoadingId, setActionLoadingId] = useState(null);
   const [waybillShipment, setWaybillShipment] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'new' | 'ready' | 'delivered'
 
   const fetchShipments = async () => {
     setLoading(true);
@@ -65,194 +68,303 @@ export default function SellerShipmentsPage() {
     }
   };
 
-  const getStatusIcon = (status) => {
-    switch (status) {
-      case 'Delivered':
-        return CheckCircle;
-      case 'Returned':
-        return RotateCcw;
-      case 'InTransit':
-        return Truck;
-      case 'ReadyForPickup':
-        return MapPin;
-      case 'HandedToCarrier':
-        return Truck;
-      default:
-        return Clock;
-    }
-  };
+  const kpis = useMemo(() => {
+    const newCount = shipments.filter((s) => s.status === 'Created' || s.status === 'Pending').length;
+    const transitCount = shipments.filter((s) => s.status === 'HandedToCarrier' || s.status === 'InTransit' || s.status === 'ReadyForPickup').length;
+    const deliveredCount = shipments.filter((s) => s.status === 'Delivered').length;
+    const returnedCount = shipments.filter((s) => s.status === 'Returned').length;
+    return { all: shipments.length, newCount, transitCount, deliveredCount, returnedCount };
+  }, [shipments]);
+
+  const filteredShipments = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return shipments.filter((s) => {
+      if (statusFilter === 'new' && !(s.status === 'Created' || s.status === 'Pending')) return false;
+      if (statusFilter === 'ready' && !(s.status === 'HandedToCarrier' || s.status === 'InTransit' || s.status === 'ReadyForPickup')) return false;
+      if (statusFilter === 'delivered' && s.status !== 'Delivered') return false;
+      if (q) {
+        const itemsTxt = (s.items || []).map((it) => it.productName || '').join(' ');
+        const hay = `${s.id} ${s.orderId} ${s.trackingNumber || ''} ${s.recipientFirstName || ''} ${s.recipientCity || ''} ${itemsTxt}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [shipments, statusFilter, searchQuery]);
 
   return (
-    <div className="space-y-6">
-      {/* Header Info */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+    <div className="space-y-5">
+      {/* Top Curated Header & Search Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-[#1A1F1D] p-5 rounded-3xl border border-[#EAE6DF] dark:border-[#2A332F] shadow-xs">
         <div>
-          <h2 className="font-extrabold text-slate-900 text-sm">
-            {t('seller.shipments')} ({shipments.length})
-          </h2>
-          <p className="text-[11px] text-slate-500">
-            {isRTL
-              ? 'تجهيز الشحنات وتسليمها لمندوب شركة بوسطة، مع مراعاة حماية خصوصية المشترين'
-              : 'Prepare and hand over shipments to Bosta couriers with PDPL buyer masking'}
+          <div className="flex items-center gap-2">
+            <h2 className="font-black text-[#181A18] dark:text-[#F6F4EF] text-lg">
+              {isRTL ? 'طلبات المتجر' : 'Store Orders'}
+            </h2>
+            <span className="px-2.5 py-0.5 rounded-full bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] text-xs font-extrabold">
+              {shipments.length}
+            </span>
+          </div>
+          <p className="text-xs text-[#525855] dark:text-[#A6B0AC] mt-0.5">
+            {isRTL ? 'متابعة وتجهيز الطلبات وشحنها عبر بوسطة' : 'Track, prepare, and dispatch orders via Bosta'}
           </p>
         </div>
 
-        <button
-          onClick={fetchShipments}
-          className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 flex items-center gap-1.5"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>{t('common.refresh')}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 flex-1 sm:flex-initial justify-end">
+          <div className="relative flex-1 sm:w-64">
+            <Search className="w-4 h-4 text-[#858C88] absolute top-1/2 -translate-y-1/2 start-3.5" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={isRTL ? 'ابحث برقم الطلب أو العميل...' : 'Search by order # or customer...'}
+              className="w-full h-10 ps-10 pe-4 rounded-full bg-[#F6F4EF] dark:bg-[#141918] border border-[#EAE6DF] dark:border-[#2A332F] text-xs text-[#181A18] dark:text-[#F6F4EF] placeholder-[#858C88] outline-none focus:border-[#113932] dark:focus:border-[#48A996]"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => shipments[0] && setWaybillShipment(shipments[0])}
+            disabled={shipments.length === 0}
+            className="h-10 px-4 rounded-full bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] font-bold text-xs inline-flex items-center gap-1.5 hover:opacity-90 disabled:opacity-40 cursor-pointer"
+          >
+            <Printer className="w-4 h-4" />
+            <span>{isRTL ? 'طباعة البوليصة' : 'Print Waybill'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={fetchShipments}
+            className="w-10 h-10 rounded-full border border-[#EAE6DF] dark:border-[#2A332F] bg-white dark:bg-[#141918] text-[#525855] dark:text-[#A6B0AC] hover:text-[#113932] flex items-center justify-center cursor-pointer"
+            title={t('common.refresh')}
+          >
+            <RotateCcw className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
-      {/* Privacy Notice Banner */}
-      <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 text-xs text-blue-900 flex items-start gap-3">
-        <ShieldCheck className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-        <div>
-          <span className="font-bold block">
-            {isRTL ? 'حماية بيانات المشتري (قانون 151/2020):' : 'Buyer Data Protection (PDPL 151/2020):'}
+      {/* 4-Column Status KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white dark:bg-[#1A1F1D] rounded-2xl p-5 border border-[#EAE6DF] dark:border-[#2A332F] border-t-4 border-t-[#D95D39] dark:border-t-[#E56B47] shadow-xs">
+          <span className="text-xs font-bold text-[#525855] dark:text-[#A6B0AC] block">
+            {isRTL ? 'جديد بانتظار القبول' : 'Awaiting Handover'}
           </span>
-          <p className="text-[11px] text-blue-800 mt-0.5 leading-relaxed">
-            {isRTL
-              ? 'يظهر لك فقط الاسم الأول للمشتري والمدينة لتجهيز الطرد. يتولى نظام المنصة وشركة الشحن المرخصة تسليم العنوان الكامل للمندوب لضمان أعلى معايير الخصوصية.'
-              : 'Only the buyer’s first name and destination city are displayed for packaging. Couriers receive delivery addresses securely.'}
-          </p>
+          <span className="text-2xl font-black text-[#D95D39] dark:text-[#E56B47] mt-2 block">
+            {kpis.newCount}
+          </span>
         </div>
+
+        <div className="bg-white dark:bg-[#1A1F1D] rounded-2xl p-5 border border-[#EAE6DF] dark:border-[#2A332F] shadow-xs">
+          <span className="text-xs font-bold text-[#525855] dark:text-[#A6B0AC] block">
+            {isRTL ? 'قيد الشحن (بوسطة)' : 'With Bosta'}
+          </span>
+          <span className="text-2xl font-black text-[#181A18] dark:text-[#F6F4EF] mt-2 block">
+            {kpis.transitCount}
+          </span>
+        </div>
+
+        <div className="bg-white dark:bg-[#1A1F1D] rounded-2xl p-5 border border-[#EAE6DF] dark:border-[#2A332F] shadow-xs">
+          <span className="text-xs font-bold text-[#525855] dark:text-[#A6B0AC] block">
+            {isRTL ? 'مكتمل' : 'Delivered'}
+          </span>
+          <span className="text-2xl font-black text-[#113932] dark:text-[#48A996] mt-2 block">
+            {kpis.deliveredCount}
+          </span>
+        </div>
+
+        <div className="bg-white dark:bg-[#1A1F1D] rounded-2xl p-5 border border-[#EAE6DF] dark:border-[#2A332F] shadow-xs">
+          <span className="text-xs font-bold text-[#525855] dark:text-[#A6B0AC] block">
+            {isRTL ? 'مرتجع' : 'Returned'}
+          </span>
+          <span className="text-2xl font-black text-[#525855] dark:text-[#A6B0AC] mt-2 block">
+            {kpis.returnedCount}
+          </span>
+        </div>
+      </div>
+
+      {/* Status Filter Pills */}
+      <div className="flex flex-wrap items-center gap-2">
+        {[
+          { key: 'all', label: isRTL ? `الكل (${kpis.all})` : `All (${kpis.all})` },
+          { key: 'new', label: isRTL ? `جديد (${kpis.newCount})` : `New (${kpis.newCount})` },
+          { key: 'ready', label: isRTL ? `جاهز / في الطريق (${kpis.transitCount})` : `Shipped (${kpis.transitCount})` },
+          { key: 'delivered', label: isRTL ? `مكتمل (${kpis.deliveredCount})` : `Delivered (${kpis.deliveredCount})` },
+        ].map((pill) => {
+          const active = statusFilter === pill.key;
+          return (
+            <button
+              key={pill.key}
+              type="button"
+              onClick={() => setStatusFilter(pill.key)}
+              className={`px-4 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer border ${
+                active
+                  ? 'bg-[#113932] dark:bg-[#236B5C] text-white border-[#113932] dark:border-[#236B5C]'
+                  : 'bg-white dark:bg-[#1A1F1D] text-[#525855] dark:text-[#A6B0AC] border-[#EAE6DF] dark:border-[#2A332F]'
+              }`}
+            >
+              {pill.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* PDPL Privacy Notice */}
+      <div className="bg-[#DCE7E3]/60 dark:bg-[#1B2D29] border border-[#C6DAD3] dark:border-[#2A3E38] rounded-2xl px-4 py-3 text-xs text-[#113932] dark:text-[#48A996] flex items-center gap-2.5">
+        <ShieldCheck className="w-4 h-4 flex-shrink-0" />
+        <span className="font-semibold">
+          {isRTL
+            ? 'قانون حماية البيانات (151/2020): يظهر الاسم الأول والمدينة فقط للتجهيز، وتستلم بوسطة العنوان الكامل بأمان.'
+            : 'PDPL 151/2020: Only recipient first name and city are shown for packaging; Bosta receives full delivery details securely.'}
+        </span>
       </div>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-800 rounded-2xl p-4 text-xs font-semibold flex items-center gap-2">
-          <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
+        <div className="bg-[#FDECEC] dark:bg-[#321F1A] border border-[#C43E3E]/30 text-[#C43E3E] dark:text-[#F28C6E] rounded-2xl p-4 text-xs font-semibold flex items-center gap-2">
+          <AlertCircle className="w-5 h-5 flex-shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
+      {/* Curated Orders/Shipments Table */}
       {loading ? (
         <StoreLoader size="sm" fullHeight={false} />
-      ) : shipments.length === 0 ? (
-        <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 space-y-3">
-          <Package className="w-16 h-16 text-slate-300 mx-auto" />
-          <h3 className="font-bold text-slate-800 text-sm">
-            {isRTL ? 'لا توجد شحنات واردة حالياً' : 'No incoming shipments'}
+      ) : filteredShipments.length === 0 ? (
+        <div className="bg-white dark:bg-[#1A1F1D] rounded-3xl p-12 text-center border border-[#EAE6DF] dark:border-[#2A332F] space-y-3">
+          <Package className="w-16 h-16 text-[#858C88] mx-auto opacity-60" />
+          <h3 className="font-bold text-[#181A18] dark:text-[#F6F4EF] text-sm">
+            {isRTL ? 'لا توجد طلبات مطابقة حالياً' : 'No matching orders right now'}
           </h3>
-          <p className="text-xs text-slate-500">
-            {isRTL ? 'ستظهر هنا طلبات المشترين لشحنها فور تأكيدها.' : 'Buyer orders for your products will appear here.'}
-          </p>
         </div>
       ) : (
-        <div className="space-y-4">
-          {shipments.map((s) => {
-            const badgeClass = getShipmentStatusBadgeClass(s.status);
-            const StatusIcon = getStatusIcon(s.status);
-            const canHandover = s.status === 'Created' || s.status === 'Pending';
-            const isUpdating = actionLoadingId === s.id;
+        <div className="bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#EAE6DF] dark:border-[#2A332F] shadow-xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-start text-xs">
+              <thead className="bg-[#F6F4EF] dark:bg-[#141918] text-[#525855] dark:text-[#A6B0AC] font-extrabold border-b border-[#EAE6DF] dark:border-[#2A332F]">
+                <tr>
+                  <th className="py-3.5 px-5 text-start">{isRTL ? 'رقم الطلب' : 'Order #'}</th>
+                  <th className="py-3.5 px-4 text-start">{isRTL ? 'المنتج' : 'Product'}</th>
+                  <th className="py-3.5 px-4 text-start">{isRTL ? 'العميل والمدينة' : 'Customer & City'}</th>
+                  <th className="py-3.5 px-4 text-start">{isRTL ? 'الدفع والمبلغ' : 'Payment & Amount'}</th>
+                  <th className="py-3.5 px-4 text-center">{isRTL ? 'الحالة' : 'Status'}</th>
+                  <th className="py-3.5 px-5 text-center">{isRTL ? 'إجراء' : 'Action'}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EAE6DF] dark:divide-[#2A332F]">
+                {filteredShipments.map((s) => {
+                  const canHandover = s.status === 'Created' || s.status === 'Pending';
+                  const isUpdating = actionLoadingId === s.id;
+                  const firstItem = s.items?.[0];
+                  const extraCount = Math.max(0, (s.items?.length || 1) - 1);
+                  const rawImg = firstItem?.productImageUrl || firstItem?.imageUrl || null;
+                  const createdLabel = s.createdAt
+                    ? new Date(s.createdAt).toLocaleDateString(isRTL ? 'ar-EG' : 'en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })
+                    : '';
 
-            return (
-              <div
-                key={`seller-sh-${s.id}`}
-                className="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-4"
-              >
-                {/* Top Info */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 bg-orange-500 text-white rounded-2xl">
-                      <Truck className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-black text-sm text-slate-900">
-                          {isRTL ? `شحنة رقم #${s.id}` : `Shipment #${s.id}`}
-                        </span>
-                        <span className="text-xs text-slate-400 font-mono">
-                          ({isRTL ? `طلب #${s.orderId}` : `Order #${s.orderId}`})
-                        </span>
-                        {s.trackingNumber && (
-                          <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[11px] font-mono font-bold">
-                            {s.trackingNumber}
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-[11px] text-slate-500">
-                        {isRTL ? 'الوجهة: ' : 'Destination: '}
-                        <strong className="text-slate-800">{s.recipientCity || (isRTL ? 'القاهرة' : 'Cairo')}</strong>
-                        {' '}({isRTL ? 'المستلم: ' : 'Recipient: '}{s.recipientFirstName || (isRTL ? 'مشتري معتمد' : 'Verified Buyer')})
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setWaybillShipment(s)}
-                      className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors"
-                      title={t('invoice.waybillTitle')}
+                  return (
+                    <tr
+                      key={`seller-sh-${s.id}`}
+                      className="hover:bg-[#F6F4EF]/60 dark:hover:bg-[#232C29]/40 transition-colors"
                     >
-                      <Printer className="w-3.5 h-3.5 text-slate-500" />
-                      <span>{t('invoice.print')}</span>
-                    </button>
-
-                    <div className={`px-3 py-1 rounded-full border text-xs font-bold flex items-center gap-1.5 ${badgeClass}`}>
-                      <StatusIcon className="w-3.5 h-3.5" />
-                      <span>{getShipmentStatusLabel(s.status, t)}</span>
-                    </div>
-
-                    {/* One-click HandedToCarrier Button */}
-                    {canHandover && (
-                      <button
-                        onClick={() => handleHandoverToCarrier(s.id)}
-                        disabled={isUpdating}
-                        className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-md shadow-indigo-600/20 transition-all active:scale-95 disabled:opacity-50"
-                      >
-                        <Send className="w-3.5 h-3.5" />
-                        <span>
-                          {isUpdating
-                            ? (isRTL ? 'جاري التسليم...' : 'Handing over...')
-                            : t('seller.handedToCarrierBtn')}
+                      <td className="py-3.5 px-5">
+                        <span className="font-black text-sm text-[#181A18] dark:text-[#F6F4EF] font-mono block">
+                          #EGY-{s.orderId}
                         </span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Items & Financial Breakdown */}
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-                  {/* Items (8 cols) */}
-                  <div className="md:col-span-8 divide-y divide-slate-100">
-                    {s.items?.map((it) => (
-                      <div
-                        key={`s-it-${it.id || it.productId}`}
-                        className="py-1.5 flex items-center justify-between text-xs"
-                      >
-                        <span className="text-slate-800 font-medium truncate max-w-sm">
-                          {it.productName} <span className="font-bold">× {it.quantity}</span>
+                        <span className="text-[11px] text-[#858C88] dark:text-[#6E7874] block mt-0.5">
+                          {createdLabel || `#${s.id}`}
                         </span>
-                        <span className="font-bold text-slate-900">
-                          {formatCurrency(it.unitPrice * it.quantity)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
+                      </td>
 
-                  {/* Financials (4 cols) */}
-                  <div className="md:col-span-4 bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs space-y-1">
-                    <div className="flex justify-between text-slate-600">
-                      <span>{isRTL ? 'قيمة البضاعة:' : 'Goods total:'}</span>
-                      <span className="font-bold text-slate-900">{formatCurrency(s.itemsSubtotal)}</span>
-                    </div>
-                    <div className="flex justify-between text-slate-600">
-                      <span>{t('checkout.deliveryTotal')}:</span>
-                      <span className="font-bold text-slate-900">{formatCurrency(s.deliveryCost)}</span>
-                    </div>
-                    <div className="flex justify-between text-slate-900 font-bold border-t border-slate-200 pt-1">
-                      <span>{t('checkout.grandTotal')}:</span>
-                      <span className="text-orange-600 font-extrabold">{formatCurrency(s.codAmount)}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+                      <td className="py-3.5 px-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-12 h-12 rounded-xl bg-[#E7EFEA] dark:bg-[#232C29] p-1.5 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                            {rawImg ? (
+                              <img
+                                src={getImageUrl(rawImg)}
+                                alt=""
+                                onError={handleImageError}
+                                className="w-full h-full object-contain dark:brightness-95"
+                              />
+                            ) : (
+                              <Package className="w-5 h-5 text-[#858C88]" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <span className="font-bold text-[#181A18] dark:text-[#F6F4EF] block truncate max-w-[200px]">
+                              {firstItem?.productName || (isRTL ? `شحنة #${s.id}` : `Parcel #${s.id}`)}
+                            </span>
+                            {extraCount > 0 && (
+                              <span className="text-[11px] text-[#858C88]">
+                                {isRTL ? `+ ${extraCount} منتج آخر` : `+ ${extraCount} more`}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 px-4 text-[#525855] dark:text-[#A6B0AC] font-semibold">
+                        {s.recipientFirstName || (isRTL ? 'مشتري معتمد' : 'Verified Buyer')} •{' '}
+                        {s.recipientCity || (isRTL ? 'القاهرة' : 'Cairo')}
+                      </td>
+
+                      <td className="py-3.5 px-4">
+                        <span className="font-black text-sm text-[#113932] dark:text-[#48A996] block">
+                          {formatCurrency(s.codAmount)}
+                        </span>
+                        <span className="text-[11px] text-[#858C88] dark:text-[#6E7874]">
+                          {isRTL ? 'عند الاستلام' : 'COD'}
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-4 text-center">
+                        <span
+                          className={`inline-block px-3 py-1 rounded-full text-[11px] font-extrabold ${
+                            canHandover
+                              ? 'bg-[#FBECE7] dark:bg-[#321F1A] text-[#C85A38] dark:text-[#F28C6E]'
+                              : 'bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996]'
+                          }`}
+                        >
+                          {getShipmentStatusLabel(s.status, t)}
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-5 text-center">
+                        <div className="flex items-center justify-center gap-2">
+                          {canHandover ? (
+                            <button
+                              type="button"
+                              onClick={() => handleHandoverToCarrier(s.id)}
+                              disabled={isUpdating}
+                              className="px-3.5 py-2 rounded-full bg-[#113932] dark:bg-[#236B5C] hover:bg-[#0C2924] dark:hover:bg-[#2B806E] text-white font-bold text-xs inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                            >
+                              <Send className="w-3.5 h-3.5" />
+                              <span>
+                                {isUpdating
+                                  ? isRTL ? 'جاري...' : 'Saving...'
+                                  : isRTL ? 'تسليم للمندوب' : 'Handover'}
+                              </span>
+                            </button>
+                          ) : null}
+
+                          <button
+                            type="button"
+                            onClick={() => setWaybillShipment(s)}
+                            className="px-3.5 py-2 rounded-full bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] font-bold text-xs inline-flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                            <span>{isRTL ? 'البوليصة' : 'Waybill'}</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
       {/* MODAL: PRINTABLE WAYBILL */}

@@ -326,55 +326,71 @@ export default function SellerDashboardPage() {
       </section>
 
       {/* =========================================================================
-          2. EXECUTIVE FINANCIAL KPI CARDS
-          Clean, high-contrast, data-driven cards
+          2. CURATED 4-COLUMN EXECUTIVE KPI CARDS
           ========================================================================= */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* KPI 1: Today Revenue */}
-        <MetricCard
-          title={isRTL ? 'مبيعات اليوم' : 'Today Revenue'}
-          value={formatCurrency(dashboard.todayRevenue)}
-          subtext={isRTL ? 'صافي المبيعات المسجلة اليوم' : 'Net sales recorded today'}
-          icon={TrendingUp}
-          iconBg="bg-emerald-50 text-emerald-600 border border-emerald-100"
-          trend={dashboard.todayRevenue > 0 ? '+100%' : null}
-          trendPositive={true}
-          badge={isRTL ? 'اليوم' : 'Today'}
-        />
+        {/* KPI 1: Sales */}
+        <div className="bg-white dark:bg-[#1A1F1D] rounded-2xl p-5 border border-[#EAE6DF] dark:border-[#2A332F] shadow-xs space-y-2">
+          <span className="text-xs font-bold text-[#525855] dark:text-[#A6B0AC] block">
+            {timeFilter === 'today'
+              ? isRTL ? 'مبيعات اليوم' : "Today's Sales"
+              : isRTL ? 'مبيعات الشهر' : 'Monthly Sales'}
+          </span>
+          <div className="text-2xl font-black text-[#181A18] dark:text-[#F6F4EF]">
+            {formatCurrency(timeFilter === 'today' ? dashboard.todayRevenue : dashboard.monthRevenue)}
+          </div>
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#DCE7E3] dark:bg-[#172E26] text-[#113932] dark:text-[#34B387] text-[11px] font-extrabold">
+            {isRTL ? 'نشط' : 'Active'}
+          </span>
+        </div>
 
-        {/* KPI 2: Month Revenue */}
-        <MetricCard
-          title={isRTL ? 'مبيعات الشهر الحالي' : 'Month Revenue'}
-          value={formatCurrency(dashboard.monthRevenue)}
-          subtext={isRTL ? 'إجمالي الطلبات المؤكدة هذا الشهر' : 'Gross confirmed sales this month'}
-          icon={DollarSign}
-          iconBg="bg-blue-50 text-blue-600 border border-blue-100"
-          badge={isRTL ? 'هذا الشهر' : 'Month'}
-        />
+        {/* KPI 2: New / Pending Orders */}
+        <div className="bg-white dark:bg-[#1A1F1D] rounded-2xl p-5 border border-[#EAE6DF] dark:border-[#2A332F] shadow-xs space-y-2">
+          <span className="text-xs font-bold text-[#525855] dark:text-[#A6B0AC] block">
+            {isRTL ? 'طلبات جديدة' : 'New Orders'}
+          </span>
+          <div className="text-2xl font-black text-[#181A18] dark:text-[#F6F4EF]">
+            {dashboard.pendingHandoverCount || 0}
+          </div>
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#FBECE7] dark:bg-[#321F1A] text-[#C85A38] dark:text-[#F28C6E] text-[11px] font-extrabold">
+            {isRTL ? 'بانتظار التجهيز' : 'Needs Action'}
+          </span>
+        </div>
 
-        {/* KPI 3: Pending Clearance (COD) */}
-        <MetricCard
-          title={isRTL ? 'مستحقات قيد التحصيل (COD)' : 'Pending Clearance'}
-          value={formatCurrency(dashboard.pendingClearanceAmount)}
-          subtext={isRTL ? 'شحنات COD جاري توريدها عبر بوسطة' : 'COD collected awaiting settlement'}
-          icon={Truck}
-          iconBg="bg-amber-50 text-amber-600 border border-amber-100"
-          badge={isRTL ? 'بوسطة' : 'Bosta'}
-        />
+        {/* KPI 3: Active Products */}
+        <div className="bg-white dark:bg-[#1A1F1D] rounded-2xl p-5 border border-[#EAE6DF] dark:border-[#2A332F] shadow-xs space-y-2">
+          <span className="text-xs font-bold text-[#525855] dark:text-[#A6B0AC] block">
+            {isRTL ? 'منتجات نشطة' : 'Active Products'}
+          </span>
+          <div className="text-2xl font-black text-[#181A18] dark:text-[#F6F4EF]">
+            {dashboard.totalProductsCount ?? dashboard.activeProductsCount ?? 0}
+          </div>
+          <span className="text-[11px] font-semibold text-[#525855] dark:text-[#A6B0AC] block">
+            {isRTL
+              ? `${dashboard.lowStockProductsCount || 0} مخزون منخفض`
+              : `${dashboard.lowStockProductsCount || 0} low stock`}
+          </span>
+        </div>
 
         {/* KPI 4: Delivery Success Rate */}
-        <MetricCard
-          title={isRTL ? 'نسبة نجاح التسليم' : 'Delivery Success Rate'}
-          value={`${Number(dashboard.deliverySuccessRate || 100).toFixed(1)}%`}
-          subtext={isRTL ? `${dashboard.deliveredOrdersCount} شحنة ناجحة • ${dashboard.returnedShipmentsCount} مرتجعة` : `${dashboard.deliveredOrdersCount} delivered • ${dashboard.returnedShipmentsCount} returned`}
-          icon={PackageCheck}
-          iconBg="bg-purple-50 text-purple-600 border border-purple-100"
-          badge={isRTL ? 'الموثوقية' : 'Trust'}
-        />
+        <div className="bg-white dark:bg-[#1A1F1D] rounded-2xl p-5 border border-[#EAE6DF] dark:border-[#2A332F] shadow-xs space-y-2">
+          <span className="text-xs font-bold text-[#525855] dark:text-[#A6B0AC] block">
+            {isRTL ? 'نسبة نجاح التوصيل' : 'Delivery Rate'}
+          </span>
+          <div className="text-2xl font-black text-[#181A18] dark:text-[#F6F4EF] flex items-center gap-1.5">
+            <Award className="w-5 h-5 text-[#EAB348]" />
+            <span>{Number(dashboard.deliverySuccessRate || 100).toFixed(0)}%</span>
+          </div>
+          <span className="text-[11px] font-semibold text-[#525855] dark:text-[#A6B0AC] block">
+            {isRTL
+              ? `${dashboard.deliveredOrdersCount || 0} شحنة مكتملة`
+              : `${dashboard.deliveredOrdersCount || 0} delivered`}
+          </span>
+        </div>
       </section>
 
       {/* =========================================================================
-          3. VISUAL ANALYTICS & SALES TRENDS SECTION (Pure SVG Vector Charts)
+          3. SALES ANALYTICS + DEEP FOREST HERO BALANCE / COD CARD
           ========================================================================= */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         <div className="lg:col-span-8">
@@ -385,14 +401,56 @@ export default function SellerDashboardPage() {
             isRTL={isRTL}
           />
         </div>
-        <div className="lg:col-span-4">
-          <OrderDistributionDonut
-            deliveredCount={dashboard.deliveredOrdersCount}
-            pendingHandoverCount={dashboard.pendingHandoverCount}
-            returnedCount={dashboard.returnedShipmentsCount}
-            successRate={dashboard.deliverySuccessRate}
-            isRTL={isRTL}
-          />
+
+        {/* Deep Forest Green Hero Balance / COD Card (#113932) */}
+        <div className="lg:col-span-4 rounded-3xl bg-[#113932] border border-[#1F544A] p-6 text-[#F6F4EF] flex flex-col justify-between shadow-lg relative overflow-hidden">
+          <div className="absolute -bottom-16 -end-16 w-44 h-44 rounded-full border-[28px] border-white/[0.04] pointer-events-none" />
+
+          <div className="space-y-4 relative z-10">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-[#DCE7E3]/80">
+                {isWalletEnabled
+                  ? isRTL ? 'الرصيد القابل للسحب' : 'Available Balance'
+                  : isRTL ? 'مستحقات قيد التحصيل (COD)' : 'Pending COD'}
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-bold text-[#DCE7E3]">
+                {isWalletEnabled
+                  ? isRTL ? 'إنستاباي • بنك' : 'InstaPay • Bank'
+                  : isRTL ? 'بوسطة Express' : 'Bosta Express'}
+              </span>
+            </div>
+
+            <div className="text-3xl sm:text-4xl font-black text-white">
+              {formatCurrency(
+                isWalletEnabled
+                  ? dashboard.availableBalance ?? dashboard.monthRevenue ?? 0
+                  : dashboard.pendingClearanceAmount ?? 0
+              )}
+            </div>
+
+            <p className="text-xs text-[#DCE7E3]/75">
+              {isRTL
+                ? `معلّق قيد التسليم: ${formatCurrency(dashboard.pendingClearanceAmount || 0)}`
+                : `Pending clearance: ${formatCurrency(dashboard.pendingClearanceAmount || 0)}`}
+            </p>
+          </div>
+
+          <Link
+            to={isWalletEnabled ? '/seller/wallet' : '/seller/shipments'}
+            className="mt-6 w-full h-11 rounded-xl bg-[#D95D39] hover:bg-[#BF4B29] dark:bg-[#E56B47] dark:hover:bg-[#ED7E5D] text-white font-extrabold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] relative z-10"
+          >
+            {isWalletEnabled ? (
+              <>
+                <Wallet className="w-4 h-4" />
+                <span>{isRTL ? 'سحب الأرباح' : 'Withdraw Earnings'}</span>
+              </>
+            ) : (
+              <>
+                <Truck className="w-4 h-4" />
+                <span>{isRTL ? 'إدارة الشحنات' : 'Manage Shipments'}</span>
+              </>
+            )}
+          </Link>
         </div>
       </section>
 

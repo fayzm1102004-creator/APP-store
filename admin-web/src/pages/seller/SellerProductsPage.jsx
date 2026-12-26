@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import StoreLoader from '../../components/StoreLoader';
 import {
@@ -13,6 +14,9 @@ import {
   Tag,
   Scale,
   RotateCcw,
+  Search,
+  Download,
+  Eye,
 } from 'lucide-react';
 import {
   getMyProducts,
@@ -33,6 +37,9 @@ export default function SellerProductsPage() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'active' | 'low' | 'out'
+  const [categoryFilter, setCategoryFilter] = useState('all');
 
   // Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -258,151 +265,295 @@ export default function SellerProductsPage() {
     }
   };
 
+  const counts = useMemo(() => {
+    const active = products.filter((p) => Number(p.stock) > 0).length;
+    const low = products.filter((p) => Number(p.stock) > 0 && Number(p.stock) <= 5).length;
+    const out = products.filter((p) => Number(p.stock) <= 0).length;
+    return { all: products.length, active, low, out };
+  }, [products]);
+
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return products.filter((p) => {
+      if (statusFilter === 'active' && Number(p.stock) <= 0) return false;
+      if (statusFilter === 'low' && !(Number(p.stock) > 0 && Number(p.stock) <= 5)) return false;
+      if (statusFilter === 'out' && Number(p.stock) > 0) return false;
+      if (categoryFilter !== 'all' && String(p.categoryId) !== String(categoryFilter)) return false;
+      if (q) {
+        const hay = `${p.name || ''} ${p.id || ''} ${p.categoryName || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [products, statusFilter, categoryFilter, searchQuery]);
+
+  const handleExportCsv = () => {
+    const headers = ['ID', 'Name', 'Category', 'Price', 'OldPrice', 'Stock', 'WeightGrams'];
+    const rows = filteredProducts.map((p) => [
+      p.id,
+      `"${String(p.name || '').replace(/"/g, '""')}"`,
+      `"${String(p.categoryName || '').replace(/"/g, '""')}"`,
+      p.price ?? 0,
+      p.oldPrice ?? '',
+      p.stock ?? 0,
+      p.weightGrams ?? '',
+    ]);
+    const csv = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'egyshop-products.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
-        <div>
-          <h2 className="font-extrabold text-slate-900 text-sm">
-            {t('seller.myProducts')} ({products.length})
-          </h2>
-          <p className="text-[11px] text-slate-500">
-            {isRTL ? 'إدارة السلع وتحديث المخزون والأسعار بالجنيه المصري' : 'Manage items, stock counts, and prices in EGP'}
-          </p>
+    <div className="space-y-5">
+      {/* Top Curated Action & Search Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-[#1A1F1D] p-5 rounded-3xl border border-[#EAE6DF] dark:border-[#2A332F] shadow-xs">
+        <div className="flex items-center gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="font-black text-[#181A18] dark:text-[#F6F4EF] text-lg">
+                {isRTL ? 'إدارة المنتجات' : 'Manage Products'}
+              </h2>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] text-xs font-extrabold">
+                {products.length}
+              </span>
+            </div>
+            <p className="text-xs text-[#525855] dark:text-[#A6B0AC] mt-0.5">
+              {isRTL ? 'تحكم في منتجاتك وأسعارك والمخزون' : 'Control your products, pricing, and stock'}
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2.5 flex-1 sm:flex-initial justify-end">
+          <div className="relative flex-1 sm:w-64">
+            <Search className="w-4 h-4 text-[#858C88] absolute top-1/2 -translate-y-1/2 start-3.5" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={isRTL ? 'ابحث بالاسم أو كود SKU...' : 'Search by name or SKU...'}
+              className="w-full h-10 ps-10 pe-4 rounded-full bg-[#F6F4EF] dark:bg-[#141918] border border-[#EAE6DF] dark:border-[#2A332F] text-xs text-[#181A18] dark:text-[#F6F4EF] placeholder-[#858C88] outline-none focus:border-[#113932] dark:focus:border-[#48A996]"
+            />
+          </div>
+
           <button
             onClick={fetchSellerProducts}
-            className="p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
+            type="button"
+            className="w-10 h-10 rounded-full border border-[#EAE6DF] dark:border-[#2A332F] bg-white dark:bg-[#141918] text-[#525855] dark:text-[#A6B0AC] hover:text-[#113932] flex items-center justify-center transition-colors cursor-pointer"
             title={t('common.refresh')}
           >
             <RotateCcw className="w-4 h-4" />
           </button>
+
           <button
             onClick={openCreateModal}
-            className="px-4 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 shadow-md shadow-orange-500/20 transition-all active:scale-95"
+            type="button"
+            className="h-10 px-5 bg-[#113932] dark:bg-[#236B5C] hover:bg-[#0C2924] dark:hover:bg-[#2B806E] text-white font-bold text-xs rounded-full flex items-center gap-1.5 shadow-sm transition-all active:scale-95 cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
-            <span>{t('seller.addProduct')}</span>
+            <span>{isRTL ? 'إضافة منتج جديد' : 'Add Product'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Filter Pills + Category Filter + Export CSV Row */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {[
+            { key: 'all', label: isRTL ? `الكل (${counts.all})` : `All (${counts.all})` },
+            { key: 'active', label: isRTL ? `نشط (${counts.active})` : `Active (${counts.active})` },
+            { key: 'low', label: isRTL ? `مخزون منخفض (${counts.low})` : `Low Stock (${counts.low})`, warn: true },
+            { key: 'out', label: isRTL ? `نفد المخزون (${counts.out})` : `Out of Stock (${counts.out})` },
+          ].map((pill) => {
+            const active = statusFilter === pill.key;
+            return (
+              <button
+                key={pill.key}
+                type="button"
+                onClick={() => setStatusFilter(pill.key)}
+                className={`px-4 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer border ${
+                  active
+                    ? 'bg-[#113932] dark:bg-[#236B5C] text-white border-[#113932] dark:border-[#236B5C]'
+                    : pill.warn
+                      ? 'bg-[#FBECE7] dark:bg-[#321F1A] text-[#C85A38] dark:text-[#F28C6E] border-transparent'
+                      : 'bg-white dark:bg-[#1A1F1D] text-[#525855] dark:text-[#A6B0AC] border-[#EAE6DF] dark:border-[#2A332F]'
+                }`}
+              >
+                {pill.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="h-9 px-3 rounded-full bg-white dark:bg-[#1A1F1D] border border-[#EAE6DF] dark:border-[#2A332F] text-xs font-bold text-[#181A18] dark:text-[#F6F4EF] outline-none"
+          >
+            <option value="all">{isRTL ? 'القسم: الكل' : 'Category: All'}</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {isRTL ? c.nameAr || c.name : c.nameEn || c.name}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={filteredProducts.length === 0}
+            className="h-9 px-3.5 rounded-full bg-white dark:bg-[#1A1F1D] border border-[#EAE6DF] dark:border-[#2A332F] text-xs font-bold text-[#181A18] dark:text-[#F6F4EF] hover:border-[#113932] inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>{isRTL ? 'تصدير CSV' : 'Export CSV'}</span>
           </button>
         </div>
       </div>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-800 rounded-2xl p-4 text-xs font-semibold flex items-center gap-2">
-          <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
+        <div className="bg-[#FDECEC] dark:bg-[#321F1A] border border-[#C43E3E]/30 text-[#C43E3E] dark:text-[#F28C6E] rounded-2xl p-4 text-xs font-semibold flex items-center gap-2">
+          <AlertCircle className="w-5 h-5 flex-shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Products Table / Cards */}
+      {/* Curated Products Table */}
       {loading ? (
         <StoreLoader size="sm" fullHeight={false} />
-      ) : products.length === 0 ? (
-        <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 space-y-4 shadow-sm">
-          <Package className="w-16 h-16 text-slate-300 mx-auto" />
-          <h3 className="font-bold text-slate-800 text-base">
-            {t('seller.noProducts')}
+      ) : filteredProducts.length === 0 ? (
+        <div className="bg-white dark:bg-[#1A1F1D] rounded-3xl p-12 text-center border border-[#EAE6DF] dark:border-[#2A332F] space-y-4 shadow-xs">
+          <Package className="w-16 h-16 text-[#858C88] mx-auto opacity-60" />
+          <h3 className="font-bold text-[#181A18] dark:text-[#F6F4EF] text-base">
+            {products.length === 0 ? t('seller.noProducts') : isRTL ? 'لا توجد منتجات مطابقة' : 'No matching products'}
           </h3>
-          <p className="text-xs text-slate-500 max-w-sm mx-auto">
-            {isRTL
-              ? 'ابدأ الآن بإضافة منتجاتك وصورها وحدد أسعارها لتظهر لآلاف المشترين في منصة مصر.'
-              : 'Add your first product to start selling on Egyptian Marketplace.'}
-          </p>
-          <button
-            onClick={openCreateModal}
-            className="px-6 py-2.5 bg-orange-500 text-white font-bold text-xs rounded-xl shadow-md"
-          >
-            {t('seller.addProduct')}
-          </button>
+          {products.length === 0 && (
+            <button
+              onClick={openCreateModal}
+              className="px-6 py-2.5 bg-[#113932] dark:bg-[#236B5C] text-white font-bold text-xs rounded-full shadow-sm cursor-pointer"
+            >
+              {t('seller.addProduct')}
+            </button>
+          )}
         </div>
       ) : (
-        <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div className="bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#EAE6DF] dark:border-[#2A332F] shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-slate-50 text-slate-600 uppercase font-bold border-b border-slate-200">
+              <thead className="bg-[#F6F4EF] dark:bg-[#141918] text-[#525855] dark:text-[#A6B0AC] font-extrabold border-b border-[#EAE6DF] dark:border-[#2A332F]">
                 <tr>
-                  <th className="py-3.5 px-4 text-start">{isRTL ? 'المنتج' : 'Product'}</th>
+                  <th className="py-3.5 px-5 text-start">{isRTL ? 'المنتج' : 'Product'}</th>
                   <th className="py-3.5 px-4 text-start">{t('seller.category')}</th>
                   <th className="py-3.5 px-4 text-start">{t('seller.price')}</th>
                   <th className="py-3.5 px-4 text-start">{t('seller.stock')}</th>
-                  <th className="py-3.5 px-4 text-start">{t('product.weight')}</th>
-                  <th className="py-3.5 px-4 text-center">{t('common.actions')}</th>
+                  <th className="py-3.5 px-4 text-center">{isRTL ? 'الحالة' : 'Status'}</th>
+                  <th className="py-3.5 px-5 text-center">{isRTL ? 'إجراء' : 'Action'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
-                {products.map((p) => {
+              <tbody className="divide-y divide-[#EAE6DF] dark:divide-[#2A332F]">
+                {filteredProducts.map((p) => {
                   const img = p.imageUrls?.[0] ? getImageUrl(p.imageUrls[0]) : null;
                   const isLow = p.stock > 0 && p.stock <= 5;
                   const isOut = p.stock <= 0;
 
                   return (
-                    <tr key={`seller-prod-${p.id}`} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-12 h-12 rounded-xl bg-slate-100 border border-slate-200 overflow-hidden flex-shrink-0 flex items-center justify-center">
+                    <tr key={`seller-prod-${p.id}`} className="hover:bg-[#F6F4EF]/60 dark:hover:bg-[#232C29]/40 transition-colors">
+                      <td className="py-3.5 px-5">
+                        <div className="flex items-center gap-3.5">
+                          <div className="w-14 h-14 rounded-xl bg-[#E7EFEA] dark:bg-[#232C29] overflow-hidden flex-shrink-0 flex items-center justify-center p-1.5">
                             {img ? (
                               <img
                                 src={img}
                                 alt=""
                                 onError={handleImageError}
-                                className="w-full h-full object-contain p-1"
+                                className="w-full h-full object-contain dark:brightness-95"
                               />
                             ) : (
-                              <Package className="w-6 h-6 text-slate-300" />
+                              <Package className="w-6 h-6 text-[#858C88]" />
                             )}
                           </div>
                           <div>
-                            <span className="font-bold text-slate-900 block line-clamp-1 max-w-xs">{p.name}</span>
-                            <span className="text-[10px] text-slate-400 font-mono">ID: #{p.id}</span>
+                            <span className="font-extrabold text-sm text-[#181A18] dark:text-[#F6F4EF] block line-clamp-1 max-w-xs">
+                              {p.name}
+                            </span>
+                            <span className="text-[11px] text-[#858C88] dark:text-[#6E7874] font-mono">
+                              SKU-{p.id}
+                            </span>
                           </div>
                         </div>
                       </td>
 
-                      <td className="py-3 px-4 text-slate-600 font-medium">
-                        {p.categoryName || '-'}
+                      <td className="py-3.5 px-4 text-[#525855] dark:text-[#A6B0AC] font-semibold">
+                        {p.categoryName || '—'}
                       </td>
 
-                      <td className="py-3 px-4">
-                        <span className="font-bold text-slate-900">{formatCurrency(p.price)}</span>
+                      <td className="py-3.5 px-4">
+                        <span className="font-black text-sm text-[#113932] dark:text-[#48A996]">
+                          {formatCurrency(p.price)}
+                        </span>
                         {p.oldPrice && (
-                          <span className="block text-[11px] text-slate-400 line-through">
+                          <span className="block text-[11px] text-[#858C88] dark:text-[#6E7874] line-through">
                             {formatCurrency(p.oldPrice)}
                           </span>
                         )}
                       </td>
 
-                      <td className="py-3 px-4">
+                      <td className="py-3.5 px-4">
                         <span
-                          className={`inline-block font-bold px-2 py-0.5 rounded text-[11px] ${
+                          className={`inline-block font-extrabold px-2.5 py-1 rounded-full text-[11px] ${
                             isOut
-                              ? 'bg-red-100 text-red-800'
+                              ? 'bg-[#E4E1D8] dark:bg-[#252A28] text-[#525855] dark:text-[#8F9995]'
                               : isLow
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-emerald-100 text-emerald-800'
+                                ? 'bg-[#FBECE7] dark:bg-[#321F1A] text-[#C85A38] dark:text-[#F28C6E]'
+                                : 'bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996]'
                           }`}
                         >
-                          {p.stock} {isRTL ? 'قطعة' : 'units'}
+                          {isOut
+                            ? isRTL ? 'نفد المخزون' : 'Out of Stock'
+                            : isLow
+                              ? isRTL ? `باقي ${p.stock} فقط` : `Only ${p.stock} left`
+                              : isRTL ? `متوفر: ${p.stock}` : `In Stock: ${p.stock}`}
                         </span>
                       </td>
 
-                      <td className="py-3 px-4 text-slate-600 font-medium">
-                        {p.weightGrams ? `${p.weightGrams} ${isRTL ? 'جرام' : 'g'}` : '-'}
+                      <td className="py-3.5 px-4 text-center">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                            isOut
+                              ? 'bg-[#F6F4EF] dark:bg-[#252A28] text-[#858C88]'
+                              : 'bg-[#E6F4EE] dark:bg-[#172E26] text-[#1F7A5A] dark:text-[#34B387]'
+                          }`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${isOut ? 'bg-[#858C88]' : 'bg-[#1F7A5A] dark:bg-[#34B387]'}`} />
+                          <span>{isOut ? (isRTL ? 'متوقف' : 'Inactive') : (isRTL ? 'نشط' : 'Active')}</span>
+                        </span>
                       </td>
 
-                      <td className="py-3 px-4 text-center">
-                        <div className="flex items-center justify-center gap-2">
+                      <td className="py-3.5 px-5 text-center">
+                        <div className="flex items-center justify-center gap-1.5">
+                          <Link
+                            to={`/product/${p.id}`}
+                            className="p-2 rounded-lg bg-[#F6F4EF] dark:bg-[#141918] border border-[#EAE6DF] dark:border-[#2A332F] text-[#525855] dark:text-[#A6B0AC] hover:text-[#113932] dark:hover:text-[#48A996] transition-colors"
+                            title={isRTL ? 'معاينة' : 'Preview'}
+                          >
+                            <Eye className="w-4 h-4" />
+                          </Link>
                           <button
                             onClick={() => openEditModal(p)}
-                            className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                            type="button"
+                            className="p-2 rounded-lg bg-[#F6F4EF] dark:bg-[#141918] border border-[#EAE6DF] dark:border-[#2A332F] text-[#525855] dark:text-[#A6B0AC] hover:text-[#113932] dark:hover:text-[#48A996] transition-colors cursor-pointer"
                             title={t('common.edit')}
                           >
                             <Edit2 className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => handleDeleteProduct(p.id)}
-                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            type="button"
+                            className="p-2 rounded-lg bg-[#FBECE7] dark:bg-[#321F1A] text-[#C85A38] dark:text-[#F28C6E] hover:bg-[#D95D39] hover:text-white transition-colors cursor-pointer"
                             title={t('common.delete')}
                           >
                             <Trash2 className="w-4 h-4" />
@@ -414,6 +565,12 @@ export default function SellerProductsPage() {
                 })}
               </tbody>
             </table>
+          </div>
+
+          <div className="px-5 py-3 border-t border-[#EAE6DF] dark:border-[#2A332F] text-xs text-[#858C88] dark:text-[#A6B0AC]">
+            {isRTL
+              ? `عرض ${filteredProducts.length} من ${products.length} منتج`
+              : `Showing ${filteredProducts.length} of ${products.length} products`}
           </div>
         </div>
       )}

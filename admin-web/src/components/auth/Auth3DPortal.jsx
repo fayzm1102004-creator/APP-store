@@ -388,22 +388,22 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
 
   return (
     <Auth3DStage maxWidthClass="max-w-[500px]" bagPulseKey={bagPulseKey} lockPulseKey={lockPulseKey}>
-      {/* Mode Switcher Pill Above Card */}
+      {/* Segmented Mode Switcher Pill */}
       <div className="mb-4 flex items-center justify-center">
         <div
           role="tablist"
           aria-label={t('auth.portalBadge')}
-          className="inline-flex p-1 rounded-2xl bg-white/95 dark:bg-[#181A18]/85 border border-[#E4E1D8] dark:border-[#D95D39]/40 shadow-md dark:shadow-xl backdrop-blur-md"
+          className="w-full grid grid-cols-2 p-1 rounded-full bg-[#DCE7E3] dark:bg-[#1A1F1D] border border-[#C6DAD3] dark:border-[#2A332F]"
         >
           <button
             type="button"
             role="tab"
             aria-selected={!isFlipped}
             onClick={() => switchMode('login')}
-            className={`px-4 sm:px-5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+            className={`py-2.5 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
               !isFlipped
-                ? 'bg-gradient-to-r from-[#113932] to-[#0C2924] text-[#F6F4EF] shadow-md border border-[#D95D39]/60'
-                : 'text-[#525855] hover:text-[#113932] dark:text-[#E4E1D8]/80 dark:hover:text-[#F6F4EF]'
+                ? 'bg-white dark:bg-[#232C29] text-[#113932] dark:text-[#48A996] shadow-xs border border-transparent dark:border-[#2E3A36]'
+                : 'text-[#525855] dark:text-[#A6B0AC] hover:text-[#113932] dark:hover:text-[#F6F4EF]'
             }`}
           >
             {t('auth.login')}
@@ -413,10 +413,10 @@ export default function Auth3DPortal({ initialMode = 'login' }) {
             role="tab"
             aria-selected={isFlipped}
             onClick={() => switchMode('register')}
-            className={`px-4 sm:px-5 py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+            className={`py-2.5 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
               isFlipped
-                ? 'bg-gradient-to-r from-[#113932] to-[#0C2924] text-[#F6F4EF] shadow-md border border-[#D95D39]/60'
-                : 'text-[#525855] hover:text-[#113932] dark:text-[#E4E1D8]/80 dark:hover:text-[#F6F4EF]'
+                ? 'bg-white dark:bg-[#232C29] text-[#113932] dark:text-[#48A996] shadow-xs border border-transparent dark:border-[#2E3A36]'
+                : 'text-[#525855] dark:text-[#A6B0AC] hover:text-[#113932] dark:hover:text-[#F6F4EF]'
             }`}
           >
             {t('auth.register')}

@@ -89,182 +89,130 @@ export default function ProductCard({ product }) {
   };
 
   return (
-    <div className="group bg-white rounded-2xl border border-[#E4E1D8] hover:border-[#113932]/35 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-[0_12px_28px_rgba(31,35,41,0.08)] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden relative">
-      {/* Top Floating Actions & Badges */}
-      <div className="absolute top-3 inset-x-3 z-20 flex items-center justify-between pointer-events-none">
-        {/* Discount Badge */}
-        {hasDiscount ? (
-          <span className="pointer-events-auto bg-[#FBEAE4] text-[#D95D39] border border-[#F3C9BA] text-[11px] font-black px-2.5 py-1 rounded-lg shadow-sm">
-            %{discountPercent}-
-          </span>
-        ) : (
-          <span />
-        )}
-
-        {/* Wishlist Heart Toggle */}
+    <div className="group bg-white dark:bg-[#1A1F1D] rounded-2xl border border-[#EAE6DF] dark:border-[#2A332F] hover:border-[#113932]/35 dark:hover:border-[#48A996]/40 shadow-[0_2px_8px_rgba(0,0,0,0.03)] hover:shadow-[0_12px_28px_rgba(17,57,50,0.08)] hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden relative p-3">
+      {/* Inset Soft-Sage Product Image Frame */}
+      <div className="relative rounded-xl bg-[#E7EFEA] dark:bg-[#232C29] aspect-square overflow-hidden mb-3">
+        {/* Top Floating Wishlist Heart */}
         <button
           onClick={handleToggleWishlist}
           type="button"
-          className={`pointer-events-auto w-8 h-8 rounded-full flex items-center justify-center transition-all shadow-sm border ${
+          className={`absolute top-2.5 end-2.5 z-20 w-8 h-8 rounded-full flex items-center justify-center transition-all shadow-sm border cursor-pointer ${
             isFav
-              ? 'bg-[#113932] text-white border-[#113932]'
-              : 'bg-white/95 backdrop-blur text-slate-400 hover:text-[#113932] hover:bg-white border-slate-200/70'
+              ? 'bg-[#D95D39] dark:bg-[#E56B47] text-white border-transparent'
+              : 'bg-white/95 dark:bg-[#1A1F1D]/90 text-[#525855] dark:text-[#A6B0AC] hover:text-[#D95D39] border-[#EAE6DF] dark:border-[#2A332F]'
           }`}
           title={isFav ? t('wishlist.removeFromWishlist') : t('wishlist.addToCart')}
         >
           <Heart className={`w-4 h-4 ${isFav ? 'fill-white stroke-white' : ''}`} />
         </button>
+
+        {/* Stock Status Pill */}
+        {isOutOfStock ? (
+          <span className="absolute top-2.5 start-2.5 z-20 bg-[#FDECEC] dark:bg-[#321F1A] text-[#C43E3E] dark:text-[#F28C6E] text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+            <PackageX className="w-3 h-3" />
+            {t('product.outOfStock')}
+          </span>
+        ) : isLowStock ? (
+          <span className="absolute top-2.5 start-2.5 z-20 bg-[#D95D39] dark:bg-[#E56B47] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+            {t('product.lowStock', { count: stock })}
+          </span>
+        ) : null}
+
+        <Link
+          to={`/product/${product.id}`}
+          className="w-full h-full p-4 flex items-center justify-center"
+        >
+          {imageUrl ? (
+            <img
+              src={imageUrl}
+              alt={productName || 'Product'}
+              className="w-full h-full object-contain object-center dark:brightness-95 group-hover:scale-105 transition-transform duration-300"
+              loading="lazy"
+              onError={(e) => {
+                e.currentTarget.onerror = null;
+                setImageError(true);
+              }}
+            />
+          ) : (
+            <div className="w-full h-full flex flex-col items-center justify-center text-slate-300 gap-1.5 select-none">
+              <span className="text-4xl opacity-80">📦</span>
+              <span className="text-[11px] font-medium text-[#525855] dark:text-[#A6B0AC]">{t('common.noImage')}</span>
+            </div>
+          )}
+        </Link>
       </div>
 
-      {/* Stock Status Pill (Overlay on bottom of image) */}
-      {isOutOfStock ? (
-        <span className="absolute top-12 start-3 z-20 bg-[#FDECEC] text-[#C43E3E] border border-[#F5C2C2] text-[10px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 shadow-sm">
-          <PackageX className="w-3 h-3 text-[#C43E3E]" />
-          {t('product.outOfStock')}
-        </span>
-      ) : isLowStock ? (
-        <span className="absolute top-12 start-3 z-20 bg-[#D95D39] text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-sm">
-          {t('product.lowStock', { count: stock })}
-        </span>
-      ) : null}
-
-      {/* Consistent Product Image Area: object-fit: contain */}
-      <Link
-        to={`/product/${product.id}`}
-        className="block relative aspect-square bg-[#DCE7E3]/55 p-4 overflow-hidden border-b border-[#E4E1D8]/70 group-hover:bg-[#DCE7E3]/75 transition-colors duration-200 flex items-center justify-center"
-      >
-        {imageUrl ? (
-          <img
-            src={imageUrl}
-            alt={productName || 'Product'}
-            className="w-full h-full object-contain object-center group-hover:scale-105 transition-transform duration-300"
-            loading="lazy"
-            onError={(e) => {
-              e.currentTarget.onerror = null;
-              setImageError(true);
-            }}
-          />
-        ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center text-slate-300 gap-1.5 select-none">
-            <span className="text-4xl opacity-80">📦</span>
-            <span className="text-[11px] font-medium text-[#525855]">{t('common.noImage')}</span>
-          </div>
-        )}
-      </Link>
-
       {/* Card Content & Details */}
-      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+      <div className="px-1 flex-1 flex flex-col justify-between">
         <div>
-          {/* Seller & Category Meta */}
-          <div className="flex items-center justify-between text-[11px] text-[#525855] gap-2 mb-2">
-            {product?.sellerId ? (
-              <Link
-                to={`/store/${product.sellerId}`}
-                onClick={(e) => e.stopPropagation()}
-                className="flex items-center gap-1 truncate max-w-[130px] hover:text-[#113932] transition-colors"
-                title={product.sellerName}
-              >
-                <Store className="w-3 h-3 text-slate-400 flex-shrink-0" />
-                <span className="truncate">{product.sellerName || (isRTL ? 'تاجر معتمد' : 'Verified Merchant')}</span>
-              </Link>
-            ) : (
-              <span className="flex items-center gap-1 truncate max-w-[130px]">
-                <Store className="w-3 h-3 text-slate-400 flex-shrink-0" />
-                <span className="truncate">{product.sellerName || (isRTL ? 'تاجر معتمد' : 'Verified Merchant')}</span>
-              </span>
-            )}
-
-            {categoryName && (
-              <span className="bg-[#F6F4EF] text-[#525855] border border-[#E4E1D8] px-1.5 py-0.5 rounded text-[10px] font-medium truncate max-w-[100px]">
-                {categoryName}
-              </span>
-            )}
-          </div>
-
           {/* Product Title */}
           <Link
             to={`/product/${product.id}`}
-            className="font-bold text-[#181A18] text-sm hover:text-[#113932] transition-colors line-clamp-2 leading-snug min-h-[2.5rem] mb-2 block"
+            className="font-bold text-[#181A18] dark:text-[#F6F4EF] text-sm hover:text-[#113932] dark:hover:text-[#48A996] transition-colors line-clamp-2 leading-snug min-h-[2.4rem] mb-2 block"
             title={productName}
           >
             {productName}
           </Link>
 
-          {/* Rating Presentation */}
-          <div className="flex items-center gap-1.5 mb-3">
-            {avgRating > 0 ? (
-              <>
-                <div className="flex items-center gap-1">
-                  <Star className="w-3.5 h-3.5 fill-[#D99B26] text-[#D99B26]" />
-                  <span className="text-xs font-bold text-[#181A18]">{avgRating.toFixed(1)}</span>
-                </div>
-                {ratingCount > 0 ? (
-                  <span className="text-[11px] text-[#525855]">({ratingCount})</span>
-                ) : null}
-              </>
-            ) : (
-              <span className="inline-flex items-center gap-1 text-[11px] text-[#525855] bg-[#F6F4EF] px-2 py-0.5 rounded-full border border-[#E4E1D8]">
-                <Star className="w-3 h-3 text-[#D99B26]" />
-                <span>{isRTL ? 'منتج مميز' : 'Featured'}</span>
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Pricing, VAT note & Add to Cart Action */}
-        <div className="pt-3 border-t border-[#E4E1D8]">
-          <div className="flex items-baseline justify-between gap-1 mb-1">
-            <div className="flex items-baseline gap-2 flex-wrap">
-              <span className="font-black text-base sm:text-lg text-[#181A18]">
+          {/* Price + Rating / Discount Row */}
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="flex items-baseline gap-1.5 flex-wrap">
+              <span className="font-black text-base text-[#113932] dark:text-[#48A996]">
                 {formatCurrency(price)}
               </span>
               {hasDiscount && (
-                <span className="text-xs text-[#858C88] line-through">
+                <span className="text-[11px] text-[#858C88] dark:text-[#6E7874] line-through">
                   {formatCurrency(oldPrice)}
                 </span>
               )}
             </div>
-          </div>
 
-          <div className="text-[10px] text-[#525855] mb-3 flex items-center justify-between">
-            <span>{isRTL ? 'شامل الضريبة 100%' : 'VAT inclusive'}</span>
-            <span className="text-[#1F7A5A] font-semibold">{isRTL ? 'الدفع عند الاستلام' : 'Cash on Delivery'}</span>
+            {hasDiscount ? (
+              <span className="bg-[#FBECE7] dark:bg-[#321F1A] text-[#C85A38] dark:text-[#F28C6E] text-[10px] font-extrabold px-2 py-0.5 rounded-full whitespace-nowrap">
+                {isRTL ? `خصم ${discountPercent}%` : `-${discountPercent}%`}
+              </span>
+            ) : avgRating > 0 ? (
+              <div className="flex items-center gap-1 text-xs font-bold text-[#525855] dark:text-[#A6B0AC]">
+                <Star className="w-3.5 h-3.5 fill-[#EAB348] text-[#EAB348]" />
+                <span>{avgRating.toFixed(1)}</span>
+              </div>
+            ) : null}
           </div>
-
-          {/* Add to Cart Button */}
-          <button
-            onClick={handleAddToCart}
-            disabled={isOutOfStock}
-            className={`w-full py-2.5 px-3.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-sm ${
-              isOutOfStock
-                ? 'bg-[#DCE7E3] text-[#525855] cursor-not-allowed shadow-none'
-                : justAdded
-                ? 'bg-[#1F7A5A] text-white shadow-[#1F7A5A]/20'
-                : inCartQty > 0
-                ? 'bg-[#DCE7E3] text-[#113932] border border-[#B6CEC6] hover:bg-[#113932] hover:text-white'
-                : 'bg-[#113932] text-white hover:bg-[#0C2924] shadow-[#113932]/20 active:scale-[0.98]'
-            }`}
-          >
-            {justAdded ? (
-              <>
-                <Check className="w-4 h-4 stroke-[3]" />
-                <span>{isRTL ? 'تمت الإضافة بنجاح' : 'Added to Cart'}</span>
-              </>
-            ) : inCartQty > 0 ? (
-              <>
-                <ShoppingCart className="w-4 h-4" />
-                <span>
-                  {t('product.inCart')} ({inCartQty})
-                </span>
-              </>
-            ) : (
-              <>
-                <ShoppingCart className="w-4 h-4" />
-                <span>{t('product.addToCart')}</span>
-              </>
-            )}
-          </button>
         </div>
+
+        {/* Add to Cart Action */}
+        <button
+          onClick={handleAddToCart}
+          disabled={isOutOfStock}
+          className={`w-full py-2.5 px-3.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
+            isOutOfStock
+              ? 'bg-[#E7EFEA] dark:bg-[#232C29] text-[#858C88] cursor-not-allowed'
+              : justAdded
+              ? 'bg-[#1F7A5A] text-white'
+              : inCartQty > 0
+              ? 'bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] hover:bg-[#113932] hover:text-white'
+              : 'bg-[#113932] dark:bg-[#236B5C] text-white hover:bg-[#0C2924] dark:hover:bg-[#2B806E] active:scale-[0.98]'
+          }`}
+        >
+          {justAdded ? (
+            <>
+              <Check className="w-4 h-4 stroke-[3]" />
+              <span>{isRTL ? 'تمت الإضافة' : 'Added'}</span>
+            </>
+          ) : inCartQty > 0 ? (
+            <>
+              <ShoppingCart className="w-4 h-4" />
+              <span>
+                {t('product.inCart')} ({inCartQty})
+              </span>
+            </>
+          ) : (
+            <>
+              <ShoppingCart className="w-4 h-4" />
+              <span>{t('product.addToCart')}</span>
+            </>
+          )}
+        </button>
       </div>
     </div>
   );
