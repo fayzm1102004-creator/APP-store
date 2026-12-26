@@ -1,29 +1,28 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { useLocation, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   MapPin,
   Truck,
   CheckCircle,
   Building,
-  Phone,
-  User,
   ShieldCheck,
   AlertCircle,
   Store,
-  ChevronDown,
-  PlusCircle,
-  ArrowRight,
-  ArrowLeft,
   Package,
   Tag,
   Wallet,
   X,
-  Sparkles,
   Banknote,
-  FileText,
   Clock,
   Check,
+  Lock,
+  Plus,
+  CreditCard,
+  Landmark,
+  Loader2,
+  Download,
+  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -40,7 +39,6 @@ export default function CheckoutPage() {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
   const location = useLocation();
-  const navigate = useNavigate();
 
   const { isAuthenticated, userName } = useAuth();
   const { itemsList, removeItems } = useCart();
@@ -63,12 +61,16 @@ export default function CheckoutPage() {
     return itemsList;
   }, [buyNowItem, itemsList]);
 
+  // Feature flags (AGENTS.md Rule 10: real-money features default OFF)
+  const [couponsEnabled, setCouponsEnabled] = useState(false);
+
   // Delivery Method: 'Courier' (Home Delivery) or 'Pickup' (Bosta PVZ Branch)
   const [deliveryMethod, setDeliveryMethod] = useState('Courier');
 
   // Customer & Address state
   const [savedAddresses, setSavedAddresses] = useState([]);
   const [selectedAddressId, setSelectedAddressId] = useState(null);
+  const [showNewAddressForm, setShowNewAddressForm] = useState(false);
   const [recipientName, setRecipientName] = useState(userName || '');
   const [recipientPhone, setRecipientPhone] = useState('');
   const [governorate, setGovernorate] = useState(isRTL ? 'القاهرة' : 'Cairo');
@@ -102,6 +104,7 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(null);
   const [createdOrder, setCreatedOrder] = useState(null);
+  const [orderedItemsSnapshot, setOrderedItemsSnapshot] = useState([]);
 
   // Stable Idempotency Key Ref (F-024)
   const generateIdempotencyKey = useCallback(() => {
@@ -117,8 +120,10 @@ export default function CheckoutPage() {
     const map = {};
     checkoutItems.forEach((item) => {
       const sellerId = item.product?.sellerId || 'general';
-      const sellerName = item.product?.sellerName || (isRTL ? 'تاجر سوق مصر' : 'Marketplace Merchant');
-      const dispatchCity = item.product?.dispatchCity || (isRTL ? 'القاهرة' : 'Cairo');
+      const sellerName =
+        item.product?.sellerName || (isRTL ? 'تاجر ايجي شوب' : 'EgyShop Merchant');
+      const dispatchCity =
+        item.product?.dispatchCity || (isRTL ? 'القاهرة' : 'Cairo');
 
       if (!map[sellerId]) {
         map[sellerId] = {
@@ -133,7 +138,7 @@ export default function CheckoutPage() {
     return Object.values(map);
   }, [checkoutItems, isRTL]);
 
-  // Items Subtotal
+  // Items Subtotal & Total Units
   const itemsSubtotal = useMemo(() => {
     return checkoutItems.reduce((acc, it) => {
       const price = Number(it?.product?.price) || 0;
@@ -142,8 +147,37 @@ export default function CheckoutPage() {
     }, 0);
   }, [checkoutItems]);
 
-  // Load Saved Addresses and Wallet Balance (if logged in)
+  const totalUnits = useMemo(() => {
+    return checkoutItems.reduce((acc, it) => acc + (Number(it?.quantity) || 1), 0);
+  }, [checkoutItems]);
+
+  const handleSelectSavedAddress = useCallback((addr) => {
+    setSelectedAddressId(addr.id);
+    setShowNewAddressForm(false);
+    setRecipientName(addr.recipientName || '');
+    setRecipientPhone(addr.recipientPhone || '');
+    setGovernorate(addr.governorate || '');
+    setCity(addr.city || '');
+    setArea(addr.area || '');
+    setStreetBuilding(addr.streetBuilding || '');
+  }, []);
+
+  // Load Feature Flags, Saved Addresses, and Wallet Balance
   useEffect(() => {
+    fetchSafeAppConfig().then((cfg) => {
+      setCouponsEnabled(Boolean(cfg?.couponsEnabled));
+      if (isAuthenticated && cfg?.walletEnabled) {
+        getMyWallet()
+          .then((res) => {
+            const bal = Number(res?.data?.balance) || 0;
+            setWalletBalance(bal);
+          })
+          .catch(() => setWalletBalance(0));
+      } else {
+        setWalletBalance(0);
+      }
+    });
+
     if (isAuthenticated) {
       getMyAddresses()
         .then((res) => {
@@ -152,24 +186,18 @@ export default function CheckoutPage() {
           const defaultAddr = list.find((a) => a.isDefault) || list[0];
           if (defaultAddr) {
             handleSelectSavedAddress(defaultAddr);
+          } else {
+            setShowNewAddressForm(true);
           }
         })
-        .catch((err) => console.warn('Failed to load saved addresses', err));
-
-      fetchSafeAppConfig().then((cfg) => {
-        if (cfg?.walletEnabled) {
-          getMyWallet()
-            .then((res) => {
-              const bal = Number(res?.data?.balance) || 0;
-              setWalletBalance(bal);
-            })
-            .catch(() => setWalletBalance(0));
-        } else {
-          setWalletBalance(0);
-        }
-      });
+        .catch((err) => {
+          console.warn('Failed to load saved addresses', err);
+          setShowNewAddressForm(true);
+        });
+    } else {
+      setShowNewAddressForm(true);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, handleSelectSavedAddress]);
 
   // Load Available Delivery Cities
   useEffect(() => {
@@ -209,9 +237,10 @@ export default function CheckoutPage() {
 
     try {
       setQuoteLoading(true);
-      const targetCity = deliveryMethod === 'Courier'
-        ? (governorate || city || 'القاهرة')
-        : (pickupCity || 'القاهرة');
+      const targetCity =
+        deliveryMethod === 'Courier'
+          ? governorate || city || 'القاهرة'
+          : pickupCity || 'القاهرة';
 
       const payload = {
         items: checkoutItems.map((it) => ({
@@ -221,7 +250,10 @@ export default function CheckoutPage() {
         deliveryMethod,
         city: targetCity,
         destinationCity: targetCity,
-        pickupPointId: deliveryMethod === 'Pickup' && selectedPickupPointId ? selectedPickupPointId : null,
+        pickupPointId:
+          deliveryMethod === 'Pickup' && selectedPickupPointId
+            ? selectedPickupPointId
+            : null,
       };
 
       const res = await calculateDeliveryQuote(payload);
@@ -233,26 +265,23 @@ export default function CheckoutPage() {
     } finally {
       setQuoteLoading(false);
     }
-  }, [checkoutItems, deliveryMethod, governorate, city, pickupCity, selectedPickupPointId]);
+  }, [
+    checkoutItems,
+    deliveryMethod,
+    governorate,
+    city,
+    pickupCity,
+    selectedPickupPointId,
+  ]);
 
   useEffect(() => {
     fetchQuote();
   }, [fetchQuote]);
 
-  const handleSelectSavedAddress = (addr) => {
-    setSelectedAddressId(addr.id);
-    setRecipientName(addr.recipientName || '');
-    setRecipientPhone(addr.recipientPhone || '');
-    setGovernorate(addr.governorate || '');
-    setCity(addr.city || '');
-    setArea(addr.area || '');
-    setStreetBuilding(addr.streetBuilding || '');
-  };
-
   // Coupon Validation Handler
   const handleApplyCoupon = async (e) => {
     e.preventDefault();
-    if (validatingCoupon || !couponCodeInput.trim()) return;
+    if (!couponsEnabled || validatingCoupon || !couponCodeInput.trim()) return;
 
     setCouponError(null);
     setValidatingCoupon(true);
@@ -276,14 +305,19 @@ export default function CheckoutPage() {
         });
         setCouponCodeInput('');
       } else {
-        setCouponError(res?.data?.message || (isRTL ? 'كود الخصم غير صالح أو لا ينطبق على هذه السلة' : 'Invalid coupon code'));
+        setCouponError(
+          res?.data?.message ||
+            (isRTL
+              ? 'كود الخصم غير صالح أو لا ينطبق على هذه السلة'
+              : 'Invalid coupon code')
+        );
       }
     } catch (err) {
       console.error('Coupon validation error:', err);
       setCouponError(
         err?.response?.data?.message ||
-        err?.response?.data?.error ||
-        (isRTL ? 'تعذر التحقق من كود الخصم' : 'Failed to validate coupon')
+          err?.response?.data?.error ||
+          (isRTL ? 'تعذر التحقق من كود الخصم' : 'Failed to validate coupon')
       );
     } finally {
       setValidatingCoupon(false);
@@ -296,7 +330,12 @@ export default function CheckoutPage() {
   };
 
   // Financial Calculations
-  const deliveryCostTotal = Number(quoteData?.totalDeliveryCost) || (deliveryMethod === 'Pickup' ? 35 : 50);
+  const deliveryCostTotal =
+    quoteData?.totalDeliveryCost !== undefined
+      ? Number(quoteData.totalDeliveryCost)
+      : deliveryMethod === 'Pickup'
+      ? 35
+      : 50;
   const couponDiscount = appliedCoupon?.discountAmount || 0;
   const subtotalAfterCoupon = Math.max(0, itemsSubtotal - couponDiscount);
   const preWalletTotal = subtotalAfterCoupon + deliveryCostTotal;
@@ -316,22 +355,38 @@ export default function CheckoutPage() {
 
     if (!recipientName.trim()) {
       setSubmitError(t('common.fillAllFields'));
+      setShowNewAddressForm(true);
       return;
     }
 
     if (!isValidEgyptianPhone(recipientPhone)) {
       setSubmitError(t('common.invalidPhone'));
+      setShowNewAddressForm(true);
       return;
     }
 
     if (deliveryMethod === 'Courier') {
-      if (!governorate.trim() || !city.trim() || !area.trim() || !streetBuilding.trim()) {
-        setSubmitError(isRTL ? 'يرجى استكمال بيانات العنوان (المحافظة، المدينة، الحي، والشارع/العمارة)' : 'Please complete full delivery address fields');
+      if (
+        !governorate.trim() ||
+        !city.trim() ||
+        !area.trim() ||
+        !streetBuilding.trim()
+      ) {
+        setSubmitError(
+          isRTL
+            ? 'يرجى استكمال بيانات العنوان (المحافظة، المدينة، الحي، والشارع/العمارة)'
+            : 'Please complete full delivery address fields'
+        );
+        setShowNewAddressForm(true);
         return;
       }
     } else {
       if (!selectedPickupPointId) {
-        setSubmitError(isRTL ? 'يرجى اختيار فرع أو نقطة استلام بوسطة' : 'Please select a Bosta pickup branch');
+        setSubmitError(
+          isRTL
+            ? 'يرجى اختيار فرع أو نقطة استلام بوسطة'
+            : 'Please select a Bosta pickup branch'
+        );
         return;
       }
     }
@@ -339,8 +394,12 @@ export default function CheckoutPage() {
     setSubmitting(true);
 
     try {
-      // Save address if requested and user is authenticated
-      if (isAuthenticated && saveToAddressBook && deliveryMethod === 'Courier' && !selectedAddressId) {
+      if (
+        isAuthenticated &&
+        saveToAddressBook &&
+        deliveryMethod === 'Courier' &&
+        !selectedAddressId
+      ) {
         try {
           await createMyAddress({
             label: isRTL ? 'عنوان التوصيل' : 'Delivery Address',
@@ -352,8 +411,8 @@ export default function CheckoutPage() {
             streetBuilding: streetBuilding.trim(),
             isDefault: savedAddresses.length === 0,
           });
-        } catch (e) {
-          console.warn('Address auto-save skipped:', e);
+        } catch (err) {
+          console.warn('Address auto-save skipped:', err);
         }
       }
 
@@ -373,22 +432,32 @@ export default function CheckoutPage() {
         recipientPhone: normalizeEgyptianPhone(recipientPhone),
         governorate: deliveryMethod === 'Courier' ? governorate.trim() : pickupCity,
         city: deliveryMethod === 'Courier' ? city.trim() : pickupCity,
-        area: deliveryMethod === 'Courier' ? area.trim() : (isRTL ? 'نقطة استلام بوسطة' : 'Bosta Pickup Point'),
-        streetBuilding: deliveryMethod === 'Courier' ? fullStreetBuilding : (isRTL ? 'استلام من الفرع' : 'Branch Pickup'),
+        area:
+          deliveryMethod === 'Courier'
+            ? area.trim()
+            : isRTL
+            ? 'نقطة استلام بوسطة'
+            : 'Bosta Pickup Point',
+        streetBuilding:
+          deliveryMethod === 'Courier'
+            ? fullStreetBuilding
+            : isRTL
+            ? 'استلام من الفرع'
+            : 'Branch Pickup',
         addressLine: deliveryNotes.trim() ? deliveryNotes.trim() : null,
         landmark: deliveryNotes.trim() ? deliveryNotes.trim() : null,
         addressId: selectedAddressId || null,
         paymentMethod: 'OnReceipt',
-        couponCode: appliedCoupon?.code || null,
+        couponCode: couponsEnabled ? appliedCoupon?.code || null : null,
         useWalletBalance: useWalletBalance,
         idempotencyKey: idempotencyKeyRef.current,
       };
 
       const res = await createOrder(payload, idempotencyKeyRef.current);
+      setOrderedItemsSnapshot(checkoutItems);
       setCreatedOrder(res.data);
       idempotencyKeyRef.current = generateIdempotencyKey();
 
-      // Clean up ordered items from cart
       if (!isBuyNow) {
         removeItems(checkoutItems.map((it) => it.productId));
       }
@@ -406,107 +475,165 @@ export default function CheckoutPage() {
 
   // Order Confirmed View
   if (createdOrder) {
+    const confirmedItems =
+      orderedItemsSnapshot.length > 0 ? orderedItemsSnapshot : checkoutItems;
+    const confirmedCount = confirmedItems.reduce(
+      (sum, it) => sum + (Number(it.quantity) || 1),
+      0
+    );
+    const formattedAddress =
+      deliveryMethod === 'Courier'
+        ? [streetBuilding, area, city, governorate].filter(Boolean).join('، ')
+        : isRTL
+        ? `استلام من فرع بوسطة • ${pickupCity}`
+        : `Bosta Branch Pickup • ${pickupCity}`;
+
     return (
-      <div className="max-w-3xl mx-auto my-12 bg-white rounded-3xl p-6 sm:p-10 border border-[#E4E1D8] shadow-xl text-center space-y-6">
-        <div className="w-20 h-20 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto border border-emerald-200">
-          <CheckCircle className="w-10 h-10 stroke-[2.5]" />
+      <div className="max-w-3xl mx-auto my-8 bg-white dark:bg-[#1A1F1D] rounded-3xl p-6 sm:p-10 border border-[#113932]/10 dark:border-[#2A332F] shadow-sm text-center space-y-6">
+        {/* Concentric Success Emblem with Terracotta Sparkles */}
+        <div className="relative w-24 h-24 mx-auto flex items-center justify-center">
+          <div className="w-24 h-24 rounded-full border border-[#DCE7E3] dark:border-[#2A332F] flex items-center justify-center">
+            <div className="w-18 h-18 rounded-full bg-[#DCE7E3]/70 dark:bg-[#1B2D29] flex items-center justify-center">
+              <div className="w-12 h-12 rounded-full bg-[#113932] dark:bg-[#236B5C] text-[#F6F4EF] flex items-center justify-center shadow-sm">
+                <Check className="w-6 h-6 stroke-[3]" />
+              </div>
+            </div>
+          </div>
+          <Sparkles className="w-4 h-4 text-[#D95D39] dark:text-[#E56B47] absolute top-1 -end-1" />
+          <span className="w-2 h-2 rounded-full bg-[#D95D39] dark:bg-[#E56B47] absolute bottom-2 start-0" />
         </div>
 
+        {/* Title & Subtitle */}
         <div className="space-y-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-emerald-800 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
-            <Check className="w-3.5 h-3.5" />
-            <span>{isRTL ? 'تم تسجيل وتأكيد طلبك بنجاح' : 'Order Confirmed'}</span>
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#181A18]">
-            {t('checkout.orderSuccessTitle')}
+          <h1 className="text-2xl sm:text-3xl font-black text-[#111413] dark:text-[#F6F4EF]">
+            {isRTL ? 'تم تأكيد طلبك بنجاح!' : t('checkout.orderSuccessTitle')}
           </h1>
-          <p className="text-sm text-[#525855] max-w-md mx-auto leading-relaxed">
+          <p className="text-sm text-[#6E7874] dark:text-[#A6B0AC] max-w-lg mx-auto leading-relaxed">
             {isRTL
-              ? `رقم الطلب الخاص بك هو #${createdOrder.id}. يرجى تجهيز المبلغ المطلوب نقداً عند استلام ومعاينة الشحنة.`
-              : `Your Order ID is #${createdOrder.id}. Please have the exact cash amount ready upon delivery inspection.`}
+              ? 'شكراً لتسوقك من ايجي شوب. أرسلنا الفاتورة وتفاصيل الشحنة إلى حسابك ويمكنك تتبعها لحظة بلحظة.'
+              : 'Thank you for shopping with EgyShop. Your invoice and shipment details are ready to track.'}
           </p>
         </div>
 
-        {/* Financial Breakdown Summary */}
-        <div className="bg-[#F6F4EF] rounded-2xl p-5 border border-[#E4E1D8] text-start space-y-2.5 text-xs">
-          <div className="flex justify-between text-[#525855]">
-            <span>{isRTL ? 'إجمالي المنتجات:' : 'Items Subtotal:'}</span>
-            <span className="font-bold text-[#181A18]">{formatCurrency(createdOrder.itemsSubtotal || itemsSubtotal)}</span>
+        {/* Order Number & ETA Pill */}
+        <div className="inline-flex flex-wrap items-center justify-center gap-3 px-5 py-2.5 rounded-full bg-[#F6F4EF] dark:bg-[#141918] border border-[#113932]/10 dark:border-[#2A332F] text-xs">
+          <span className="font-black text-[#111413] dark:text-[#F6F4EF]">
+            {isRTL ? `رقم الطلب: #EGY-${createdOrder.id}` : `Order #EGY-${createdOrder.id}`}
+          </span>
+          <span className="text-[#113932]/25 dark:text-[#2A332F]">|</span>
+          <span className="text-[#6E7874] dark:text-[#A6B0AC] font-semibold">
+            {isRTL ? 'التوصيل المتوقع عبر بوسطة (1–3 أيام)' : 'Estimated delivery via Bosta (1–3 days)'}
+          </span>
+        </div>
+
+        {/* 2-Column Side-by-Side Summary Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-start">
+          {/* Card 1: Delivery & Payment Details */}
+          <div className="bg-[#F6F4EF] dark:bg-[#141918] rounded-2xl p-5 border border-[#113932]/10 dark:border-[#2A332F] flex flex-col justify-between gap-4">
+            <div className="space-y-2">
+              <h3 className="font-black text-sm text-[#111413] dark:text-[#F6F4EF]">
+                {isRTL ? 'تفاصيل التوصيل والدفع' : 'Delivery & Payment Details'}
+              </h3>
+              <p className="text-xs font-extrabold text-[#111413] dark:text-[#F6F4EF]">
+                {recipientName} {recipientPhone ? `• ${recipientPhone}` : ''}
+              </p>
+              <p className="text-xs text-[#6E7874] dark:text-[#A6B0AC] leading-relaxed">
+                {formattedAddress}
+              </p>
+            </div>
+
+            <div className="pt-3 border-t border-[#113932]/10 dark:border-[#2A332F] flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-xs font-extrabold text-[#111413] dark:text-[#F6F4EF]">
+                {t('checkout.cashOnDelivery')}
+              </span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996]">
+                <span>{isRTL ? 'تم التأكيد' : 'Confirmed'}</span>
+                <Check className="w-3 h-3 stroke-[3]" />
+              </span>
+            </div>
           </div>
 
-          {createdOrder.discountAmount > 0 && (
-            <div className="flex justify-between text-emerald-700 font-bold">
-              <span>{isRTL ? `خصم الكوبون (${createdOrder.couponCode || ''}):` : `Coupon Discount (${createdOrder.couponCode || ''}):`}</span>
-              <span>-{formatCurrency(createdOrder.discountAmount)}</span>
+          {/* Card 2: Ordered Items Summary */}
+          <div className="bg-[#F6F4EF] dark:bg-[#141918] rounded-2xl p-5 border border-[#113932]/10 dark:border-[#2A332F] flex flex-col justify-between gap-4">
+            <div className="space-y-3">
+              <h3 className="font-black text-sm text-[#111413] dark:text-[#F6F4EF]">
+                {isRTL ? `ملخص المنتجات (${confirmedCount})` : `Items Summary (${confirmedCount})`}
+              </h3>
+
+              <div className="space-y-2.5 max-h-40 overflow-y-auto pe-1">
+                {confirmedItems.map((it) => {
+                  const rawImg =
+                    it.product?.imageUrls?.[0] || it.product?.imageUrl || null;
+                  const imgSrc = rawImg ? getImageUrl(rawImg) : null;
+                  const itemName = isRTL
+                    ? it.product?.nameAr || it.product?.name
+                    : it.product?.nameEn || it.product?.name;
+                  return (
+                    <div
+                      key={`conf-${it.productId}-${it.variantId || 'base'}`}
+                      className="flex items-center justify-between gap-3 text-xs"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-[#E7EFEA] dark:bg-[#232C29] border border-[#113932]/10 dark:border-[#2A332F] overflow-hidden shrink-0 flex items-center justify-center p-1">
+                          {imgSrc ? (
+                            <img
+                              src={imgSrc}
+                              alt={itemName}
+                              className="w-full h-full object-contain dark:brightness-95"
+                              onError={handleImageError}
+                            />
+                          ) : (
+                            <Package className="w-4 h-4 text-[#6E7874]" />
+                          )}
+                        </div>
+                        <span className="font-bold text-[#111413] dark:text-[#F6F4EF] truncate">
+                          {itemName} × {it.quantity}
+                        </span>
+                      </div>
+                      <span className="font-black text-[#111413] dark:text-[#F6F4EF] shrink-0">
+                        {formatCurrency((Number(it.product?.price) || 0) * it.quantity)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-          )}
 
-          <div className="flex justify-between text-[#525855]">
-            <span>{isRTL ? 'مصاريف الشحن والتوصيل:' : 'Delivery Fee:'}</span>
-            <span className="font-bold text-[#181A18]">{formatCurrency(createdOrder.deliveryCost || deliveryCostTotal)}</span>
-          </div>
-
-          {createdOrder.walletAmountUsed > 0 && (
-            <div className="flex justify-between text-blue-700 font-bold">
-              <span>{isRTL ? 'الخصم من رصيد المحفظة:' : 'Wallet Store Credit Applied:'}</span>
-              <span>-{formatCurrency(createdOrder.walletAmountUsed)}</span>
+            <div className="pt-3 border-t border-[#113932]/10 dark:border-[#2A332F] flex items-center justify-between">
+              <span className="text-xs font-bold text-[#6E7874] dark:text-[#A6B0AC]">
+                {isRTL ? 'الإجمالي النهائي:' : 'Total Amount:'}
+              </span>
+              <span className="text-base font-black text-[#113932] dark:text-[#48A996]">
+                {formatCurrency(createdOrder.totalAmount)}
+              </span>
             </div>
-          )}
-
-          <div className="pt-2.5 border-t border-[#E4E1D8] flex justify-between text-sm sm:text-base font-black text-[#181A18]">
-            <span>{isRTL ? 'المبلغ المطلوب سداده نقداً عند الاستلام:' : 'Cash Due Upon Delivery (COD):'}</span>
-            <span className="text-[#113932] font-black">{formatCurrency(createdOrder.totalAmount)}</span>
           </div>
         </div>
 
-        {/* Multi-Vendor Shipments Breakdown */}
-        {createdOrder.shipments && createdOrder.shipments.length > 0 && (
-          <div className="bg-[#F6F4EF] rounded-2xl p-5 border border-[#E4E1D8] text-start space-y-3">
-            <h3 className="font-bold text-sm text-[#181A18] flex items-center gap-2">
-              <Truck className="w-4 h-4 text-[#D95D39]" />
-              <span>{t('checkout.shipmentsBreakdown')} ({createdOrder.shipments.length}):</span>
-            </h3>
-            <div className="space-y-2">
-              {createdOrder.shipments.map((s) => (
-                <div
-                  key={s.id}
-                  className="bg-white p-3.5 rounded-xl border border-[#E4E1D8] flex flex-wrap items-center justify-between gap-2 text-xs"
-                >
-                  <div>
-                    <span className="font-bold text-[#181A18]">
-                      {isRTL ? `شحنة #${s.id}` : `Shipment #${s.id}`} • {s.sellerName || (isRTL ? 'تاجر سوق مصر' : 'Seller')}
-                    </span>
-                    <p className="text-[#525855] text-[11px] mt-0.5">
-                      {isRTL ? `تشحن من مستودع: ${s.dispatchCity}` : `From: ${s.dispatchCity}`}
-                    </p>
-                  </div>
-                  <div className="text-end">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-blue-50 text-blue-800 border border-blue-200">
-                      {s.status}
-                    </span>
-                    <p className="text-[11px] text-[#525855] mt-0.5 font-semibold">
-                      {isRTL ? `الشحن: ${formatCurrency(s.shippingFee)}` : `Delivery: ${formatCurrency(s.shippingFee)}`}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-3 pt-2">
+        {/* 3 Pill Action Buttons */}
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Link
             to="/orders"
-            className="flex-1 py-3.5 px-6 bg-[#181A18] hover:bg-[#212523] text-white font-bold text-sm rounded-xl transition-colors shadow-md text-center"
+            className="inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-[#113932] dark:bg-[#236B5C] hover:bg-[#174B42] dark:hover:bg-[#2B806E] text-[#F6F4EF] font-extrabold text-xs sm:text-sm transition-colors shadow-sm"
           >
-            {isRTL ? 'متابعة وتتبع الطلب في صفحة طلباتي' : 'Track Order in My Orders'}
+            <Truck className="w-4 h-4" />
+            <span>{isRTL ? 'تتبع الطلب الآن' : 'Track Order Now'}</span>
           </Link>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-[#DCE7E3] dark:bg-[#1B2D29] hover:opacity-90 text-[#113932] dark:text-[#48A996] font-extrabold text-xs sm:text-sm transition-colors"
+          >
+            <Download className="w-4 h-4" />
+            <span>{isRTL ? 'تحميل الفاتورة PDF' : 'Download Invoice PDF'}</span>
+          </button>
+
           <Link
             to="/"
-            className="flex-1 py-3.5 px-6 bg-[#F6F4EF] hover:bg-slate-100 text-[#181A18] border border-[#E4E1D8] font-bold text-sm rounded-xl transition-colors text-center"
+            className="inline-flex items-center justify-center gap-2 py-3 px-6 rounded-full bg-white dark:bg-[#1A1F1D] border border-[#113932]/15 dark:border-[#2A332F] hover:border-[#113932]/40 text-[#111413] dark:text-[#F6F4EF] font-extrabold text-xs sm:text-sm transition-colors"
           >
-            {isRTL ? 'العودة للتسوق في المتجر' : 'Continue Shopping'}
+            <span>{isRTL ? 'متابعة التسوق' : 'Continue Shopping'}</span>
           </Link>
         </div>
       </div>
@@ -514,349 +641,376 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="w-full space-y-6 pb-20">
-      {/* Title Bar */}
-      <div className="pb-2 border-b border-[#E4E1D8]">
-        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#DCE7E3] border border-[#B6CEC6] text-[#113932] text-xs font-bold mb-1">
-          <ShieldCheck className="w-3.5 h-3.5" />
-          <span>{isRTL ? 'بوابة إتمام الطلب الآمنة' : 'Secure Checkout'}</span>
-        </div>
-        <h1 className="text-2xl sm:text-3xl font-black text-[#181A18] tracking-tight">
-          {t('checkout.title')}
+    <div className="max-w-7xl mx-auto space-y-6 pb-20">
+      {/* Header Row with Title + 3-Step Indicator */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2">
+        <h1 className="text-2xl sm:text-3xl font-black text-[#111413] dark:text-[#F6F4EF] tracking-tight">
+          {isRTL ? 'إتمام الطلب والدفع' : t('checkout.title')}
         </h1>
-        <p className="text-xs text-[#525855] mt-0.5">
-          {isRTL
-            ? 'أكمل بيانات التوصيل واختر طريقة الاستلام لتأكيد شحنتك بالدفع عند الاستلام'
-            : 'Complete your delivery details to confirm your Cash on Delivery order'}
-        </p>
+
+        {/* 3-Step Horizontal Stepper */}
+        <div className="flex items-center gap-2 sm:gap-3 text-xs font-extrabold flex-wrap">
+          <Link
+            to="/cart"
+            className="flex items-center gap-2 text-[#113932] dark:text-[#48A996] hover:underline"
+          >
+            <span className="w-6 h-6 rounded-full bg-[#113932] dark:bg-[#236B5C] text-[#F6F4EF] flex items-center justify-center">
+              <Check className="w-3.5 h-3.5 stroke-[3]" />
+            </span>
+            <span>{isRTL ? '1. السلة' : '1. Cart'}</span>
+          </Link>
+
+          <span className="w-8 sm:w-12 h-[2px] bg-[#113932] dark:bg-[#48A996] rounded-full" />
+
+          <div className="flex items-center gap-2 text-[#113932] dark:text-[#48A996]">
+            <span className="w-6 h-6 rounded-full bg-[#113932] dark:bg-[#236B5C] text-[#F6F4EF] flex items-center justify-center">
+              <Check className="w-3.5 h-3.5 stroke-[3]" />
+            </span>
+            <span>{isRTL ? '2. التوصيل' : '2. Delivery'}</span>
+          </div>
+
+          <span className="w-8 sm:w-12 h-[2px] bg-[#113932]/30 dark:bg-[#2A332F] rounded-full" />
+
+          <div className="flex items-center gap-2 text-[#111413] dark:text-[#F6F4EF]">
+            <span className="w-6 h-6 rounded-full border-2 border-[#D95D39] dark:border-[#E56B47] flex items-center justify-center">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#D95D39] dark:bg-[#E56B47]" />
+            </span>
+            <span>{isRTL ? '3. الدفع والتأكيد' : '3. Payment & Confirm'}</span>
+          </div>
+        </div>
       </div>
 
       {submitError && (
-        <div className="p-4 bg-red-50 border border-red-200 text-red-700 rounded-2xl text-xs font-medium flex items-center gap-3">
+        <div className="p-4 bg-[#FDF2EE] dark:bg-[#321F1A] border border-[#D95D39]/30 text-[#B84323] dark:text-[#F28C6E] rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-3">
           <AlertCircle className="w-5 h-5 flex-shrink-0" />
           <span>{submitError}</span>
         </div>
       )}
 
-      <form onSubmit={handleConfirmOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-        {/* Left Form (8 cols) */}
-        <div className="lg:col-span-8 space-y-6">
-          {/* =========================================================================
-              1. DELIVERY METHOD SELECTION
-              Courier Home Delivery vs Bosta PVZ Branch Pickup
-              ========================================================================= */}
-          <div className="bg-white rounded-2xl border border-[#E4E1D8] p-5 sm:p-6 shadow-sm space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#F6F4EF] border border-[#E4E1D8] flex items-center justify-center text-[#113932]">
-                <Truck className="w-4 h-4" />
-              </div>
-              <h2 className="font-extrabold text-sm sm:text-base text-[#181A18]">
-                {t('checkout.deliveryMethod')}
+      <form
+        onSubmit={handleConfirmOrder}
+        className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+      >
+        {/* Main Checkout Column (8 cols) */}
+        <div className="lg:col-span-8 space-y-5">
+          {/* =================================================================
+              1. DELIVERY ADDRESS CARD
+              ================================================================= */}
+          <section className="bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#113932]/10 dark:border-[#2A332F] p-5 sm:p-6 shadow-sm space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="font-black text-base text-[#111413] dark:text-[#F6F4EF]">
+                {isRTL ? '1. عنوان التوصيل' : '1. Delivery Address'}
               </h2>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Home Delivery Card */}
-              <label
-                className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex items-start gap-3.5 ${
-                  deliveryMethod === 'Courier'
-                    ? 'border-[#113932] bg-[#DCE7E3]/60 ring-2 ring-[#113932]/15 shadow-xs'
-                    : 'border-[#E4E1D8] bg-white hover:border-slate-300 hover:bg-[#F6F4EF]'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="deliveryMethod"
-                  value="Courier"
-                  checked={deliveryMethod === 'Courier'}
-                  onChange={() => setDeliveryMethod('Courier')}
-                  className="mt-1 accent-[#113932] cursor-pointer"
-                />
-                <div className="space-y-1">
-                  <div className="flex items-center gap-1.5">
-                    <Truck className={`w-4 h-4 ${deliveryMethod === 'Courier' ? 'text-[#113932]' : 'text-slate-400'}`} />
-                    <span className="font-bold text-xs sm:text-sm text-[#181A18]">
-                      {t('checkout.courierHomeDelivery')}
-                    </span>
-                  </div>
-                  <span className="text-xs text-[#525855] block leading-relaxed">
-                    {isRTL
-                      ? 'توصيل لباب بيتك أو عنوان عملك في محافظتك عبر مندوب بوسطة'
-                      : 'Doorstep delivery to your home or workplace via Bosta courier'}
-                  </span>
-                </div>
-              </label>
-
-              {/* Branch Pickup Card */}
-              <label
-                className={`p-4 rounded-xl border-2 cursor-pointer transition-all flex items-start gap-3.5 ${
-                  deliveryMethod === 'Pickup'
-                    ? 'border-[#113932] bg-[#DCE7E3]/60 ring-2 ring-[#113932]/15 shadow-xs'
-                    : 'border-[#E4E1D8] bg-white hover:border-slate-300 hover:bg-[#F6F4EF]'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="deliveryMethod"
-                  value="Pickup"
-                  checked={deliveryMethod === 'Pickup'}
-                  onChange={() => setDeliveryMethod('Pickup')}
-                  className="mt-1 accent-[#113932] cursor-pointer"
-                />
-                <div className="space-y-1">
-                  <div className="flex items-center gap-1.5">
-                    <Building className={`w-4 h-4 ${deliveryMethod === 'Pickup' ? 'text-[#113932]' : 'text-slate-400'}`} />
-                    <span className="font-bold text-xs sm:text-sm text-[#181A18]">
-                      {t('checkout.pickupBranch')}
-                    </span>
-                  </div>
-                  <span className="text-xs text-[#525855] block leading-relaxed">
-                    {isRTL
-                      ? 'استلام ذاتي من أقرب فرع بوسطة (PVZ) بأسعار شحن مخفضة'
-                      : 'Pickup yourself from a Bosta branch (PVZ) with discounted shipping'}
-                  </span>
-                </div>
-              </label>
-            </div>
-          </div>
-
-          {/* =========================================================================
-              2. CUSTOMER & RECIPIENT INFORMATION
-              Consistent input heights, Egyptian phone prefix, standard labels
-              ========================================================================= */}
-          <div className="bg-white rounded-2xl border border-[#E4E1D8] p-5 sm:p-6 shadow-sm space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#F6F4EF] border border-[#E4E1D8] flex items-center justify-center text-[#113932]">
-                <User className="w-4 h-4" />
-              </div>
-              <h2 className="font-extrabold text-sm sm:text-base text-[#181A18]">
-                {t('checkout.recipientInfo')}
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-[#181A18] mb-1.5">
-                  {t('checkout.recipientName')}
-                  <span className="text-[#113932] ms-1">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={recipientName}
-                  onChange={(e) => setRecipientName(e.target.value)}
-                  placeholder={isRTL ? 'الاسم ثلاثي للمستلم' : 'Full Name of Recipient'}
-                  className="w-full h-11 sm:h-12 px-4 rounded-xl border border-[#E4E1D8] bg-white text-xs sm:text-sm text-[#181A18] placeholder:text-slate-400 focus:outline-none focus:border-[#113932] focus:ring-2 focus:ring-[#113932]/10 transition-all"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#181A18] mb-1.5">
-                  {t('checkout.recipientPhone')}
-                  <span className="text-[#113932] ms-1">*</span>
-                </label>
-                <div
-                  dir="ltr"
-                  className="flex items-center h-11 sm:h-12 rounded-xl border border-[#E4E1D8] bg-white overflow-hidden focus-within:border-[#113932] focus-within:ring-2 focus-within:ring-[#113932]/10 transition-all"
+              {deliveryMethod === 'Courier' && savedAddresses.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowNewAddressForm((prev) => !prev);
+                    if (!showNewAddressForm) setSelectedAddressId(null);
+                  }}
+                  className="inline-flex items-center gap-1 text-xs font-extrabold text-[#D95D39] dark:text-[#E56B47] hover:underline"
                 >
-                  <span className="flex items-center gap-1.5 px-3 h-full bg-[#F6F4EF] border-e border-[#E4E1D8] text-xs font-bold text-[#181A18] select-none">
-                    <span>🇪🇬</span>
-                    <span className="font-mono">+20</span>
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>
+                    {showNewAddressForm
+                      ? isRTL
+                        ? 'إخفاء النموذج'
+                        : 'Hide Form'
+                      : isRTL
+                      ? 'عنوان جديد'
+                      : 'New Address'}
                   </span>
-                  <input
-                    type="tel"
-                    inputMode="tel"
-                    required
-                    dir="ltr"
-                    value={recipientPhone}
-                    onChange={(e) => setRecipientPhone(e.target.value)}
-                    placeholder="01012345678"
-                    className="w-full h-full px-3 text-xs sm:text-sm outline-none font-mono text-left bg-transparent"
-                  />
-                </div>
-                <span className="text-[10px] text-[#525855] mt-1 block">
-                  {isRTL ? 'رقم موبايل مصري صالح للتواصل عند وصول مندوب الشحن' : 'Valid Egyptian mobile number for carrier contact'}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* =========================================================================
-              3. DELIVERY ADDRESS / PICKUP BRANCH SELECTION
-              Structured: Governorate, City, District, Street/Building, Delivery Notes
-              ========================================================================= */}
-          <div className="bg-white rounded-2xl border border-[#E4E1D8] p-5 sm:p-6 shadow-sm space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#F6F4EF] border border-[#E4E1D8] flex items-center justify-center text-[#113932]">
-                <MapPin className="w-4 h-4" />
-              </div>
-              <h2 className="font-extrabold text-sm sm:text-base text-[#181A18]">
-                {deliveryMethod === 'Courier'
-                  ? t('checkout.deliveryAddress')
-                  : t('checkout.selectPickupBranch')}
-              </h2>
+                </button>
+              )}
             </div>
 
-            {deliveryMethod === 'Courier' ? (
-              <div className="space-y-4">
-                {/* Saved Address Book Selector */}
-                {savedAddresses.length > 0 && (
-                  <div className="space-y-2 pb-2 border-b border-[#E4E1D8]">
-                    <label className="block text-xs font-bold text-[#181A18]">
-                      {t('checkout.useSavedAddress')}:
-                    </label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {savedAddresses.map((addr) => (
-                        <div
-                          key={addr.id}
-                          onClick={() => handleSelectSavedAddress(addr)}
-                          className={`p-3.5 rounded-xl border cursor-pointer text-xs transition-all ${
-                            selectedAddressId === addr.id
-                              ? 'border-[#113932] bg-[#DCE7E3]/60 shadow-xs ring-1 ring-[#113932]'
-                              : 'border-[#E4E1D8] hover:border-slate-300 hover:bg-[#F6F4EF]'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="font-bold text-[#181A18]">
-                              {addr.label || addr.recipientName}
+            {/* Saved Addresses 2-Col Radio Grid */}
+            {deliveryMethod === 'Courier' && savedAddresses.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {savedAddresses.map((addr) => {
+                  const isSelected = selectedAddressId === addr.id && !showNewAddressForm;
+                  return (
+                    <button
+                      type="button"
+                      key={addr.id}
+                      onClick={() => handleSelectSavedAddress(addr)}
+                      className={`text-start p-4 rounded-2xl border-2 transition-all ${
+                        isSelected
+                          ? 'border-[#113932] dark:border-[#48A996] bg-[#F6F4EF]/70 dark:bg-[#1B2D29]'
+                          : 'border-[#113932]/10 dark:border-[#2A332F] bg-white dark:bg-[#141918] hover:border-[#113932]/30 dark:hover:border-[#48A996]/40'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
+                              isSelected
+                                ? 'bg-[#113932] dark:bg-[#48A996] text-white dark:text-[#111413]'
+                                : 'border-2 border-[#6E7874]/40'
+                            }`}
+                          >
+                            {isSelected && <Check className="w-2.5 h-2.5 stroke-[3.5]" />}
+                          </span>
+                          <span className="font-extrabold text-sm text-[#111413] dark:text-[#F6F4EF] truncate">
+                            {addr.label || addr.recipientName}
+                          </span>
+                          {addr.isDefault && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996]">
+                              {isRTL ? 'افتراضي' : 'Default'}
                             </span>
-                            {selectedAddressId === addr.id && (
-                              <CheckCircle className="w-4 h-4 text-[#113932]" />
-                            )}
-                          </div>
-                          <p className="text-[11px] text-[#525855] mt-1">
-                            {addr.governorate}، {addr.city}، {addr.area}
-                          </p>
-                          <p className="text-[10px] text-slate-400 truncate mt-0.5">
-                            {addr.streetBuilding}
-                          </p>
+                          )}
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                      </div>
+                      <p className="text-xs text-[#6E7874] dark:text-[#A6B0AC] line-clamp-2 leading-relaxed">
+                        {addr.streetBuilding}, {addr.area}, {addr.city}, {addr.governorate}
+                        {addr.recipientPhone ? ` • ${addr.recipientPhone}` : ''}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
-                {/* Structured Address Form */}
-                <div className="space-y-4">
-                  {/* Row 1: Governorate & City */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-bold text-[#181A18] mb-1.5">
-                        {isRTL ? 'المحافظة' : 'Governorate'}
-                        <span className="text-[#113932] ms-1">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={governorate}
-                        onChange={(e) => {
-                          setGovernorate(e.target.value);
-                          setSelectedAddressId(null);
-                        }}
-                        placeholder={isRTL ? 'مثال: القاهرة' : 'e.g., Cairo'}
-                        className="w-full h-11 sm:h-12 px-4 rounded-xl border border-[#E4E1D8] bg-white text-xs sm:text-sm text-[#181A18] placeholder:text-slate-400 focus:outline-none focus:border-[#113932] focus:ring-2 focus:ring-[#113932]/10 transition-all"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-[#181A18] mb-1.5">
-                        {isRTL ? 'المدينة / المركز' : 'City / District'}
-                        <span className="text-[#113932] ms-1">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={city}
-                        onChange={(e) => {
-                          setCity(e.target.value);
-                          setSelectedAddressId(null);
-                        }}
-                        placeholder={isRTL ? 'مثال: مدينة نصر' : 'e.g., Nasr City'}
-                        className="w-full h-11 sm:h-12 px-4 rounded-xl border border-[#E4E1D8] bg-white text-xs sm:text-sm text-[#181A18] placeholder:text-slate-400 focus:outline-none focus:border-[#113932] focus:ring-2 focus:ring-[#113932]/10 transition-all"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Row 2: District/Area & Street/Building/Apt */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-bold text-[#181A18] mb-1.5">
-                        {isRTL ? 'الحي / المنطقة' : 'Area / Neighborhood'}
-                        <span className="text-[#113932] ms-1">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={area}
-                        onChange={(e) => {
-                          setArea(e.target.value);
-                          setSelectedAddressId(null);
-                        }}
-                        placeholder={isRTL ? 'مثال: الحي السابع' : 'e.g., 7th District'}
-                        className="w-full h-11 sm:h-12 px-4 rounded-xl border border-[#E4E1D8] bg-white text-xs sm:text-sm text-[#181A18] placeholder:text-slate-400 focus:outline-none focus:border-[#113932] focus:ring-2 focus:ring-[#113932]/10 transition-all"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold text-[#181A18] mb-1.5">
-                        {isRTL ? 'الشارع ورقم العمارة / الشقة' : 'Street, Building & Apt'}
-                        <span className="text-[#113932] ms-1">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={streetBuilding}
-                        onChange={(e) => {
-                          setStreetBuilding(e.target.value);
-                          setSelectedAddressId(null);
-                        }}
-                        placeholder={isRTL ? 'شارع عباس العقاد، عمارة 12، شقة 4' : 'St. 12 Abbas El Akkad, Apt 4'}
-                        className="w-full h-11 sm:h-12 px-4 rounded-xl border border-[#E4E1D8] bg-white text-xs sm:text-sm text-[#181A18] placeholder:text-slate-400 focus:outline-none focus:border-[#113932] focus:ring-2 focus:ring-[#113932]/10 transition-all"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Row 3: Optional Delivery Instructions & Landmarks */}
+            {/* Recipient & New Address Form (shown when adding new address or Pickup contact info) */}
+            {(showNewAddressForm || savedAddresses.length === 0 || deliveryMethod === 'Pickup') && (
+              <div className="pt-2 space-y-4">
+                {/* Recipient Name & Egyptian Phone */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label className="block text-xs font-bold text-[#181A18] mb-1.5">
-                      {isRTL ? 'ملاحظات إضافية للتوصيل (اختياري)' : 'Delivery Instructions / Landmark (Optional)'}
+                    <label className="block text-xs font-bold text-[#111413] dark:text-[#F6F4EF] mb-1.5">
+                      {t('checkout.recipientName')} <span className="text-[#D95D39]">*</span>
                     </label>
                     <input
                       type="text"
-                      value={deliveryNotes}
-                      onChange={(e) => setDeliveryNotes(e.target.value)}
-                      placeholder={isRTL ? 'علامة مميزة بجوار العنوان، مواعيد التواجد، أو تفاصيل خاصة للمندوب...' : 'Landmark, preferred delivery hours, or special courier notes...'}
-                      className="w-full h-11 sm:h-12 px-4 rounded-xl border border-[#E4E1D8] bg-white text-xs sm:text-sm text-[#181A18] placeholder:text-slate-400 focus:outline-none focus:border-[#113932] focus:ring-2 focus:ring-[#113932]/10 transition-all"
+                      required
+                      value={recipientName}
+                      onChange={(e) => setRecipientName(e.target.value)}
+                      placeholder={isRTL ? 'الاسم ثلاثي للمستلم' : 'Full Name of Recipient'}
+                      className="w-full h-11 px-4 rounded-2xl border border-[#113932]/15 dark:border-[#2A332F] bg-[#F6F4EF]/50 dark:bg-[#141918] text-xs sm:text-sm text-[#111413] dark:text-[#F6F4EF] placeholder:text-[#6E7874] focus:outline-none focus:border-[#113932] dark:focus:border-[#48A996]"
                     />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-[#111413] dark:text-[#F6F4EF] mb-1.5">
+                      {t('checkout.recipientPhone')} <span className="text-[#D95D39]">*</span>
+                    </label>
+                    <div
+                      dir="ltr"
+                      className="flex items-center h-11 rounded-2xl border border-[#113932]/15 dark:border-[#2A332F] bg-[#F6F4EF]/50 dark:bg-[#141918] overflow-hidden focus-within:border-[#113932] dark:focus-within:border-[#48A996]"
+                    >
+                      <span className="flex items-center gap-1.5 px-3 h-full bg-[#DCE7E3]/60 dark:bg-[#1B2D29] border-e border-[#113932]/10 dark:border-[#2A332F] text-xs font-bold text-[#113932] dark:text-[#48A996] select-none">
+                        <span>🇪🇬</span>
+                        <span className="font-mono">+20</span>
+                      </span>
+                      <input
+                        type="tel"
+                        inputMode="tel"
+                        required
+                        dir="ltr"
+                        value={recipientPhone}
+                        onChange={(e) => setRecipientPhone(e.target.value)}
+                        placeholder="01012345678"
+                        className="w-full h-full px-3 text-xs sm:text-sm outline-none font-mono text-left bg-transparent text-[#111413] dark:text-[#F6F4EF]"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                {/* Save Address to Book Checkbox */}
-                {isAuthenticated && !selectedAddressId && (
-                  <label className="flex items-center gap-2.5 cursor-pointer pt-2">
-                    <input
-                      type="checkbox"
-                      checked={saveToAddressBook}
-                      onChange={(e) => setSaveToAddressBook(e.target.checked)}
-                      className="rounded accent-[#113932] cursor-pointer"
-                    />
-                    <span className="text-xs text-[#525855] font-medium">
-                      {t('checkout.saveToAddressBook')}
-                    </span>
-                  </label>
+                {deliveryMethod === 'Courier' && (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label className="block text-xs font-bold text-[#111413] dark:text-[#F6F4EF] mb-1.5">
+                          {isRTL ? 'المحافظة' : 'Governorate'} <span className="text-[#D95D39]">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={governorate}
+                          onChange={(e) => {
+                            setGovernorate(e.target.value);
+                            setSelectedAddressId(null);
+                          }}
+                          placeholder={isRTL ? 'مثال: القاهرة' : 'e.g., Cairo'}
+                          className="w-full h-11 px-4 rounded-2xl border border-[#113932]/15 dark:border-[#2A332F] bg-[#F6F4EF]/50 dark:bg-[#141918] text-xs sm:text-sm text-[#111413] dark:text-[#F6F4EF] placeholder:text-[#6E7874] focus:outline-none focus:border-[#113932] dark:focus:border-[#48A996]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-[#111413] dark:text-[#F6F4EF] mb-1.5">
+                          {isRTL ? 'المدينة / المركز' : 'City / District'} <span className="text-[#D95D39]">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={city}
+                          onChange={(e) => {
+                            setCity(e.target.value);
+                            setSelectedAddressId(null);
+                          }}
+                          placeholder={isRTL ? 'مثال: التجمع الخامس' : 'e.g., New Cairo'}
+                          className="w-full h-11 px-4 rounded-2xl border border-[#113932]/15 dark:border-[#2A332F] bg-[#F6F4EF]/50 dark:bg-[#141918] text-xs sm:text-sm text-[#111413] dark:text-[#F6F4EF] placeholder:text-[#6E7874] focus:outline-none focus:border-[#113932] dark:focus:border-[#48A996]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label className="block text-xs font-bold text-[#111413] dark:text-[#F6F4EF] mb-1.5">
+                          {isRTL ? 'الحي / المنطقة' : 'Area / Neighborhood'} <span className="text-[#D95D39]">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={area}
+                          onChange={(e) => {
+                            setArea(e.target.value);
+                            setSelectedAddressId(null);
+                          }}
+                          placeholder={isRTL ? 'مثال: الحي الأول' : 'e.g., 1st District'}
+                          className="w-full h-11 px-4 rounded-2xl border border-[#113932]/15 dark:border-[#2A332F] bg-[#F6F4EF]/50 dark:bg-[#141918] text-xs sm:text-sm text-[#111413] dark:text-[#F6F4EF] placeholder:text-[#6E7874] focus:outline-none focus:border-[#113932] dark:focus:border-[#48A996]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-[#111413] dark:text-[#F6F4EF] mb-1.5">
+                          {isRTL ? 'الشارع ورقم العمارة / الشقة' : 'Street, Building & Apt'} <span className="text-[#D95D39]">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={streetBuilding}
+                          onChange={(e) => {
+                            setStreetBuilding(e.target.value);
+                            setSelectedAddressId(null);
+                          }}
+                          placeholder={isRTL ? 'شارع التسعين، عمارة 12، شقة 4' : '90th St, Bldg 12, Apt 4'}
+                          className="w-full h-11 px-4 rounded-2xl border border-[#113932]/15 dark:border-[#2A332F] bg-[#F6F4EF]/50 dark:bg-[#141918] text-xs sm:text-sm text-[#111413] dark:text-[#F6F4EF] placeholder:text-[#6E7874] focus:outline-none focus:border-[#113932] dark:focus:border-[#48A996]"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-[#111413] dark:text-[#F6F4EF] mb-1.5">
+                        {isRTL ? 'ملاحظات إضافية للمندوب (اختياري)' : 'Delivery Notes / Landmark (Optional)'}
+                      </label>
+                      <input
+                        type="text"
+                        value={deliveryNotes}
+                        onChange={(e) => setDeliveryNotes(e.target.value)}
+                        placeholder={isRTL ? 'علامة مميزة أو وقت مناسب للتوصيل...' : 'Landmark or preferred delivery hours...'}
+                        className="w-full h-11 px-4 rounded-2xl border border-[#113932]/15 dark:border-[#2A332F] bg-[#F6F4EF]/50 dark:bg-[#141918] text-xs sm:text-sm text-[#111413] dark:text-[#F6F4EF] placeholder:text-[#6E7874] focus:outline-none focus:border-[#113932] dark:focus:border-[#48A996]"
+                      />
+                    </div>
+
+                    {isAuthenticated && !selectedAddressId && (
+                      <label className="flex items-center gap-2.5 cursor-pointer pt-1">
+                        <input
+                          type="checkbox"
+                          checked={saveToAddressBook}
+                          onChange={(e) => setSaveToAddressBook(e.target.checked)}
+                          className="rounded accent-[#113932] dark:accent-[#236B5C] cursor-pointer"
+                        />
+                        <span className="text-xs text-[#6E7874] dark:text-[#A6B0AC] font-semibold">
+                          {t('checkout.saveToAddressBook')}
+                        </span>
+                      </label>
+                    )}
+                  </>
                 )}
               </div>
-            ) : (
-              <div className="space-y-4">
-                {/* City selection for Bosta PVZ branch */}
+            )}
+          </section>
+
+          {/* =================================================================
+              2. DELIVERY SPEED & METHOD (Bosta Courier vs PVZ Branch)
+              ================================================================= */}
+          <section className="bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#113932]/10 dark:border-[#2A332F] p-5 sm:p-6 shadow-sm space-y-4">
+            <h2 className="font-black text-base text-[#111413] dark:text-[#F6F4EF]">
+              {isRTL ? '2. سرعة وطريقة التوصيل' : '2. Delivery Speed & Method'}
+            </h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {/* Courier Home Delivery */}
+              <button
+                type="button"
+                onClick={() => setDeliveryMethod('Courier')}
+                className={`text-start p-4 rounded-2xl border-2 transition-all flex items-start gap-3 ${
+                  deliveryMethod === 'Courier'
+                    ? 'border-[#113932] dark:border-[#48A996] bg-[#F6F4EF]/70 dark:bg-[#1B2D29]'
+                    : 'border-[#113932]/10 dark:border-[#2A332F] bg-white dark:bg-[#141918] hover:border-[#113932]/30'
+                }`}
+              >
+                <span
+                  className={`w-4 h-4 rounded-full flex items-center justify-center mt-0.5 shrink-0 ${
+                    deliveryMethod === 'Courier'
+                      ? 'bg-[#113932] dark:bg-[#48A996] text-white dark:text-[#111413]'
+                      : 'border-2 border-[#6E7874]/40'
+                  }`}
+                >
+                  {deliveryMethod === 'Courier' && (
+                    <Check className="w-2.5 h-2.5 stroke-[3.5]" />
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 font-extrabold text-sm text-[#111413] dark:text-[#F6F4EF]">
+                    <span>{isRTL ? 'توصيل سريع عبر بوسطة' : t('checkout.courierHomeDelivery')}</span>
+                    <Truck className="w-4 h-4 text-[#113932] dark:text-[#48A996]" />
+                  </div>
+                  <p className="text-xs text-[#6E7874] dark:text-[#A6B0AC] mt-1">
+                    {isRTL
+                      ? 'توصيل لباب المنزل خلال 1–3 أيام عمل'
+                      : 'Doorstep delivery within 1–3 business days'}
+                  </p>
+                </div>
+              </button>
+
+              {/* Pickup PVZ Branch */}
+              <button
+                type="button"
+                onClick={() => setDeliveryMethod('Pickup')}
+                className={`text-start p-4 rounded-2xl border-2 transition-all flex items-start gap-3 ${
+                  deliveryMethod === 'Pickup'
+                    ? 'border-[#113932] dark:border-[#48A996] bg-[#F6F4EF]/70 dark:bg-[#1B2D29]'
+                    : 'border-[#113932]/10 dark:border-[#2A332F] bg-white dark:bg-[#141918] hover:border-[#113932]/30'
+                }`}
+              >
+                <span
+                  className={`w-4 h-4 rounded-full flex items-center justify-center mt-0.5 shrink-0 ${
+                    deliveryMethod === 'Pickup'
+                      ? 'bg-[#113932] dark:bg-[#48A996] text-white dark:text-[#111413]'
+                      : 'border-2 border-[#6E7874]/40'
+                  }`}
+                >
+                  {deliveryMethod === 'Pickup' && (
+                    <Check className="w-2.5 h-2.5 stroke-[3.5]" />
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 font-extrabold text-sm text-[#111413] dark:text-[#F6F4EF]">
+                    <span>{isRTL ? 'استلام من فرع بوسطة (PVZ)' : t('checkout.pickupBranch')}</span>
+                    <Building className="w-4 h-4 text-[#113932] dark:text-[#48A996]" />
+                  </div>
+                  <p className="text-xs text-[#6E7874] dark:text-[#A6B0AC] mt-1">
+                    {isRTL
+                      ? 'استلام ذاتي من أقرب فرع برسوم شحن مخفضة'
+                      : 'Self-pickup from a nearby Bosta branch at lower fee'}
+                  </p>
+                </div>
+              </button>
+            </div>
+
+            {/* Pickup Branch Selector */}
+            {deliveryMethod === 'Pickup' && (
+              <div className="pt-3 border-t border-[#113932]/10 dark:border-[#2A332F] space-y-3">
                 <div>
-                  <label className="block text-xs font-bold text-[#181A18] mb-1.5">
-                    {isRTL ? 'اختر المدينة للبحث عن فروع بوسطة:' : 'Select City for Bosta Branches:'}
+                  <label className="block text-xs font-bold text-[#111413] dark:text-[#F6F4EF] mb-1.5">
+                    {isRTL ? 'اختر المدينة لفروع بوسطة:' : 'Select City for Bosta Branches:'}
                   </label>
                   <select
                     value={pickupCity}
                     onChange={(e) => setPickupCity(e.target.value)}
-                    className="w-full h-11 sm:h-12 px-4 rounded-xl border border-[#E4E1D8] text-xs sm:text-sm font-bold outline-none focus:border-[#113932] bg-white text-[#181A18]"
+                    className="w-full h-11 px-4 rounded-2xl border border-[#113932]/15 dark:border-[#2A332F] text-xs sm:text-sm font-bold outline-none focus:border-[#113932] dark:focus:border-[#48A996] bg-[#F6F4EF]/50 dark:bg-[#141918] text-[#111413] dark:text-[#F6F4EF]"
                   >
                     {availableCities.map((c) => (
                       <option key={c.name} value={c.name}>
@@ -866,326 +1020,384 @@ export default function CheckoutPage() {
                   </select>
                 </div>
 
-                {/* Pickup points list */}
-                <div>
-                  <label className="block text-xs font-bold text-[#181A18] mb-2">
-                    {isRTL ? 'فروع ونقاط الاستلام المتاحة:' : 'Available Pickup Points:'}
-                  </label>
-                  {pickupPoints.length > 0 ? (
-                    <div className="space-y-2.5 max-h-56 overflow-y-auto pe-1">
-                      {pickupPoints.map((point) => {
-                        const isSelected = selectedPickupPointId === point.id;
-                        return (
-                          <div
-                            key={point.id}
-                            onClick={() => setSelectedPickupPointId(point.id)}
-                            className={`p-3.5 rounded-xl border cursor-pointer text-xs transition-all ${
-                              isSelected
-                                ? 'border-[#113932] bg-[#DCE7E3]/60 shadow-xs ring-1 ring-[#113932]'
-                                : 'border-[#E4E1D8] hover:border-slate-300 hover:bg-[#F6F4EF]'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="font-bold text-[#181A18]">
-                                {point.name}
-                              </span>
-                              <span className="text-[11px] text-[#113932] font-bold">
-                                {point.city}
-                              </span>
-                            </div>
-                            <p className="text-[11px] text-[#525855] mt-1">
-                              {point.address || (isRTL ? 'عنوان نقطة الاستلام' : 'Branch address')}
-                            </p>
+                {pickupPoints.length > 0 ? (
+                  <div className="space-y-2 max-h-52 overflow-y-auto pe-1">
+                    {pickupPoints.map((point) => {
+                      const isSelected = selectedPickupPointId === point.id;
+                      return (
+                        <button
+                          type="button"
+                          key={point.id}
+                          onClick={() => setSelectedPickupPointId(point.id)}
+                          className={`w-full text-start p-3.5 rounded-2xl border text-xs transition-all ${
+                            isSelected
+                              ? 'border-[#113932] dark:border-[#48A996] bg-[#DCE7E3]/50 dark:bg-[#1B2D29]'
+                              : 'border-[#113932]/10 dark:border-[#2A332F] bg-[#F6F4EF]/40 dark:bg-[#141918]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="font-extrabold text-[#111413] dark:text-[#F6F4EF]">
+                              {point.name}
+                            </span>
+                            <span className="text-[11px] font-bold text-[#113932] dark:text-[#48A996]">
+                              {point.city}
+                            </span>
                           </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="p-4 bg-[#F6F4EF] rounded-xl text-center text-xs text-[#525855] border border-[#E4E1D8]">
-                      {isRTL ? 'لا توجد نقاط استلام متاحة حالياً في هذه المدينة' : 'No pickup branches in this city'}
-                    </div>
-                  )}
-                </div>
+                          <p className="text-[11px] text-[#6E7874] dark:text-[#A6B0AC] mt-1">
+                            {point.address || (isRTL ? 'عنوان نقطة الاستلام' : 'Branch address')}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="p-4 bg-[#F6F4EF] dark:bg-[#141918] rounded-2xl text-center text-xs text-[#6E7874] dark:text-[#A6B0AC]">
+                    {isRTL
+                      ? 'لا توجد نقاط استلام متاحة حالياً في هذه المدينة'
+                      : 'No pickup branches in this city'}
+                  </div>
+                )}
               </div>
             )}
-          </div>
+          </section>
 
-          {/* =========================================================================
-              4. PAYMENT METHOD SECTION
-              Clean single header: "طريقة الدفع", selected: "الدفع عند الاستلام"
-              ========================================================================= */}
-          <div className="bg-white rounded-2xl border border-[#E4E1D8] p-5 sm:p-6 shadow-sm space-y-4">
+          {/* =================================================================
+              3. PAYMENT METHOD CARD
+              ================================================================= */}
+          <section className="bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#113932]/10 dark:border-[#2A332F] p-5 sm:p-6 shadow-sm space-y-3.5">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#F6F4EF] border border-[#E4E1D8] flex items-center justify-center text-[#113932]">
-                <Banknote className="w-4 h-4" />
-              </div>
-              <h2 className="font-extrabold text-sm sm:text-base text-[#181A18]">
-                {t('checkout.paymentMethod')}
+              <h2 className="font-black text-base text-[#111413] dark:text-[#F6F4EF]">
+                {isRTL ? '3. طريقة الدفع' : '3. Payment Method'}
               </h2>
+              <Lock className="w-4 h-4 text-[#113932] dark:text-[#48A996]" />
             </div>
 
-            {/* Selected COD Payment Option Card */}
-            <div className="p-4 rounded-xl border-2 border-[#113932] bg-[#DCE7E3]/60 ring-2 ring-[#113932]/15 flex items-start gap-3.5">
-              <div className="w-5 h-5 rounded-full bg-[#113932] text-white flex items-center justify-center mt-0.5 flex-shrink-0">
-                <Check className="w-3.5 h-3.5 stroke-[3]" />
-              </div>
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-sm text-[#181A18]">
+            {/* Active Option: Cash on Delivery */}
+            <div className="p-4 rounded-2xl border-2 border-[#113932] dark:border-[#48A996] bg-[#F6F4EF]/70 dark:bg-[#1B2D29] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-4 h-4 rounded-full bg-[#113932] dark:bg-[#48A996] text-white dark:text-[#111413] flex items-center justify-center shrink-0">
+                    <Check className="w-2.5 h-2.5 stroke-[3.5]" />
+                  </span>
+                  <span className="font-extrabold text-sm text-[#111413] dark:text-[#F6F4EF]">
                     {t('checkout.cashOnDelivery')}
                   </span>
-                  <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-200">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996]">
                     {isRTL ? 'مفعل ومضمون' : 'Active & Guaranteed'}
                   </span>
                 </div>
-                <p className="text-xs text-[#525855] leading-relaxed">
-                  {isRTL
-                    ? 'عاين طلبك وتأكد من سلامة جميع المنتجات، ثم ادفع نقداً لمندوب التوصيل عند باب منزلك بكل أمان وثقة.'
-                    : 'Inspect your order and verify items upon arrival, then pay cash to the courier at your door with complete confidence.'}
-                </p>
-                <div className="mt-2.5 p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2 text-emerald-800 text-xs font-bold">
-                  <Check className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                  <span>{isRTL ? 'معاينة الطرد عند الاستلام أمام المندوب' : 'Open-box inspection upon delivery'}</span>
-                </div>
+                <Banknote className="w-5 h-5 text-[#113932] dark:text-[#48A996]" />
               </div>
-            </div>
-          </div>
 
-          {/* =========================================================================
-              5. MULTI-VENDOR PARCELS BREAKDOWN
-              Transparent overview of all shipments and vendor parcels
-              ========================================================================= */}
-          <div className="bg-white rounded-2xl border border-[#E4E1D8] p-5 sm:p-6 shadow-sm space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#F6F4EF] border border-[#E4E1D8] flex items-center justify-center text-[#113932]">
-                <Package className="w-4 h-4" />
-              </div>
-              <h3 className="font-extrabold text-sm sm:text-base text-[#181A18]">
-                {t('checkout.parcelsBreakdown')} ({groupedBySeller.length}):
-              </h3>
+              <p className="text-xs text-[#6E7874] dark:text-[#A6B0AC] leading-relaxed">
+                {isRTL
+                  ? 'عاين طلبك أمام مندوب بوسطة وتأكد من سلامة المنتجات، ثم ادفع نقداً عند الاستلام بكل أمان.'
+                  : 'Inspect your order in front of the Bosta courier, then pay cash safely upon delivery.'}
+              </p>
             </div>
 
-            <div className="space-y-3">
-              {groupedBySeller.map((group, idx) => (
-                <div
-                  key={`checkout-vendor-${group.sellerId}`}
-                  className="bg-[#F6F4EF] p-4 rounded-xl border border-[#E4E1D8] space-y-2.5"
-                >
-                  <div className="flex justify-between items-center text-xs">
-                    <span className="font-bold text-[#181A18] flex items-center gap-1.5">
-                      <Store className="w-3.5 h-3.5 text-[#113932]" />
+            {/* Upcoming Option: Bank Card (Disabled until payment gateway sign-off) */}
+            <div className="p-3.5 rounded-2xl border border-[#113932]/10 dark:border-[#2A332F] bg-[#F6F4EF]/30 dark:bg-[#141918]/70 flex items-center justify-between gap-3 opacity-65">
+              <div className="flex items-center gap-2.5">
+                <span className="w-4 h-4 rounded-full border-2 border-[#6E7874]/40 shrink-0" />
+                <CreditCard className="w-4 h-4 text-[#6E7874]" />
+                <span className="font-bold text-xs sm:text-sm text-[#5C6662] dark:text-[#A6B0AC]">
+                  {isRTL ? 'بطاقة بنكية (Visa / Mastercard)' : 'Credit / Debit Card (Visa / Mastercard)'}
+                </span>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#F6F4EF] dark:bg-[#202724] text-[#6E7874] border border-[#113932]/10 dark:border-[#2A332F]">
+                {isRTL ? 'قريباً' : 'Coming Soon'}
+              </span>
+            </div>
+
+            {/* Upcoming Option: InstaPay (Disabled until payment gateway sign-off) */}
+            <div className="p-3.5 rounded-2xl border border-[#113932]/10 dark:border-[#2A332F] bg-[#F6F4EF]/30 dark:bg-[#141918]/70 flex items-center justify-between gap-3 opacity-65">
+              <div className="flex items-center gap-2.5">
+                <span className="w-4 h-4 rounded-full border-2 border-[#6E7874]/40 shrink-0" />
+                <Landmark className="w-4 h-4 text-[#6E7874]" />
+                <span className="font-bold text-xs sm:text-sm text-[#5C6662] dark:text-[#A6B0AC]">
+                  {isRTL ? 'إنستاباي • تحويل فوري (InstaPay)' : 'InstaPay • Instant Transfer'}
+                </span>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#F6F4EF] dark:bg-[#202724] text-[#6E7874] border border-[#113932]/10 dark:border-[#2A332F]">
+                {isRTL ? 'قريباً' : 'Coming Soon'}
+              </span>
+            </div>
+          </section>
+
+          {/* Multi-Vendor Shipments Breakdown (shown when items come from sellers) */}
+          {groupedBySeller.length > 1 && (
+            <section className="bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#113932]/10 dark:border-[#2A332F] p-5 sm:p-6 shadow-sm space-y-3">
+              <div className="flex items-center gap-2">
+                <Package className="w-4 h-4 text-[#113932] dark:text-[#48A996]" />
+                <h3 className="font-black text-sm text-[#111413] dark:text-[#F6F4EF]">
+                  {t('checkout.parcelsBreakdown')} ({groupedBySeller.length})
+                </h3>
+              </div>
+
+              <div className="space-y-2.5">
+                {groupedBySeller.map((group) => (
+                  <div
+                    key={`checkout-vendor-${group.sellerId}`}
+                    className="bg-[#F6F4EF] dark:bg-[#141918] p-3.5 rounded-2xl border border-[#113932]/10 dark:border-[#2A332F] flex flex-wrap items-center justify-between gap-2 text-xs"
+                  >
+                    <span className="font-bold text-[#111413] dark:text-[#F6F4EF] flex items-center gap-1.5">
+                      <Store className="w-3.5 h-3.5 text-[#113932] dark:text-[#48A996]" />
                       <span>{t('checkout.sellerParcel', { seller: group.sellerName })}</span>
                     </span>
-                    <span className="text-[11px] text-[#525855] bg-white px-2 py-0.5 rounded border border-[#E4E1D8]">
-                      {t('checkout.fromCity', { city: group.dispatchCity })}
+                    <span className="text-[11px] text-[#6E7874] dark:text-[#A6B0AC]">
+                      {t('checkout.fromCity', { city: group.dispatchCity })} • {group.items.length}{' '}
+                      {isRTL ? 'منتج' : 'item(s)'}
                     </span>
                   </div>
-
-                  <div className="divide-y divide-[#E4E1D8] bg-white rounded-lg p-2.5 border border-[#E4E1D8]/70">
-                    {group.items.map((it) => (
-                      <div
-                        key={`checkout-it-${it.productId}-${it.variantId || 'base'}`}
-                        className="py-1.5 flex justify-between items-center text-xs"
-                      >
-                        <span className="text-[#181A18] truncate max-w-xs">
-                          {it.product?.name} <span className="font-bold text-[#113932]">× {it.quantity}</span>
-                        </span>
-                        <span className="font-black text-[#181A18]">
-                          {formatCurrency((Number(it.product?.price) || 0) * it.quantity)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
 
-        {/* =========================================================================
-            RIGHT COLUMN: ORDER SUMMARY SIDEBAR (4 cols)
-            Sticky on desktop, complete financial transparency, prominent CTA
-            ========================================================================= */}
-        <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
-          <div className="bg-white rounded-2xl border border-[#E4E1D8] shadow-sm p-5 sm:p-6 space-y-5">
-            <h3 className="font-black text-lg text-[#181A18] border-b border-[#E4E1D8] pb-3">
-              {t('cart.orderSummary')}
-            </h3>
-
-            {/* Promo Coupon Input & Applied Badge */}
-            <div className="space-y-2">
-              <label className="block text-xs font-bold text-[#181A18]">
-                {isRTL ? 'كود الخصم أو قسيمة الشراء' : 'Promo Code / Coupon'}
-              </label>
-
-              {appliedCoupon ? (
-                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <Tag className="w-4 h-4 text-emerald-600" />
-                    <div>
-                      <span className="font-black text-emerald-900 font-mono tracking-wider">{appliedCoupon.code}</span>
-                      <span className="block text-[11px] text-emerald-700 font-bold">
-                        {isRTL ? `خصم: ${formatCurrency(appliedCoupon.discountAmount)}` : `Saved: ${formatCurrency(appliedCoupon.discountAmount)}`}
-                      </span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleRemoveCoupon}
-                    className="p-1 hover:bg-emerald-100 rounded-lg text-emerald-700 transition-colors"
-                    title={isRTL ? 'إزالة الكوبون' : 'Remove Coupon'}
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={couponCodeInput}
-                      onChange={(e) => setCouponCodeInput(e.target.value.toUpperCase())}
-                      placeholder={isRTL ? 'أدخل كود الخصم (مثال: EGYPT10)' : 'Enter promo code...'}
-                      className="flex-1 h-10 px-3 rounded-xl border border-[#E4E1D8] text-xs font-mono uppercase tracking-wider outline-none focus:border-[#113932] transition-all bg-white"
-                    />
-                    <button
-                      type="button"
-                      disabled={validatingCoupon || !couponCodeInput.trim()}
-                      onClick={handleApplyCoupon}
-                      className="h-10 px-4 bg-[#181A18] hover:bg-[#212523] disabled:opacity-40 text-white font-bold text-xs rounded-xl transition-colors shadow-xs"
-                    >
-                      {validatingCoupon ? '...' : (isRTL ? 'تطبيق' : 'Apply')}
-                    </button>
-                  </div>
-                  {couponError && (
-                    <p className="text-[11px] text-red-600 font-medium">{couponError}</p>
-                  )}
-                </div>
-              )}
+        {/* ===================================================================
+            STICKY ORDER SUMMARY SIDEBAR (4 cols)
+            =================================================================== */}
+        <aside className="lg:col-span-4 lg:sticky lg:top-24">
+          <div className="bg-white dark:bg-[#202724] rounded-3xl border border-[#113932]/10 dark:border-[#2A332F] shadow-sm p-5 sm:p-6 space-y-5">
+            {/* Summary Header */}
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#113932]/10 dark:border-[#2A332F]">
+              <h3 className="font-black text-lg text-[#111413] dark:text-[#F6F4EF]">
+                {isRTL ? 'ملخص الطلب' : t('cart.orderSummary')}
+              </h3>
+              <span className="px-2.5 py-1 rounded-full text-xs font-extrabold bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996]">
+                {isRTL ? `${totalUnits} منتج` : `${totalUnits} items`}
+              </span>
             </div>
 
-            {/* Buyer Wallet (Store Credit) Option */}
-            {isAuthenticated && walletBalance > 0 && (
-              <div className="p-3.5 bg-blue-50/70 border border-blue-200 rounded-xl space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Wallet className="w-4 h-4 text-blue-600" />
-                    <span className="text-xs font-bold text-blue-900">
-                      {isRTL ? 'رصيد محفظتك المتاح:' : 'Available Store Credit:'}
-                    </span>
+            {/* Compact Product Thumbnails List */}
+            <div className="space-y-3 max-h-64 overflow-y-auto pe-1">
+              {checkoutItems.map((it) => {
+                const rawImg =
+                  it.product?.imageUrls?.[0] || it.product?.imageUrl || null;
+                const imgSrc = rawImg ? getImageUrl(rawImg) : null;
+                const itemName = isRTL
+                  ? it.product?.nameAr || it.product?.name
+                  : it.product?.nameEn || it.product?.name;
+                return (
+                  <div
+                    key={`sum-${it.productId}-${it.variantId || 'base'}`}
+                    className="flex items-center gap-3"
+                  >
+                    <div className="w-14 h-14 rounded-2xl bg-[#E7EFEA] dark:bg-[#232C29] border border-[#113932]/10 dark:border-[#2A332F] overflow-hidden shrink-0 flex items-center justify-center p-1.5">
+                      {imgSrc ? (
+                        <img
+                          src={imgSrc}
+                          alt={itemName}
+                          className="w-full h-full object-contain dark:brightness-95"
+                          onError={handleImageError}
+                        />
+                      ) : (
+                        <Package className="w-5 h-5 text-[#6E7874]" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-extrabold text-xs text-[#111413] dark:text-[#F6F4EF] line-clamp-1">
+                        {itemName}
+                      </p>
+                      <p className="text-xs text-[#6E7874] dark:text-[#A6B0AC] mt-0.5 font-semibold">
+                        {formatCurrency(Number(it.product?.price) || 0)} × {it.quantity}
+                      </p>
+                    </div>
                   </div>
-                  <span className="text-xs font-black text-blue-800 font-mono">
+                );
+              })}
+            </div>
+
+            {/* Promo Coupon Input (strictly gated by couponsEnabled feature flag) */}
+            {couponsEnabled && (
+              <div className="pt-2 border-t border-[#113932]/10 dark:border-[#2A332F]">
+                {appliedCoupon ? (
+                  <div className="p-3 bg-[#DCE7E3] dark:bg-[#1B2D29] rounded-2xl flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2 text-[#113932] dark:text-[#48A996] font-extrabold">
+                      <Tag className="w-4 h-4" />
+                      <span>
+                        {isRTL
+                          ? `كوبون ${appliedCoupon.code} مفعل ✓`
+                          : `Coupon ${appliedCoupon.code} ✓`}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-black text-[#D95D39] dark:text-[#E56B47]">
+                        -{formatCurrency(appliedCoupon.discountAmount)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleRemoveCoupon}
+                        className="p-1 rounded-full hover:bg-black/10 text-[#113932] dark:text-[#48A996]"
+                        aria-label="Remove coupon"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={couponCodeInput}
+                        onChange={(e) => setCouponCodeInput(e.target.value.toUpperCase())}
+                        placeholder={isRTL ? 'كود الخصم...' : 'Promo code...'}
+                        className="flex-1 h-10 px-3.5 rounded-full border border-[#113932]/15 dark:border-[#2A332F] bg-[#F6F4EF]/50 dark:bg-[#141918] text-xs font-mono uppercase text-[#111413] dark:text-[#F6F4EF] placeholder:text-[#6E7874] outline-none focus:border-[#113932] dark:focus:border-[#48A996]"
+                      />
+                      <button
+                        type="button"
+                        disabled={validatingCoupon || !couponCodeInput.trim()}
+                        onClick={handleApplyCoupon}
+                        className="h-10 px-4 rounded-full bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] hover:bg-[#113932] hover:text-white dark:hover:bg-[#236B5C] dark:hover:text-[#F6F4EF] font-extrabold text-xs transition-colors disabled:opacity-40"
+                      >
+                        {validatingCoupon ? '...' : isRTL ? 'تطبيق' : 'Apply'}
+                      </button>
+                    </div>
+                    {couponError && (
+                      <p className="text-[11px] text-[#D95D39] dark:text-[#F28C6E] font-semibold">
+                        {couponError}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Buyer Wallet Balance Option (strictly gated by walletEnabled) */}
+            {isAuthenticated && walletBalance > 0 && (
+              <div className="p-3.5 bg-[#DCE7E3]/60 dark:bg-[#1B2D29] border border-[#113932]/15 dark:border-[#2A332F] rounded-2xl space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-1.5 font-bold text-[#113932] dark:text-[#48A996]">
+                    <Wallet className="w-4 h-4" />
+                    <span>{isRTL ? 'رصيد المحفظة المتاح:' : 'Wallet Credit:'}</span>
+                  </div>
+                  <span className="font-black text-[#111413] dark:text-[#F6F4EF]">
                     {formatCurrency(walletBalance)}
                   </span>
                 </div>
-
-                <label className="flex items-center gap-2 cursor-pointer pt-1">
+                <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={useWalletBalance}
                     onChange={(e) => setUseWalletBalance(e.target.checked)}
-                    className="rounded accent-blue-600 cursor-pointer"
+                    className="rounded accent-[#113932] dark:accent-[#236B5C]"
                   />
-                  <span className="text-xs text-blue-950 font-semibold">
-                    {isRTL ? 'استخدام رصيد المحفظة لخصم جزء من الطلب' : 'Use wallet balance for this order'}
+                  <span className="text-xs text-[#111413] dark:text-[#F6F4EF] font-semibold">
+                    {isRTL ? 'استخدام رصيد المحفظة' : 'Apply wallet credit'}
                   </span>
                 </label>
               </div>
             )}
 
-            {/* Financial Price Breakdown */}
-            <div className="space-y-2.5 text-sm">
-              <div className="flex justify-between text-[#525855] text-xs">
-                <span>{t('checkout.itemsTotal')}:</span>
-                <span className="font-bold text-[#181A18]">
+            {/* Financial Totals Breakdown */}
+            <div className="space-y-2.5 pt-2 border-t border-[#113932]/10 dark:border-[#2A332F] text-xs">
+              <div className="flex justify-between text-[#6E7874] dark:text-[#A6B0AC]">
+                <span>{isRTL ? 'المجموع الفرعي:' : t('checkout.itemsTotal')}</span>
+                <span className="font-bold text-[#111413] dark:text-[#F6F4EF]">
                   {formatCurrency(itemsSubtotal)}
                 </span>
               </div>
 
+              <div className="flex justify-between text-[#6E7874] dark:text-[#A6B0AC]">
+                <span>{isRTL ? 'الشحن عبر بوسطة:' : t('checkout.deliveryTotal')}</span>
+                <span className="font-bold text-[#113932] dark:text-[#48A996]">
+                  {quoteLoading
+                    ? '...'
+                    : deliveryCostTotal === 0
+                    ? isRTL
+                      ? 'مجاني'
+                      : 'Free'
+                    : formatCurrency(deliveryCostTotal)}
+                </span>
+              </div>
+
               {appliedCoupon && (
-                <div className="flex justify-between text-emerald-700 text-xs font-bold">
-                  <span>{isRTL ? 'خصم الكوبون:' : 'Coupon Discount:'}</span>
+                <div className="flex justify-between text-[#D95D39] dark:text-[#E56B47] font-bold">
+                  <span>{isRTL ? 'الخصم:' : 'Discount:'}</span>
                   <span>-{formatCurrency(couponDiscount)}</span>
                 </div>
               )}
 
-              <div className="flex justify-between text-[#525855] text-xs">
-                <span>{t('checkout.deliveryTotal')}:</span>
-                <span className="font-bold text-[#181A18]">
-                  {quoteLoading ? (
-                    <span className="text-slate-400">...</span>
-                  ) : (
-                    formatCurrency(deliveryCostTotal)
-                  )}
-                </span>
-              </div>
-
               {useWalletBalance && walletAmountUsed > 0 && (
-                <div className="flex justify-between text-blue-700 text-xs font-bold">
-                  <span>{isRTL ? 'الخصم من المحفظة:' : 'Wallet Store Credit:'}</span>
+                <div className="flex justify-between text-[#113932] dark:text-[#48A996] font-bold">
+                  <span>{isRTL ? 'خصم المحفظة:' : 'Wallet Credit:'}</span>
                   <span>-{formatCurrency(walletAmountUsed)}</span>
                 </div>
               )}
 
-              {/* Delivery ETA info */}
+              {/* ETA Summary */}
               {quoteData?.parcels && quoteData.parcels.length > 0 && (
-                <div className="bg-[#F6F4EF] p-3 rounded-xl border border-[#E4E1D8] text-[11px] space-y-1.5">
-                  <div className="flex items-center gap-1.5 font-bold text-[#181A18]">
-                    <Clock className="w-3.5 h-3.5 text-[#D95D39]" />
-                    <span>{isRTL ? 'الوصول المتوقع للشحنات:' : 'Estimated Arrival:'}</span>
+                <div className="bg-[#F6F4EF] dark:bg-[#141918] p-3 rounded-2xl border border-[#113932]/10 dark:border-[#2A332F] text-[11px] space-y-1">
+                  <div className="flex items-center gap-1.5 font-bold text-[#111413] dark:text-[#F6F4EF]">
+                    <Clock className="w-3.5 h-3.5 text-[#D95D39] dark:text-[#E56B47]" />
+                    <span>{isRTL ? 'الوصول المتوقع:' : 'Estimated Arrival:'}</span>
                   </div>
                   {quoteData.parcels.map((p, idx) => (
-                    <div key={`parcel-eta-${idx}`} className="flex justify-between text-[#525855]">
-                      <span>{p.sellerName || (isRTL ? `شحنة ${idx + 1}` : `Shipment ${idx + 1}`)}:</span>
-                      <span className="font-bold text-emerald-700">
-                        {p.etaMinDays}-{p.etaMaxDays} {isRTL ? 'أيام عمل' : 'business days'}
+                    <div
+                      key={`parcel-eta-${idx}`}
+                      className="flex justify-between text-[#6E7874] dark:text-[#A6B0AC]"
+                    >
+                      <span className="truncate">
+                        {p.sellerName || (isRTL ? `شحنة ${idx + 1}` : `Shipment ${idx + 1}`)}
+                      </span>
+                      <span className="font-bold text-[#113932] dark:text-[#48A996] shrink-0">
+                        {p.etaMinDays}-{p.etaMaxDays} {isRTL ? 'أيام' : 'days'}
                       </span>
                     </div>
                   ))}
                 </div>
               )}
 
-              {/* Grand Total Box */}
-              <div className="border-t border-[#E4E1D8] pt-3 flex justify-between items-baseline">
-                <span className="font-black text-[#181A18] text-sm sm:text-base">
-                  {isRTL ? 'المطلوب عند الاستلام:' : 'Cash Upon Receipt:'}
+              {/* Grand Total */}
+              <div className="border-t border-[#113932]/10 dark:border-[#2A332F] pt-3.5 flex justify-between items-baseline">
+                <span className="font-black text-sm text-[#111413] dark:text-[#F6F4EF]">
+                  {isRTL ? 'الإجمالي النهائي:' : 'Grand Total:'}
                 </span>
-                <span className="font-black text-xl text-[#113932]">
+                <span className="font-black text-2xl text-[#113932] dark:text-[#48A996]">
                   {formatCurrency(grandTotal)}
                 </span>
               </div>
             </div>
 
-            {/* Confirm Order CTA Button */}
+            {/* Confirm Order Pill CTA */}
             <button
               type="submit"
               disabled={submitting || checkoutItems.length === 0}
-              className="w-full py-4 px-4 bg-[#113932] hover:bg-[#0C2924] text-white font-black text-sm rounded-xl transition-all shadow-md shadow-[#113932]/25 flex items-center justify-center gap-2 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+              className="w-full py-3.5 px-5 rounded-full bg-[#113932] dark:bg-[#236B5C] hover:bg-[#174B42] dark:hover:bg-[#2B806E] text-[#F6F4EF] font-black text-sm shadow-sm flex items-center justify-center gap-2.5 transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
             >
               {submitting ? (
-                <span>{t('checkout.placingOrder')}</span>
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>{t('checkout.placingOrder')}</span>
+                </>
               ) : (
                 <>
-                  <span>{t('checkout.confirmOrder')}</span>
-                  {isRTL ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
+                  <span>
+                    {isRTL
+                      ? `تأكيد وإتمام الطلب • ${formatCurrency(grandTotal)}`
+                      : `Confirm Order • ${formatCurrency(grandTotal)}`}
+                  </span>
+                  <span className="w-6 h-6 rounded-full bg-[#D95D39] dark:bg-[#E56B47] text-white flex items-center justify-center shrink-0">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                  </span>
                 </>
               )}
             </button>
 
-            {/* Trust and PDPL Note */}
-            <div className="text-[11px] text-[#525855] space-y-1.5 border-t border-[#E4E1D8] pt-3">
-              <div className="flex items-center gap-1.5 text-emerald-800 font-bold">
-                <ShieldCheck className="w-4 h-4 flex-shrink-0" />
-                <span>{isRTL ? 'ضمان حماية المستهلك المصري' : 'Egyptian Consumer Protection'}</span>
-              </div>
-              <p className="leading-relaxed text-[10px] text-slate-500">
+            {/* Security Trust Footer */}
+            <div className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[#6E7874] dark:text-[#A6B0AC]">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#113932] dark:text-[#48A996] shrink-0" />
+              <span>
                 {isRTL
-                  ? 'وفقاً لقانون حماية البيانات الشخصية رقم 151/2020، بياناتك مشفرة ومحمية بالكامل ولا تتم مشاركتها إلا مع مندوب التوصيل لإتمام التسليم.'
-                  : 'In compliance with PDPL 151/2020, your personal data is protected and solely shared with the delivery carrier to fulfill delivery.'}
-              </p>
+                  ? 'معاملة مشفّرة وآمنة • استرجاع مجاني 14 يوم'
+                  : 'Encrypted & secure • 14-day free returns'}
+              </span>
             </div>
           </div>
-        </div>
+        </aside>
       </form>
     </div>
   );

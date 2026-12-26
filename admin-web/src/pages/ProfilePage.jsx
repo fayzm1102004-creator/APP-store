@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   User,
@@ -20,8 +21,29 @@ import {
   RotateCcw,
   Banknote,
   X,
+  ClipboardList,
+  Heart,
+  CreditCard,
+  Settings,
+  Package,
+  Ticket,
+  Plus,
+  Edit3,
+  Lock,
+  Bell,
+  Moon,
+  ChevronLeft,
+  ChevronRight,
+  Check,
+  Download,
+  LogOut,
+  Globe,
+  Landmark,
+  Camera,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useWishlist } from '../context/WishlistContext';
+import { useTheme } from '../context/ThemeContext';
 import {
   getMyProfile,
   updateMyProfile,
@@ -59,8 +81,11 @@ export default function ProfilePage() {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
   const { userName, userEmail, userRole, logout } = useAuth();
+  const { wishlistCount } = useWishlist();
+  const { isDark, toggleTheme } = useTheme();
   const isBuyer = userRole === 'Buyer';
   const isSeller = userRole === 'Seller';
+  const [notifPrefEnabled, setNotifPrefEnabled] = useState(true);
 
   const settingsRef = useRef(null);
 
@@ -551,115 +576,632 @@ export default function ProfilePage() {
     }
   };
 
+  const displayName = profile?.name || userName || (isRTL ? 'حسابي' : 'My Account');
+  const displayEmail = profile?.email || userEmail || '';
+  const initials = (() => {
+    const parts = String(displayName || displayEmail || 'ES').trim().split(/\s+/);
+    return parts.length >= 2
+      ? (parts[0][0] + parts[1][0]).toUpperCase()
+      : String(displayName || 'ES').slice(0, 2).toUpperCase();
+  })();
+  const defaultAddress = addresses.find((a) => a.isDefault) || addresses[0] || null;
+  const displayPhone =
+    defaultAddress?.recipientPhone ||
+    sellerProfile?.contactPhone ||
+    profile?.phoneNumber ||
+    '—';
+  const displayCity =
+    defaultAddress?.governorate ||
+    sellerProfile?.dispatchCity ||
+    (isRTL ? 'القاهرة' : 'Cairo');
+  const totalOrdersCount = isBuyer
+    ? Number(buyerDashboard?.totalOrders ?? buyerDashboard?.deliveredCount ?? 0)
+    : Number(sellerDashboard?.totalOrders ?? 0);
+  const memberYear = profile?.createdAt
+    ? new Date(profile.createdAt).getFullYear()
+    : new Date().getFullYear();
+
+  const sidebarLinks = [
+    {
+      key: 'orders',
+      to: isSeller ? '/seller/shipments' : '/orders',
+      icon: ClipboardList,
+      label: isRTL ? 'طلباتي' : 'My Orders',
+      active: false,
+    },
+    {
+      key: 'wishlist',
+      to: '/wishlist',
+      icon: Heart,
+      label: isRTL ? `المفضلة (${wishlistCount || 0})` : `Wishlist (${wishlistCount || 0})`,
+      active: false,
+    },
+    {
+      key: 'addresses',
+      to: '#addresses',
+      icon: MapPin,
+      label: isRTL ? 'العناوين المحفوظة' : 'Saved Addresses',
+      active: false,
+    },
+    {
+      key: 'payment',
+      to: '#payment',
+      icon: CreditCard,
+      label: isRTL ? 'طرق الدفع' : 'Payment Methods',
+      active: false,
+    },
+    {
+      key: 'help',
+      to: '/help',
+      icon: HelpCircle,
+      label: isRTL ? 'مركز المساعدة' : 'Help Center',
+      active: false,
+    },
+    {
+      key: 'settings',
+      to: '/profile',
+      icon: Settings,
+      label: isRTL ? 'إعدادات الحساب' : 'Account Settings',
+      active: true,
+    },
+  ];
+
   return (
-    <div className="max-w-5xl mx-auto space-y-6 pb-20">
-      {/* ─── 1. Profile Header Identity Card ─── */}
-      <ProfileHeaderCard
-        profile={profile}
-        userRole={userRole}
-        sellerDashboard={sellerDashboard}
-        onEditProfile={() => setShowEditNameModal(true)}
-        onOpenSettings={() => {
-          settingsRef.current?.scrollIntoView({ behavior: 'smooth' });
-        }}
-      />
-
-      {/* ─── 2. Account Statistics Cards ─── */}
-      <AccountStatistics
-        role={userRole}
-        buyerDashboard={buyerDashboard}
-        sellerDashboard={sellerDashboard}
-        sellerProductsCount={sellerProductsCount}
-        addressesCount={addresses.length}
-        onAddressClick={handleOpenAddAddress}
-      />
-
-      {/* ─── 3. Order Tracking Hub (Buyers & Sellers) ─── */}
-      <OrderTrackingCard
-        role={userRole}
-        buyerDashboard={buyerDashboard}
-        sellerDashboard={sellerDashboard}
-        sellerOrdersSummary={sellerOrdersSummary}
-      />
-
-      {/* ─── 4. Logistics & Address Hub ─── */}
-      {isSeller ? (
-        <div className="space-y-4">
-          <SellerDispatchCard
-            sellerProfile={sellerProfile}
-            onEditDispatch={() => setShowDispatchModal(true)}
-            onLocateOnMap={() => {
-              setShowDispatchModal(true);
-              setShowDispatchMapPicker(true);
-            }}
-          />
-
-          {/* Optional Personal Addresses for Shopping */}
-          <div className="bg-white rounded-3xl p-5 border border-[#E4E1D8] shadow-sm">
-            <button
-              type="button"
-              onClick={() => setShowPersonalAddresses((prev) => !prev)}
-              className="w-full flex items-center justify-between text-start"
-            >
-              <div>
-                <h3 className="text-xs font-black text-[#181A18]">
-                  {t('profile.sellerPersonalAddresses', 'العناوين الشخصية للتسوق')} ({addresses.length})
-                </h3>
-                <p className="text-[11px] text-[#525855] mt-0.5">
-                  {t('profile.sellerPersonalAddressesDesc', 'عناوينك الخاصة في حال قمت بالشراء من تجار آخرين')}
-                </p>
-              </div>
-              <span className="text-xs font-bold text-[#113932] hover:underline">
-                {showPersonalAddresses ? (isRTL ? 'إخفاء' : 'Hide') : (isRTL ? 'عرض العناوين' : 'Show')}
-              </span>
-            </button>
-
-            {showPersonalAddresses && (
-              <div className="mt-4 pt-4 border-t border-[#E4E1D8]">
-                <AddressBookCard
-                  addresses={addresses}
-                  loading={addressesLoading}
-                  onAddNewAddress={handleOpenAddAddress}
-                  onEditAddress={handleOpenEditAddress}
-                  onDeleteAddress={handleDeleteAddress}
-                  onSetDefault={handleSetDefaultAddress}
-                />
-              </div>
+    <div className="max-w-7xl mx-auto pb-20">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* ─── Account Sidebar (3 cols) ─── */}
+        <aside className="lg:col-span-3 bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#113932]/10 dark:border-[#2A332F] p-5 shadow-sm lg:sticky lg:top-24">
+          <div className="flex flex-col items-center text-center pb-5 border-b border-[#113932]/10 dark:border-[#2A332F]">
+            <div className="w-16 h-16 rounded-full bg-[#113932] dark:bg-[#236B5C] text-[#F6F4EF] flex items-center justify-center text-xl font-black tracking-wide shadow-sm mb-3">
+              {initials}
+            </div>
+            <h2 className="text-base font-black text-[#111413] dark:text-[#F6F4EF] truncate max-w-full">
+              {displayName}
+            </h2>
+            {displayEmail && (
+              <p className="text-xs text-[#6E7874] dark:text-[#A6B0AC] truncate max-w-full mt-0.5">
+                {displayEmail}
+              </p>
             )}
           </div>
-        </div>
-      ) : (
-        <AddressBookCard
-          addresses={addresses}
-          loading={addressesLoading}
-          onAddNewAddress={handleOpenAddAddress}
-          onEditAddress={handleOpenEditAddress}
-          onDeleteAddress={handleDeleteAddress}
-          onSetDefault={handleSetDefaultAddress}
-        />
-      )}
 
-      {/* ─── 5. Account Settings & Grouped Quick Services ─── */}
-      <div ref={settingsRef}>
-        <AccountSettingsSection
-          role={userRole}
-          walletEnabled={walletEnabled}
-          walletBalance={walletData?.balance || 0}
-          onOpenWalletTab={() => setShowWalletModal(true)}
-          onEditName={() => setShowEditNameModal(true)}
-          onChangePassword={() => setShowPasswordModal(true)}
-          googleEnabled={googleEnabled}
-          onLinkGoogle={() => setShowGoogleModal(true)}
-          linkGoogleLoading={linkGoogleLoading}
-          isArabicActive={isRTL}
-          onLanguageChange={handleLanguageChange}
-          onOpenSupportWhatsApp={handleOpenSupportWhatsApp}
-          onOpenHelpCenter={() => setShowHelpModal(true)}
-          onExportData={handleExportData}
-          exportingData={exportingData}
-          onDeleteAccount={() => setShowDeleteModal(true)}
-          onLogout={handleLogout}
-        />
+          <nav className="mt-4 space-y-1.5" aria-label="Account Navigation">
+            {sidebarLinks.map((navItem) => {
+              const Icon = navItem.icon;
+              const isHash = navItem.to.startsWith('#');
+              const cls = `flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm transition-colors ${
+                navItem.active
+                  ? 'bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] font-extrabold'
+                  : 'text-[#5C6662] dark:text-[#A6B0AC] font-semibold hover:bg-[#F6F4EF] dark:hover:bg-[#202724] hover:text-[#111413] dark:hover:text-[#F6F4EF]'
+              }`;
+              return isHash ? (
+                <a key={navItem.key} href={navItem.to} className={cls}>
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{navItem.label}</span>
+                </a>
+              ) : (
+                <Link key={navItem.key} to={navItem.to} className={cls}>
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{navItem.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </aside>
+
+        {/* ─── Main Profile Column (9 cols) ─── */}
+        <main className="lg:col-span-9 space-y-5">
+          {/* 1. Identity & 3-Metric Stats Card */}
+          <section className="bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#113932]/10 dark:border-[#2A332F] p-5 sm:p-6 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="relative">
+                  <div className="w-16 h-16 rounded-full bg-[#113932] dark:bg-[#236B5C] text-[#F6F4EF] flex items-center justify-center text-xl font-black shadow-sm">
+                    {initials}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowEditNameModal(true)}
+                    className="absolute -bottom-1 -end-1 w-7 h-7 rounded-full bg-white dark:bg-[#202724] border border-[#113932]/15 dark:border-[#2A332F] text-[#113932] dark:text-[#48A996] flex items-center justify-center shadow-xs"
+                    aria-label={isRTL ? 'تعديل الملف' : 'Edit profile'}
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h1 className="text-xl sm:text-2xl font-black text-[#111413] dark:text-[#F6F4EF]">
+                      {displayName}
+                    </h1>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996]">
+                      <Check className="w-3 h-3 stroke-[3]" />
+                      <span>{isRTL ? 'حساب موثّق' : 'Verified Account'}</span>
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#6E7874] dark:text-[#A6B0AC] mt-1">
+                    {displayEmail} • {isRTL ? `عضو منذ ${memberYear}` : `Member since ${memberYear}`}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowEditNameModal(true)}
+                className="px-4 py-2 rounded-full bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] hover:opacity-90 text-xs font-extrabold transition-opacity"
+              >
+                {isRTL ? 'تعديل الاسم' : 'Edit Profile'}
+              </button>
+            </div>
+
+            {/* 3-Column Metrics Strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-5 mt-5 border-t border-[#113932]/10 dark:border-[#2A332F]">
+              <Link
+                to={isSeller ? '/seller/shipments' : '/orders'}
+                className="flex items-center gap-3 group"
+              >
+                <div className="w-11 h-11 rounded-2xl bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] flex items-center justify-center shrink-0">
+                  <Package className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="font-black text-sm text-[#111413] dark:text-[#F6F4EF] group-hover:text-[#113932] dark:group-hover:text-[#48A996]">
+                    {isRTL ? `${totalOrdersCount} إجمالي الطلبات` : `${totalOrdersCount} Total Orders`}
+                  </p>
+                  <p className="text-[11px] text-[#6E7874] dark:text-[#A6B0AC]">
+                    {isRTL ? 'متابعة حالة شحناتك' : 'Track your shipments'}
+                  </p>
+                </div>
+              </Link>
+
+              <Link
+                to="/wishlist"
+                className="flex items-center gap-3 sm:border-s sm:border-[#113932]/10 sm:dark:border-[#2A332F] sm:ps-4 group"
+              >
+                <div className="w-11 h-11 rounded-2xl bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] flex items-center justify-center shrink-0">
+                  <Heart className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="font-black text-sm text-[#111413] dark:text-[#F6F4EF] group-hover:text-[#113932] dark:group-hover:text-[#48A996]">
+                    {isRTL ? `${wishlistCount || 0} في المفضلة` : `${wishlistCount || 0} in Wishlist`}
+                  </p>
+                  <p className="text-[11px] text-[#6E7874] dark:text-[#A6B0AC]">
+                    {isRTL ? 'منتجات محفوظة' : 'Saved products'}
+                  </p>
+                </div>
+              </Link>
+
+              <button
+                type="button"
+                onClick={handleOpenAddAddress}
+                className="text-start flex items-center gap-3 sm:border-s sm:border-[#113932]/10 sm:dark:border-[#2A332F] sm:ps-4 group"
+              >
+                <div className="w-11 h-11 rounded-2xl bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] flex items-center justify-center shrink-0">
+                  <MapPin className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="font-black text-sm text-[#111413] dark:text-[#F6F4EF] group-hover:text-[#113932] dark:group-hover:text-[#48A996]">
+                    {isRTL ? `${addresses.length} عناوين محفوظة` : `${addresses.length} Saved Addresses`}
+                  </p>
+                  <p className="text-[11px] text-[#6E7874] dark:text-[#A6B0AC]">
+                    {isRTL ? 'جاهزة للتوصيل السريع' : 'Ready for quick checkout'}
+                  </p>
+                </div>
+              </button>
+            </div>
+          </section>
+
+          {/* 2. Personal Info & Saved Addresses (2-Col Row) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+            {/* Personal Info Inline Form Card */}
+            <section className="bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#113932]/10 dark:border-[#2A332F] p-5 sm:p-6 shadow-sm space-y-4">
+              <h2 className="text-base font-black text-[#111413] dark:text-[#F6F4EF]">
+                {isRTL ? 'البيانات الشخصية' : 'Personal Information'}
+              </h2>
+
+              {profileMsg && (
+                <div
+                  className={`p-3 rounded-2xl text-xs font-bold ${
+                    profileMsg.type === 'success'
+                      ? 'bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996]'
+                      : 'bg-[#FDF2EE] dark:bg-[#321F1A] text-[#B84323] dark:text-[#F28C6E]'
+                  }`}
+                >
+                  {profileMsg.text}
+                </div>
+              )}
+
+              <form onSubmit={handleUpdateProfile} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="rounded-2xl bg-[#F6F4EF] dark:bg-[#141918] border border-[#113932]/10 dark:border-[#2A332F] focus-within:border-[#113932] dark:focus-within:border-[#48A996] px-3.5 py-2.5 transition-colors">
+                    <label className="block text-[10px] font-bold text-[#6E7874] dark:text-[#A6B0AC]">
+                      {isRTL ? 'الاسم الكامل' : 'Full Name'}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="w-full bg-transparent text-xs sm:text-sm font-extrabold text-[#111413] dark:text-[#F6F4EF] outline-none mt-0.5"
+                    />
+                  </div>
+
+                  <div className="rounded-2xl bg-[#F6F4EF] dark:bg-[#141918] border border-[#113932]/10 dark:border-[#2A332F] px-3.5 py-2.5">
+                    <span className="block text-[10px] font-bold text-[#6E7874] dark:text-[#A6B0AC]">
+                      {isRTL ? 'رقم الموبايل' : 'Mobile Number'}
+                    </span>
+                    <span className="block text-xs sm:text-sm font-extrabold text-[#111413] dark:text-[#F6F4EF] mt-0.5 font-mono">
+                      {displayPhone}
+                    </span>
+                  </div>
+
+                  <div className="rounded-2xl bg-[#F6F4EF] dark:bg-[#141918] border border-[#113932]/10 dark:border-[#2A332F] px-3.5 py-2.5">
+                    <span className="block text-[10px] font-bold text-[#6E7874] dark:text-[#A6B0AC]">
+                      {isRTL ? 'البريد الإلكتروني' : 'Email Address'}
+                    </span>
+                    <span className="block text-xs font-extrabold text-[#111413] dark:text-[#F6F4EF] mt-0.5 truncate">
+                      {displayEmail}
+                    </span>
+                  </div>
+
+                  <div className="rounded-2xl bg-[#F6F4EF] dark:bg-[#141918] border border-[#113932]/10 dark:border-[#2A332F] px-3.5 py-2.5">
+                    <span className="block text-[10px] font-bold text-[#6E7874] dark:text-[#A6B0AC]">
+                      {isRTL ? 'المدينة' : 'City'}
+                    </span>
+                    <span className="block text-xs sm:text-sm font-extrabold text-[#111413] dark:text-[#F6F4EF] mt-0.5">
+                      {displayCity}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <button
+                    type="submit"
+                    disabled={profileSaving}
+                    className="px-6 py-2.5 rounded-full bg-[#113932] dark:bg-[#236B5C] hover:bg-[#174B42] dark:hover:bg-[#2B806E] text-[#F6F4EF] text-xs font-extrabold shadow-sm transition-colors disabled:opacity-50"
+                  >
+                    {profileSaving
+                      ? isRTL
+                        ? 'جاري الحفظ...'
+                        : 'Saving...'
+                      : isRTL
+                      ? 'حفظ التغييرات'
+                      : 'Save Changes'}
+                  </button>
+
+                  {isSeller && (
+                    <button
+                      type="button"
+                      onClick={() => setShowDispatchModal(true)}
+                      className="text-xs font-extrabold text-[#D95D39] dark:text-[#E56B47] hover:underline"
+                    >
+                      {isRTL ? 'إعدادات مخزن الشحن' : 'Warehouse Dispatch'}
+                    </button>
+                  )}
+                </div>
+              </form>
+            </section>
+
+            {/* Saved Addresses Card */}
+            <section
+              id="addresses"
+              className="bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#113932]/10 dark:border-[#2A332F] p-5 sm:p-6 shadow-sm space-y-4"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base font-black text-[#111413] dark:text-[#F6F4EF]">
+                  {isRTL ? 'العناوين المحفوظة' : 'Saved Addresses'}
+                </h2>
+                <button
+                  type="button"
+                  onClick={handleOpenAddAddress}
+                  className="inline-flex items-center gap-1 text-xs font-extrabold text-[#D95D39] dark:text-[#E56B47] hover:underline"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{isRTL ? 'عنوان جديد' : 'New Address'}</span>
+                </button>
+              </div>
+
+              {addressesLoading ? (
+                <div className="space-y-2.5">
+                  <div className="h-16 rounded-2xl bg-[#F6F4EF] dark:bg-[#141918] animate-pulse" />
+                  <div className="h-16 rounded-2xl bg-[#F6F4EF] dark:bg-[#141918] animate-pulse" />
+                </div>
+              ) : addresses.length === 0 ? (
+                <div className="text-center py-6 bg-[#F6F4EF] dark:bg-[#141918] rounded-2xl border border-[#113932]/10 dark:border-[#2A332F] px-4">
+                  <MapPin className="w-7 h-7 text-[#6E7874] mx-auto mb-2 opacity-60" />
+                  <p className="text-xs text-[#6E7874] dark:text-[#A6B0AC] mb-3">
+                    {isRTL ? 'لا توجد عناوين محفوظة بعد.' : 'No saved addresses yet.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleOpenAddAddress}
+                    className="px-4 py-2 rounded-full bg-[#113932] dark:bg-[#236B5C] text-[#F6F4EF] text-xs font-extrabold"
+                  >
+                    {isRTL ? 'إضافة عنوان جديد' : 'Add New Address'}
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {addresses.map((addr) => (
+                    <div
+                      key={addr.id}
+                      className={`p-3.5 rounded-2xl border transition-all flex items-start justify-between gap-3 ${
+                        addr.isDefault
+                          ? 'border-[#113932] dark:border-[#48A996] bg-[#F6F4EF]/80 dark:bg-[#1B2D29]'
+                          : 'border-[#113932]/10 dark:border-[#2A332F] bg-[#F6F4EF]/40 dark:bg-[#141918]'
+                      }`}
+                    >
+                      <div className="flex items-start gap-3 min-w-0">
+                        <div className="w-9 h-9 rounded-full bg-[#DCE7E3] dark:bg-[#232C29] text-[#113932] dark:text-[#48A996] flex items-center justify-center shrink-0 mt-0.5">
+                          <MapPin className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-extrabold text-xs sm:text-sm text-[#111413] dark:text-[#F6F4EF]">
+                              {addr.label || addr.recipientName}
+                            </span>
+                            {addr.isDefault && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#DCE7E3] dark:bg-[#236B5C] text-[#113932] dark:text-[#F6F4EF]">
+                                {isRTL ? 'افتراضي' : 'Default'}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-[#6E7874] dark:text-[#A6B0AC] mt-0.5 line-clamp-2">
+                            {[addr.streetBuilding, addr.area, addr.city, addr.governorate]
+                              .filter(Boolean)
+                              .join('، ')}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        {!addr.isDefault && (
+                          <button
+                            type="button"
+                            onClick={() => handleSetDefaultAddress(addr)}
+                            className="p-1.5 rounded-lg text-[#6E7874] hover:text-[#113932] dark:hover:text-[#48A996]"
+                            title={isRTL ? 'تعيين كافتراضي' : 'Set as default'}
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditAddress(addr)}
+                          className="p-1.5 rounded-lg text-[#6E7874] hover:text-[#113932] dark:hover:text-[#48A996]"
+                          title={isRTL ? 'تعديل' : 'Edit'}
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteAddress(addr.id)}
+                          className="p-1.5 rounded-lg text-[#6E7874] hover:text-[#D95D39] dark:hover:text-[#E56B47]"
+                          title={isRTL ? 'حذف' : 'Delete'}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* 3. Payment Methods & Security / Preferences (2-Col Row) */}
+          <div
+            ref={settingsRef}
+            className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start"
+          >
+            {/* Saved Payment Methods Card */}
+            <section
+              id="payment"
+              className="bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#113932]/10 dark:border-[#2A332F] p-5 sm:p-6 shadow-sm space-y-3.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base font-black text-[#111413] dark:text-[#F6F4EF]">
+                  {isRTL ? 'طرق الدفع المحفوظة' : 'Saved Payment Methods'}
+                </h2>
+                {walletEnabled && (
+                  <button
+                    type="button"
+                    onClick={() => setShowWalletModal(true)}
+                    className="text-xs font-extrabold text-[#D95D39] dark:text-[#E56B47] hover:underline"
+                  >
+                    {isRTL ? 'عرض المحفظة' : 'View Wallet'}
+                  </button>
+                )}
+              </div>
+
+              {/* Active COD Row */}
+              <div className="p-3.5 rounded-2xl bg-[#F6F4EF] dark:bg-[#141918] border border-[#113932]/15 dark:border-[#2A332F] flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] flex items-center justify-center shrink-0">
+                    <Banknote className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-extrabold text-xs sm:text-sm text-[#111413] dark:text-[#F6F4EF]">
+                      {t('checkout.cashOnDelivery')}
+                    </p>
+                    <p className="text-[11px] text-[#6E7874] dark:text-[#A6B0AC]">
+                      {isRTL ? 'معاينة الشحنة قبل الدفع' : 'Inspect parcel before paying'}
+                    </p>
+                  </div>
+                </div>
+                <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] shrink-0">
+                  {isRTL ? 'افتراضي' : 'Default'}
+                </span>
+              </div>
+
+              {/* Wallet row if feature-flagged ON */}
+              {walletEnabled && (
+                <button
+                  type="button"
+                  onClick={() => setShowWalletModal(true)}
+                  className="w-full text-start p-3.5 rounded-2xl bg-[#F6F4EF] dark:bg-[#141918] border border-[#113932]/10 dark:border-[#2A332F] flex items-center justify-between gap-3 hover:border-[#113932]/30"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] flex items-center justify-center shrink-0">
+                      <Wallet className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="font-extrabold text-xs sm:text-sm text-[#111413] dark:text-[#F6F4EF]">
+                        {isRTL ? 'رصيد محفظة ايجي شوب' : 'EgyShop Wallet Credit'}
+                      </p>
+                      <p className="text-[11px] font-bold text-[#113932] dark:text-[#48A996]">
+                        {formatCurrency(walletData?.balance || 0)}
+                      </p>
+                    </div>
+                  </div>
+                  {isRTL ? (
+                    <ChevronLeft className="w-4 h-4 text-[#6E7874]" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4 text-[#6E7874]" />
+                  )}
+                </button>
+              )}
+
+              {/* Upcoming Digital Methods */}
+              <div className="p-3.5 rounded-2xl bg-[#F6F4EF]/50 dark:bg-[#141918]/70 border border-[#113932]/10 dark:border-[#2A332F] flex items-center justify-between gap-3 opacity-70">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-white dark:bg-[#202724] text-[#6E7874] flex items-center justify-center shrink-0">
+                    <Landmark className="w-4 h-4" />
+                  </div>
+                  <p className="font-bold text-xs text-[#5C6662] dark:text-[#A6B0AC]">
+                    {isRTL ? 'البطاقات البنكية وإنستاباي (InstaPay)' : 'Bank Cards & InstaPay'}
+                  </p>
+                </div>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-white dark:bg-[#202724] text-[#6E7874] border border-[#113932]/10 dark:border-[#2A332F]">
+                  {isRTL ? 'قريباً' : 'Soon'}
+                </span>
+              </div>
+            </section>
+
+            {/* Security & Preferences Card */}
+            <section className="bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#113932]/10 dark:border-[#2A332F] p-5 sm:p-6 shadow-sm space-y-2">
+              <h2 className="text-base font-black text-[#111413] dark:text-[#F6F4EF] mb-2">
+                {isRTL ? 'الأمان والتفضيلات' : 'Security & Preferences'}
+              </h2>
+
+              <div className="divide-y divide-[#113932]/10 dark:divide-[#2A332F]">
+                {/* Change Password */}
+                <button
+                  type="button"
+                  onClick={() => setShowPasswordModal(true)}
+                  className="w-full py-3 flex items-center justify-between gap-3 text-start hover:opacity-80"
+                >
+                  <div className="flex items-center gap-3">
+                    <Lock className="w-4 h-4 text-[#113932] dark:text-[#A6B0AC]" />
+                    <span className="text-xs sm:text-sm font-bold text-[#111413] dark:text-[#F6F4EF]">
+                      {isRTL ? 'تغيير كلمة المرور' : 'Change Password'}
+                    </span>
+                  </div>
+                  {isRTL ? (
+                    <ChevronLeft className="w-4 h-4 text-[#6E7874]" />
+                  ) : (
+                    <ChevronRight className="w-4 h-4 text-[#6E7874]" />
+                  )}
+                </button>
+
+                {/* Order Notifications Toggle */}
+                <div className="py-3 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <Bell className="w-4 h-4 text-[#113932] dark:text-[#A6B0AC]" />
+                    <span className="text-xs sm:text-sm font-bold text-[#111413] dark:text-[#F6F4EF]">
+                      {isRTL ? 'إشعارات الطلبات والعروض' : 'Order & Offer Notifications'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={notifPrefEnabled}
+                    onClick={() => setNotifPrefEnabled((prev) => !prev)}
+                    className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center ${
+                      notifPrefEnabled
+                        ? 'bg-[#113932] dark:bg-[#236B5C] justify-end'
+                        : 'bg-[#DCE7E3] dark:bg-[#2E3834] justify-start'
+                    }`}
+                  >
+                    <span className="w-5 h-5 rounded-full bg-[#F6F4EF] shadow-xs" />
+                  </button>
+                </div>
+
+                {/* Dark Mode Toggle */}
+                <div className="py-3 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <Moon className="w-4 h-4 text-[#113932] dark:text-[#A6B0AC]" />
+                    <span className="text-xs sm:text-sm font-bold text-[#111413] dark:text-[#F6F4EF]">
+                      {isRTL ? 'الوضع الليلي (Dark Mode)' : 'Dark Mode'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isDark}
+                    onClick={toggleTheme}
+                    className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center ${
+                      isDark
+                        ? 'bg-[#236B5C] justify-end'
+                        : 'bg-[#DCE7E3] dark:bg-[#2E3834] justify-start'
+                    }`}
+                  >
+                    <span className="w-5 h-5 rounded-full bg-[#F6F4EF] shadow-xs" />
+                  </button>
+                </div>
+
+                {/* Language Switch */}
+                <button
+                  type="button"
+                  onClick={() => handleLanguageChange(isRTL ? 'en' : 'ar')}
+                  className="w-full py-3 flex items-center justify-between gap-3 text-start hover:opacity-80"
+                >
+                  <div className="flex items-center gap-3">
+                    <Globe className="w-4 h-4 text-[#113932] dark:text-[#A6B0AC]" />
+                    <span className="text-xs sm:text-sm font-bold text-[#111413] dark:text-[#F6F4EF]">
+                      {isRTL ? 'اللغة' : 'Language'}
+                    </span>
+                  </div>
+                  <span className="text-xs font-extrabold text-[#113932] dark:text-[#48A996]">
+                    {isRTL ? 'العربية ← English' : 'English → العربية'}
+                  </span>
+                </button>
+
+                {/* PDPL Export Data & Delete Account & Logout */}
+                <div className="pt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={handleExportData}
+                      disabled={exportingData}
+                      className="inline-flex items-center gap-1 font-bold text-[#6E7874] dark:text-[#A6B0AC] hover:text-[#113932] dark:hover:text-[#48A996]"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{isRTL ? 'تصدير بياناتي' : 'Export Data'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setShowDeleteModal(true)}
+                      className="inline-flex items-center gap-1 font-bold text-[#D95D39] dark:text-[#E56B47] hover:underline"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>{isRTL ? 'حذف الحساب' : 'Delete Account'}</span>
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="inline-flex items-center gap-1 font-extrabold text-[#113932] dark:text-[#48A996] hover:underline"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>{isRTL ? 'تسجيل الخروج' : 'Logout'}</span>
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+        </main>
       </div>
 
       {/* ─── MODAL 1: Edit Name ─── */}
