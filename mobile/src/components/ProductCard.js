@@ -42,6 +42,7 @@ export default function ProductCard({
   onToggleFavorite,
   isSeller = false,
   horizontal = false,
+  compact = false,
   initialFavorite = false,
 }) {
   useTheme();
@@ -146,6 +147,115 @@ export default function ProductCard({
       navigation.navigate('BuyerRoot', { screen: 'Cart' });
     }
   };
+
+  if (compact && !isSeller) {
+    return (
+      <TouchableOpacity
+        accessible={true}
+        accessibilityRole="button"
+        activeOpacity={0.9}
+        onPress={onPress}
+        disabled={!onPress}
+        style={[
+          styles.compactCardContainer,
+          {
+            width: horizontal ? 172 : '48.2%',
+            marginEnd: horizontal ? 12 : 0,
+            marginBottom: horizontal ? 0 : 12,
+          },
+        ]}
+      >
+        {/* Soft Sage Rounded Image Frame */}
+        <View style={styles.compactImageBox}>
+          {imageUrl ? (
+            <Image
+              source={{ uri: imageUrl }}
+              style={styles.productImage}
+              contentFit="contain"
+              transition={150}
+              cachePolicy="memory-disk"
+            />
+          ) : (
+            <View style={styles.noImageContainer}>
+              <MaterialCommunityIcons
+                name="image-off-outline"
+                size={28}
+                color={colors.disabledText}
+              />
+            </View>
+          )}
+
+          {/* Top-End Circular White Heart Button */}
+          <AnimatedPressable
+            accessible={true}
+            accessibilityRole="button"
+            accessibilityLabel={isFavorite ? t('wishlist.removeFromWishlist') : t('wishlist.title')}
+            onPress={handleFavoritePress}
+            scaleTo={0.88}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={[
+              styles.compactFavoriteBtn,
+              isRTL ? styles.compactFavRtl : styles.compactFavLtr,
+              isFavorite && styles.favoriteButtonActive,
+            ]}
+          >
+            <MaterialCommunityIcons
+              name={isFavorite ? 'heart' : 'heart-outline'}
+              size={16}
+              color={isFavorite ? '#FFFFFF' : colors.textSecondary}
+            />
+          </AnimatedPressable>
+
+          {/* Bottom-Start Matte Terracotta Discount Pill */}
+          {hasRealDiscount && discountPercent ? (
+            <View
+              style={[
+                styles.compactDiscountPill,
+                isRTL ? styles.compactDiscountRtl : styles.compactDiscountLtr,
+              ]}
+            >
+              <Text style={styles.compactDiscountText}>
+                {isRTL ? `خصم ${discountPercent}%` : `${discountPercent}% OFF`}
+              </Text>
+            </View>
+          ) : isOutOfStock ? (
+            <View
+              style={[
+                styles.compactOutOfStockPill,
+                isRTL ? styles.compactDiscountRtl : styles.compactDiscountLtr,
+              ]}
+            >
+              <Text style={styles.compactDiscountText}>{t('product.outOfStock')}</Text>
+            </View>
+          ) : null}
+        </View>
+
+        {/* Minimalist Title + Price & Rating Row */}
+        <View style={styles.compactInfo}>
+          <Text
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            style={[styles.compactTitle, { textAlign: isRTL ? 'right' : 'left' }]}
+          >
+            {productName}
+          </Text>
+
+          <View style={[styles.compactBottomRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            <Text style={styles.compactPrice} numberOfLines={1}>
+              {formatCurrency(price)}
+            </Text>
+
+            {hasRealRating && (
+              <View style={[styles.compactRating, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                <MaterialCommunityIcons name="star" size={13} color={colors.star} />
+                <Text style={styles.compactRatingText}>{ratingValue.toFixed(1)}</Text>
+              </View>
+            )}
+          </View>
+        </View>
+      </TouchableOpacity>
+    );
+  }
 
   return (
     <View
@@ -528,6 +638,7 @@ const styles = createThemedStyles(() => ({
   productImage: {
     width: '100%',
     height: '100%',
+    opacity: colors.screenBg === '#111413' ? 0.95 : 1,
   },
   noImageContainer: {
     width: '100%',
@@ -759,5 +870,124 @@ const styles = createThemedStyles(() => ({
     color: colors.discount,
     fontSize: 12,
     fontWeight: '700',
+  },
+  // ─── Compact Gallery Card (New Home Design) ───
+  compactCardContainer: {
+    backgroundColor: colors.cardBg,
+    borderRadius: 20,
+    padding: 9,
+    borderWidth: 1,
+    borderColor: colors.border,
+    ...Platform.select({
+      ios: {
+        shadowColor: colors.shadow,
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: 0.05,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 2,
+      },
+      default: {},
+    }),
+  },
+  compactImageBox: {
+    width: '100%',
+    aspectRatio: 1,
+    backgroundColor: colors.softSurface,
+    borderRadius: 15,
+    overflow: 'hidden',
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 10,
+  },
+  compactFavoriteBtn: {
+    position: 'absolute',
+    top: 8,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.cardBg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...Platform.select({
+      ios: {
+        shadowColor: colors.shadow,
+        shadowOffset: { width: 0, height: 1 },
+        shadowOpacity: 0.08,
+        shadowRadius: 3,
+      },
+      android: {
+        elevation: 2,
+      },
+      default: {},
+    }),
+  },
+  compactFavRtl: {
+    left: 8,
+  },
+  compactFavLtr: {
+    right: 8,
+  },
+  compactDiscountPill: {
+    position: 'absolute',
+    bottom: 8,
+    backgroundColor: colors.accent,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  compactOutOfStockPill: {
+    position: 'absolute',
+    bottom: 8,
+    backgroundColor: colors.counterOverlayBg,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  compactDiscountRtl: {
+    right: 8,
+  },
+  compactDiscountLtr: {
+    left: 8,
+  },
+  compactDiscountText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  compactInfo: {
+    paddingTop: 10,
+    paddingHorizontal: 2,
+    paddingBottom: 2,
+  },
+  compactTitle: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: colors.textPrimary,
+    marginBottom: 6,
+  },
+  compactBottomRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  compactPrice: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: colors.primary,
+    flexShrink: 1,
+  },
+  compactRating: {
+    alignItems: 'center',
+    gap: 3,
+  },
+  compactRatingText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.textSecondary,
   },
 }));

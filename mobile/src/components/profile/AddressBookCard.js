@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, Platform } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { colors, createThemedStyles } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
 
 export default function AddressBookCard({
   addresses = [],
@@ -13,6 +14,7 @@ export default function AddressBookCard({
   onLocateOnMap,
 }) {
   const { t, i18n } = useTranslation();
+  useTheme();
   const isRTL = i18n.language?.startsWith('ar');
   const [showAll, setShowAll] = useState(false);
 
@@ -20,48 +22,24 @@ export default function AddressBookCard({
 
   return (
     <View style={styles.cardContainer}>
-      {/* Header Row */}
-      <View style={[styles.headerRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-        <View style={[styles.titleGroup, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-          <View style={[styles.iconWrap, isRTL ? { marginLeft: 10 } : { marginRight: 10 }]}>
-            <MaterialCommunityIcons name="map-marker-radius-outline" size={20} color={colors.blue} />
-          </View>
-          <View style={{ alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
-            <Text style={styles.cardTitle}>{t('profile.egyptianAddressBook', 'دفتر العناوين المصري')}</Text>
-            <Text style={styles.cardSubtitle}>
-              {t('profile.addressesCount', {
-                count: addresses.length,
-                defaultValue: `${addresses.length} عناوين مسجلة لسرعة التوصيل`,
-              })}
-            </Text>
-          </View>
-        </View>
-
-        <TouchableOpacity
-          accessible={true}
-          accessibilityRole="button"
-          onPress={onAddNewAddress}
-          style={[styles.addBtn, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
-          activeOpacity={0.8}
-        >
-          <MaterialCommunityIcons name="plus" size={15} color={colors.primary} />
-          <Text style={styles.addBtnText}>{t('profile.addAddress', 'إضافة عنوان جديد')}</Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Address List or Empty State */}
       {addresses.length === 0 ? (
         <View style={styles.emptyContainer}>
-          <View style={styles.emptyIconCircle}>
-            <MaterialCommunityIcons name="map-marker-plus-outline" size={28} color={colors.textMuted} />
+          {/* Top Row: Location Pin Circle + Title & Subtitle */}
+          <View style={[styles.emptyHeaderRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            <View style={styles.emptyIconCircle}>
+              <MaterialCommunityIcons name="map-marker-plus-outline" size={26} color={colors.primary} />
+            </View>
+            <View style={[styles.emptyTextCol, isRTL ? styles.emptyTextRtl : styles.emptyTextLtr]}>
+              <Text style={[styles.emptyTitle, { textAlign: isRTL ? 'right' : 'left' }]}>
+                {t('profile.noSavedAddressesTitle', 'لا توجد عناوين محفوظة بعد')}
+              </Text>
+              <Text style={[styles.emptySubtitle, { textAlign: isRTL ? 'right' : 'left' }]}>
+                {t('profile.noSavedAddressesSub', 'أضف عنوانك لسرعة التوصيل')}
+              </Text>
+            </View>
           </View>
-          <Text style={styles.emptyTitle}>
-            {isRTL ? 'لم تقم بحفظ أي عنوان بعد' : 'No Saved Addresses Yet'}
-          </Text>
-          <Text style={styles.emptySubtitle}>
-            {t('profile.noAddresses', 'لا توجد عناوين مسجلة. أضف عنوانك لاستخدامه تلقائياً في الشحن والدفع.')}
-          </Text>
 
+          {/* Bottom Side-by-Side Buttons */}
           <View style={[styles.emptyActionRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
             <TouchableOpacity
               accessible={true}
@@ -70,8 +48,9 @@ export default function AddressBookCard({
               onPress={onAddNewAddress}
               activeOpacity={0.85}
             >
-              <MaterialCommunityIcons name="plus-circle-outline" size={16} color={colors.white} />
-              <Text style={styles.emptyCtaText}>{t('profile.addAddress', 'إضافة عنوان جديد')}</Text>
+              <Text style={styles.emptyCtaText} numberOfLines={1}>
+                {t('profile.addAddress', 'إضافة عنوان جديد')}
+              </Text>
             </TouchableOpacity>
 
             {onLocateOnMap && (
@@ -82,8 +61,9 @@ export default function AddressBookCard({
                 onPress={onLocateOnMap}
                 activeOpacity={0.85}
               >
-                <MaterialCommunityIcons name="crosshairs-gps" size={16} color={colors.primary} />
-                <Text style={styles.mapPinCtaText}>{t('profile.locateOnMap', 'تحديد على الخريطة')}</Text>
+                <Text style={styles.mapPinCtaText} numberOfLines={1}>
+                  {t('profile.locateOnMap', 'تحديد على الخريطة')}
+                </Text>
               </TouchableOpacity>
             )}
           </View>
@@ -94,6 +74,9 @@ export default function AddressBookCard({
             <View key={`address-${addr.id}`} style={styles.addressItem}>
               <View style={[styles.itemHeader, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
                 <View style={[styles.labelGroup, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                  <View style={[styles.pinMiniWrap, isRTL ? { marginLeft: 8 } : { marginRight: 8 }]}>
+                    <MaterialCommunityIcons name="map-marker-outline" size={16} color={colors.primary} />
+                  </View>
                   <Text style={styles.addressLabel}>
                     {addr.label || t('profile.defaultDelivery', 'عنوان التوصيل')}
                   </Text>
@@ -187,188 +170,166 @@ export default function AddressBookCard({
   );
 }
 
-const styles = createThemedStyles(() => ({
+const styles = createThemedStyles((c, isDark) => ({
   cardContainer: {
-    backgroundColor: colors.cardBg,
-    borderRadius: 16,
+    backgroundColor: c.cardBg,
+    borderRadius: 24,
     marginHorizontal: 16,
     marginBottom: 12,
-    padding: 14,
+    padding: 18,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     ...Platform.select({
       ios: {
-        shadowColor: colors.shadow,
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
-        shadowRadius: 5,
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: isDark ? 0.25 : 0.05,
+        shadowRadius: 10,
       },
       android: {
-        elevation: 1,
+        elevation: 2,
       },
       default: {},
     }),
   },
-  headerRow: {
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  titleGroup: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  iconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: colors.blueSoft,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  cardTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  cardSubtitle: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    marginTop: 1,
-  },
-  addBtn: {
-    alignItems: 'center',
-    backgroundColor: colors.primarySoft,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 8,
-  },
-  addBtnText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.primary,
-    marginHorizontal: 3,
-  },
   emptyContainer: {
+    paddingVertical: 2,
+  },
+  emptyHeaderRow: {
     alignItems: 'center',
-    paddingVertical: 14,
   },
   emptyIconCircle: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: colors.screenBg,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: c.primarySoft,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 8,
+  },
+  emptyTextCol: {
+    flex: 1,
+  },
+  emptyTextRtl: {
+    marginRight: 14,
+  },
+  emptyTextLtr: {
+    marginLeft: 14,
   },
   emptyTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    marginBottom: 2,
+    fontSize: 15,
+    fontWeight: '800',
+    color: c.textPrimary,
+    marginBottom: 3,
   },
   emptySubtitle: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    maxWidth: '85%',
-    marginBottom: 12,
+    fontSize: 12.5,
+    color: c.textSecondary,
   },
   emptyActionRow: {
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
+    marginTop: 18,
   },
   emptyCtaBtn: {
-    flexDirection: 'row',
+    flex: 1,
     alignItems: 'center',
-    backgroundColor: colors.primary,
+    justifyContent: 'center',
+    backgroundColor: c.primaryCta,
     paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 8,
-    gap: 4,
+    paddingVertical: 13,
+    borderRadius: 14,
   },
   emptyCtaText: {
-    color: colors.white,
-    fontSize: 12,
-    fontWeight: '700',
+    color: '#FFFFFF',
+    fontSize: 13.5,
+    fontWeight: '800',
   },
   mapPinCtaBtn: {
-    flexDirection: 'row',
+    flex: 1,
     alignItems: 'center',
-    backgroundColor: colors.primarySoft,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 8,
-    gap: 4,
+    justifyContent: 'center',
+    backgroundColor: c.primarySoft,
+    paddingHorizontal: 12,
+    paddingVertical: 13,
+    borderRadius: 14,
   },
   mapPinCtaText: {
-    color: colors.primary,
-    fontSize: 12,
-    fontWeight: '700',
+    color: c.primary,
+    fontSize: 13.5,
+    fontWeight: '800',
   },
   listContainer: {
-    marginTop: 2,
+    gap: 10,
   },
   addressItem: {
-    backgroundColor: colors.screenBg,
-    borderRadius: 12,
-    padding: 10,
-    marginBottom: 8,
+    backgroundColor: c.screenBg,
+    borderRadius: 16,
+    padding: 12,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
   },
   itemHeader: {
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 4,
+    marginBottom: 6,
   },
   labelGroup: {
     alignItems: 'center',
     flex: 1,
   },
+  pinMiniWrap: {
+    width: 28,
+    height: 28,
+    borderRadius: 9,
+    backgroundColor: c.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   addressLabel: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
-    color: colors.textPrimary,
+    color: c.textPrimary,
   },
   defaultBadge: {
-    backgroundColor: colors.primarySoft,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 4,
+    backgroundColor: c.primarySoft,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
   },
   defaultBadgeText: {
-    fontSize: 9,
+    fontSize: 10,
     fontWeight: '800',
-    color: colors.primary,
+    color: c.primary,
   },
   setDefaultBtn: {
     paddingHorizontal: 6,
-    paddingVertical: 1,
+    paddingVertical: 2,
   },
   setDefaultText: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: '700',
-    color: colors.textSecondary,
-    textDecorationLine: 'underline',
+    color: c.accentText,
   },
   actionsGroup: {
     alignItems: 'center',
   },
   actionIconBtn: {
-    padding: 4,
+    padding: 5,
+    borderRadius: 8,
+    backgroundColor: c.cardBg,
+    borderWidth: 1,
+    borderColor: c.border,
   },
   recipientText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
-    color: colors.textSecondary,
+    color: c.textSecondary,
     marginBottom: 2,
   },
   addressDetailText: {
-    fontSize: 11,
-    color: colors.textPrimary,
-    lineHeight: 16,
+    fontSize: 12,
+    color: c.textPrimary,
+    lineHeight: 18,
   },
   showMoreBtn: {
     flexDirection: 'row',
@@ -378,8 +339,8 @@ const styles = createThemedStyles(() => ({
     gap: 4,
   },
   showMoreText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
-    color: colors.primary,
+    color: c.primary,
   },
 }));

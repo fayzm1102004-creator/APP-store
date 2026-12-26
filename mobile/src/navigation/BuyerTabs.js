@@ -63,6 +63,7 @@ export default function BuyerTabs() {
         name="Categories"
         component={CategoriesScreen}
         options={{
+          headerShown: false,
           title: t('buyer.categories'),
           tabBarIcon: ({ color, focused }) => (
             <MaterialCommunityIcons
@@ -77,6 +78,7 @@ export default function BuyerTabs() {
         name="Cart"
         component={CartScreen}
         options={{
+          headerShown: false,
           title: t('buyer.cart'),
           tabBarBadge: totalCount > 0 ? totalCount : undefined,
           tabBarIcon: ({ color, focused }) => (
@@ -100,6 +102,7 @@ export default function BuyerTabs() {
           },
         })}
         options={{
+          headerShown: false,
           title: t('buyer.myOrders'),
           tabBarIcon: ({ color, focused }) => (
             <MaterialCommunityIcons
@@ -122,7 +125,8 @@ export default function BuyerTabs() {
           },
         })}
         options={{
-          title: t('profile.title'),
+          headerShown: false,
+          title: t('nav.profile', t('profile.title')),
           tabBarIcon: ({ color, focused }) => (
             <MaterialCommunityIcons
               name={focused ? 'account' : 'account-outline'}

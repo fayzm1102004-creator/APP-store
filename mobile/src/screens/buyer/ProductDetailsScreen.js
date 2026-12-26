@@ -1,5 +1,4 @@
-import tw from '../../theme/tw';
-import React, { useState, useEffect, useContext, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useContext, useCallback, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -10,9 +9,11 @@ import {
   Platform,
   ToastAndroid,
   Alert,
-  Linking,
+  Share,
+  StatusBar,
 } from 'react-native';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
@@ -26,48 +27,74 @@ import {
 import ReviewModal from '../../components/ReviewModal';
 import { formatCurrency } from '../../utils/currency';
 import { getImageUrl } from '../../utils/imageUrl';
-import { getCategoryIconName } from '../../utils/categoryIcons';
 import { CartContext } from '../../context/CartContext';
 import { AuthContext } from '../../context/AuthContext';
 import { useWishlist } from '../../context/WishlistContext';
 import ProductCard from '../../components/ProductCard';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
-import { colors } from '../../theme/colors';
+import { colors, createThemedStyles } from '../../theme/colors';
 import { useTheme } from '../../context/ThemeContext';
-import { shadows } from '../../theme/shadows';
-import { LinearGradient } from 'expo-linear-gradient';
-import { themeHex } from '../../theme/colors';
 
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-
-const isCreatedWithinLast7Days = (createdAt) => {
-  if (!createdAt) return false;
-  const createdTime = new Date(createdAt).getTime();
-  if (Number.isNaN(createdTime)) return false;
-  const ageMs = Date.now() - createdTime;
-  return ageMs >= 0 && ageMs <= SEVEN_DAYS_MS;
+const COLOR_HEX_MAP = {
+  black: '#181A18',
+  أسود: '#181A18',
+  اسود: '#181A18',
+  white: '#FAF9F6',
+  أبيض: '#FAF9F6',
+  ابيض: '#FAF9F6',
+  ivory: '#EDEAE0',
+  عاجي: '#EDEAE0',
+  'عاجي طبيعي': '#EDEAE0',
+  beige: '#E6DCCB',
+  بيج: '#E6DCCB',
+  green: '#113932',
+  أخضر: '#113932',
+  اخضر: '#113932',
+  زيتي: '#3A5A40',
+  olive: '#3A5A40',
+  navy: '#1B2A4A',
+  كحلي: '#1B2A4A',
+  blue: '#2563EB',
+  أزرق: '#2563EB',
+  ازرق: '#2563EB',
+  red: '#C43E3E',
+  أحمر: '#C43E3E',
+  احمر: '#C43E3E',
+  burgundy: '#6B1D2A',
+  نبيتي: '#6B1D2A',
+  brown: '#6B4423',
+  بني: '#6B4423',
+  gray: '#858C88',
+  grey: '#858C88',
+  رمادي: '#858C88',
+  رصاصي: '#858C88',
+  gold: '#D99B26',
+  ذهبي: '#D99B26',
+  pink: '#E89EB8',
+  وردي: '#E89EB8',
+  بينك: '#E89EB8',
+  orange: '#D95D39',
+  برتقالي: '#D95D39',
 };
 
-const cardShadow = Platform.select({
-  ios: {
-    shadowColor: colors.shadow,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-  },
-  android: {
-    elevation: 1,
-  },
-  default: {},
-});
+const resolveSwatchHex = (colorLabel) => {
+  if (!colorLabel) return '#858C88';
+  const normalized = String(colorLabel).trim().toLowerCase();
+  if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(normalized)) return normalized;
+  if (COLOR_HEX_MAP[normalized]) return COLOR_HEX_MAP[normalized];
+  for (const [key, hex] of Object.entries(COLOR_HEX_MAP)) {
+    if (normalized.includes(key)) return hex;
+  }
+  return '#113932';
+};
 
 export default function ProductDetailsScreen({ route, navigation }) {
-  useTheme();
+  const { isDark } = useTheme();
   const { t, i18n } = useTranslation();
-  const isRTL = i18n?.language === 'ar';
+  const isRTL = i18n?.language?.startsWith('ar');
   const insets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
-  const galleryHeight = Math.round(screenWidth * 1.1);
+  const galleryHeight = Math.min(Math.round(screenWidth * 0.96), 410);
 
   const { getQuantity, setQuantity } = useContext(CartContext);
   const { isWishlisted, toggleWishlist } = useWishlist();
@@ -96,6 +123,7 @@ export default function ProductDetailsScreen({ route, navigation }) {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const galleryListRef = useRef(null);
   const [selectedQty, setSelectedQty] = useState(1);
+  const [activeTab, setActiveTab] = useState('description'); // 'description' | 'specs' | 'reviews'
   const [descExpanded, setDescExpanded] = useState(false);
   const [isDescTruncated, setIsDescTruncated] = useState(false);
   const [similarProducts, setSimilarProducts] = useState([]);
@@ -109,6 +137,32 @@ export default function ProductDetailsScreen({ route, navigation }) {
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [selectedVariant, setSelectedVariant] = useState(null);
 
+  const fetchDetails = useCallback(async () => {
+    if (!productId) {
+      setError(true);
+      setLoading(false);
+      return;
+    }
+    try {
+      setError(false);
+      if (!product) {
+        setLoading(true);
+      }
+      const res = await getProductById(productId);
+      if (res.data) {
+        setProduct(res.data);
+        setActiveImageIndex(0);
+      }
+    } catch (err) {
+      console.error('Failed to load product details', err);
+      if (!product) {
+        setError(true);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [productId]);
+
   const fetchReviews = useCallback(async (pageOverride, sortOverride) => {
     if (!productId) return;
     try {
@@ -117,7 +171,7 @@ export default function ProductDetailsScreen({ route, navigation }) {
       const targetSort = sortOverride ?? reviewSort;
       const res = await getProductReviews(productId, targetPage, 5, targetSort);
       setReviewsData(res?.data);
-    } catch (_err) {
+    } catch {
       // ignore
     } finally {
       setLoadingReviews(false);
@@ -130,7 +184,7 @@ export default function ProductDetailsScreen({ route, navigation }) {
       const res = await getReviewEligibility(productId);
       setEligibilityData(res?.data || null);
       setCanReview(res?.data?.canReview === true);
-    } catch (_err) {
+    } catch {
       setEligibilityData(null);
       setCanReview(false);
     }
@@ -198,6 +252,12 @@ export default function ProductDetailsScreen({ route, navigation }) {
     });
   }, [fetchReviews, checkCanReview]);
 
+  useEffect(() => {
+    Promise.resolve().then(() => {
+      fetchDetails();
+    });
+  }, [fetchDetails]);
+
   // Initialize selected variant when product variants load
   useEffect(() => {
     if (product?.variants && product.variants.length > 0) {
@@ -210,7 +270,6 @@ export default function ProductDetailsScreen({ route, navigation }) {
 
   const cartQty = product?.id != null ? getQuantity(product.id, selectedVariant?.id) : 0;
 
-  // Keep selectedQty synced when item is already in cart
   useEffect(() => {
     Promise.resolve().then(() => {
       if (cartQty > 0) {
@@ -221,37 +280,7 @@ export default function ProductDetailsScreen({ route, navigation }) {
     });
   }, [cartQty, product?.stock, selectedVariant, selectedQty]);
 
-  const fetchDetails = useCallback(async () => {
-    if (!productId) {
-      setError(true);
-      setLoading(false);
-      return;
-    }
-    try {
-      setError(false);
-      if (!product) {
-        setLoading(true);
-      }
-      const res = await getProductById(productId);
-      if (res.data) {
-        setProduct(res.data);
-        setActiveImageIndex(0);
-      }
-    } catch (err) {
-      console.error('Failed to load product details', err);
-      if (!product) {
-        setError(true);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [productId]);
-
-  useEffect(() => {
-    fetchDetails();
-  }, [fetchDetails]);
-
-  // Fetch similar products from the same category, excluding current product
+  // Fetch similar products from the same category
   useEffect(() => {
     let isMounted = true;
     const fetchSimilar = async () => {
@@ -276,104 +305,83 @@ export default function ProductDetailsScreen({ route, navigation }) {
     };
   }, [product?.id, product?.categoryId]);
 
+  // Extract distinct colors and sizes from variants
+  const productVariants = product?.variants;
+  const variantColors = useMemo(() => {
+    if (!Array.isArray(productVariants)) return [];
+    const seen = new Set();
+    const list = [];
+    for (const v of productVariants) {
+      if (v.color && !seen.has(v.color)) {
+        seen.add(v.color);
+        list.push(v.color);
+      }
+    }
+    return list;
+  }, [productVariants]);
+
+  const variantSizes = useMemo(() => {
+    if (!Array.isArray(productVariants)) return [];
+    const seen = new Set();
+    const list = [];
+    for (const v of productVariants) {
+      if (v.size && !seen.has(v.size)) {
+        seen.add(v.size);
+        list.push(v.size);
+      }
+    }
+    return list;
+  }, [productVariants]);
+
+  const handleSelectColor = (colorVal) => {
+    if (!Array.isArray(product?.variants)) return;
+    const exact =
+      product.variants.find(
+        (v) => v.color === colorVal && (!selectedVariant?.size || v.size === selectedVariant.size)
+      ) || product.variants.find((v) => v.color === colorVal);
+    if (exact) setSelectedVariant(exact);
+  };
+
+  const handleSelectSize = (sizeVal) => {
+    if (!Array.isArray(product?.variants)) return;
+    const exact =
+      product.variants.find(
+        (v) => v.size === sizeVal && (!selectedVariant?.color || v.color === selectedVariant.color)
+      ) || product.variants.find((v) => v.size === sizeVal);
+    if (exact) setSelectedVariant(exact);
+  };
+
   // Loading Skeleton
   if (loading && !product) {
     return (
-      <View style={[tw`flex-1`, { backgroundColor: colors.screenBg }]}>
-        <View
-          style={{
-            width: screenWidth,
-            height: galleryHeight,
-            backgroundColor: colors.skeletonBg,
-          }}
-        />
-        <View
-          style={[
-            tw`rounded-2xl`,
-            {
-              margin: 12,
-              padding: 16,
-              backgroundColor: colors.cardBg,
-            },
-          ]}
-        >
-          <View
-            style={{
-              width: 140,
-              height: 28,
-              borderRadius: 8,
-              marginBottom: 12,
-              backgroundColor: colors.skeletonBg,
-            }}
-          />
-          <View
-            style={{
-              width: '85%',
-              height: 20,
-              borderRadius: 6,
-              marginBottom: 8,
-              backgroundColor: colors.skeletonBg,
-            }}
-          />
-          <View
-            style={{
-              width: '60%',
-              height: 20,
-              borderRadius: 6,
-              marginBottom: 16,
-              backgroundColor: colors.skeletonBg,
-            }}
-          />
-          <View
-            style={{
-              width: '100%',
-              height: 80,
-              borderRadius: 8,
-              backgroundColor: colors.skeletonBg,
-            }}
-          />
+      <View style={styles.root}>
+        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.softSurface} />
+        <View style={{ width: screenWidth, height: galleryHeight, backgroundColor: colors.softSurface }} />
+        <View style={styles.skeletonSheet}>
+          <View style={[styles.skeletonLine, { width: 140, height: 24, marginBottom: 12 }]} />
+          <View style={[styles.skeletonLine, { width: '82%', height: 22, marginBottom: 8 }]} />
+          <View style={[styles.skeletonLine, { width: '55%', height: 18, marginBottom: 16 }]} />
+          <View style={[styles.skeletonLine, { width: '100%', height: 84 }]} />
         </View>
       </View>
     );
   }
 
-  // Error State with Retry
+  // Error State
   if (error || !product) {
     return (
-      <View
-        style={[
-          tw`flex-1 items-center justify-center`,
-          { padding: 24, backgroundColor: colors.screenBg },
-        ]}
-      >
-        <MaterialCommunityIcons
-          name="alert-circle-outline"
-          size={48}
-          color={colors.discount}
-        />
-        <Text
-          style={[
-            tw`text-base font-semibold text-center`,
-            { marginTop: 12, marginBottom: 16, color: colors.textPrimary },
-          ]}
-        >
-          {t('product.loadError')}
-        </Text>
-        <TouchableOpacity accessible={true} accessibilityRole="button"
+      <View style={styles.errorContainer}>
+        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.screenBg} />
+        <MaterialCommunityIcons name="alert-circle-outline" size={48} color={colors.discount} />
+        <Text style={styles.errorText}>{t('product.loadError')}</Text>
+        <TouchableOpacity
+          accessible={true}
+          accessibilityRole="button"
           activeOpacity={0.8}
           onPress={fetchDetails}
-          style={[
-            tw`rounded-xl items-center justify-center`,
-            {
-              minHeight: 44,
-              paddingHorizontal: 24,
-              backgroundColor: colors.primary,
-            },
-          ]}
+          style={styles.retryBtn}
         >
-          <Text style={[tw`font-bold text-sm`, { color: colors.white }]}>
-            {t('common.retry')}
-          </Text>
+          <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
         </TouchableOpacity>
       </View>
     );
@@ -382,13 +390,19 @@ export default function ProductDetailsScreen({ route, navigation }) {
   const rawImages = Array.isArray(product.imageUrls)
     ? product.imageUrls.map((u) => getImageUrl(u)).filter(Boolean)
     : [];
-  const effectivePrice = selectedVariant?.priceOverride != null ? selectedVariant.priceOverride : (Number(product.price) || 0);
+  const effectivePrice =
+    selectedVariant?.priceOverride != null
+      ? selectedVariant.priceOverride
+      : Number(product.price) || 0;
   const stock = selectedVariant
-    ? (typeof selectedVariant.stock === 'number' ? selectedVariant.stock : 0)
-    : (typeof product.stock === 'number' ? product.stock : 0);
+    ? typeof selectedVariant.stock === 'number'
+      ? selectedVariant.stock
+      : 0
+    : typeof product.stock === 'number'
+      ? product.stock
+      : 0;
   const isOutOfStock = stock <= 0;
   const isLowStock = stock > 0 && stock <= 5;
-  const isNew = isCreatedWithinLast7Days(product.createdAt);
 
   const hasRealDiscount =
     typeof product.oldPrice === 'number' &&
@@ -403,15 +417,39 @@ export default function ProductDetailsScreen({ route, navigation }) {
     : null;
 
   const categoryKey = product.categoryKey || '';
+  const categoryLabel = categoryKey
+    ? t(`categories.${categoryKey}`, { defaultValue: categoryKey })
+    : '';
   const descriptionText = product.description || '';
-  const showReadMoreToggle = isDescTruncated || descriptionText.length > 160;
+  const showReadMoreToggle = isDescTruncated || descriptionText.length > 220;
 
-  const handleCategoryNavigate = () => {
-    if (!categoryKey) return;
-    navigation.navigate('BuyerRoot', {
-      screen: 'Catalog',
-      params: { categoryKey },
-    });
+  const ratingAvg = Number(
+    reviewsData?.ratingAverage ??
+      reviewsData?.averageRating ??
+      product.averageRating ??
+      product.ratingAverage ??
+      0
+  );
+  const reviewsCount = Number(
+    reviewsData?.totalReviews ??
+      reviewsData?.ratingCount ??
+      product.reviewsCount ??
+      product.ratingCount ??
+      0
+  );
+
+  const handleShare = async () => {
+    try {
+      await Share.share({
+        message: t('product.shareProductMessage', {
+          name: product.name,
+          price: formatCurrency(effectivePrice),
+          defaultValue: `${product.name} - ${formatCurrency(effectivePrice)}`,
+        }),
+      });
+    } catch {
+      // ignore cancelled share
+    }
   };
 
   const handleQtyDecrease = () => {
@@ -464,7 +502,6 @@ export default function ProductDetailsScreen({ route, navigation }) {
     }
     if (isOutOfStock) return;
     const qty = Math.min(stock, Math.max(1, selectedQty));
-    // "Buy now" opens Checkout with only this product, selected variant and quantity
     navigation.navigate('Checkout', {
       buyNowItem: {
         product,
@@ -474,1115 +511,826 @@ export default function ProductDetailsScreen({ route, navigation }) {
     });
   };
 
-  const effectiveQty = isOutOfStock ? 0 : Math.min(stock, Math.max(1, cartQty > 0 ? cartQty : selectedQty));
+  const effectiveQty = isOutOfStock
+    ? 0
+    : Math.min(stock, Math.max(1, cartQty > 0 ? cartQty : selectedQty));
   const lineTotal = (Number(effectivePrice) || 0) * (effectiveQty || 1);
 
   return (
-    <View style={[tw`flex-1`, { backgroundColor: colors.screenBg }]}>
+    <View style={styles.root}>
+      <StatusBar
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={colors.softSurface}
+      />
+
       <ScrollView
-        style={tw`flex-1`}
-        contentContainerStyle={{ paddingBottom: 36 }}
+        style={styles.scrollView}
+        contentContainerStyle={{ paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}
       >
-        {/* 1. Swipeable Image Gallery with "1/4" counter & fixed height to prevent layout jump */}
-        <View
-          style={{
-            width: screenWidth,
-            height: galleryHeight,
-            backgroundColor: colors.placeholderBg,
-            position: 'relative',
-          }}
+        {/* ─── 1. Soft Sage / Forest-Gradient Hero Image Gallery ─── */}
+        <LinearGradient
+          colors={isDark ? ['#1D2623', '#151B19'] : [colors.softSurface, colors.softSurface]}
+          style={[styles.heroGallery, { width: screenWidth, height: galleryHeight }]}
         >
+          {/* Floating Back + Share & Heart Controls */}
+          <View
+            style={[
+              styles.floatingTopBar,
+              {
+                top: Math.max(insets.top, Platform.OS === 'android' ? 14 : 12) + 4,
+                flexDirection: isRTL ? 'row-reverse' : 'row',
+              },
+            ]}
+          >
+            <TouchableOpacity
+              accessible={true}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.back', 'رجوع')}
+              onPress={() => navigation.goBack()}
+              style={styles.floatingCircleBtn}
+              activeOpacity={0.8}
+            >
+              <MaterialCommunityIcons
+                name={isRTL ? 'arrow-right' : 'arrow-left'}
+                size={21}
+                color={colors.textPrimary}
+              />
+            </TouchableOpacity>
+
+            <View style={[styles.floatingEndGroup, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel={t('common.share', 'مشاركة')}
+                onPress={handleShare}
+                style={styles.floatingCircleBtn}
+                activeOpacity={0.8}
+              >
+                <MaterialCommunityIcons name="share-variant-outline" size={20} color={colors.textPrimary} />
+              </TouchableOpacity>
+
+              <AnimatedPressable
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel={isFav ? t('wishlist.removeFromWishlist') : t('wishlist.title')}
+                scaleTo={0.88}
+                onPress={handleToggleWishlist}
+                style={[styles.floatingCircleBtn, isFav && styles.floatingHeartActive]}
+              >
+                <MaterialCommunityIcons
+                  name={isFav ? 'heart' : 'heart-outline'}
+                  size={20}
+                  color={isFav ? '#FFFFFF' : colors.textPrimary}
+                />
+              </AnimatedPressable>
+            </View>
+          </View>
+
+          {/* Swipeable Product Images */}
           {rawImages.length > 0 ? (
-            <>
-              <FlatList
-                ref={galleryListRef}
-                data={rawImages}
-                horizontal
-                initialNumToRender={2}
-                maxToRenderPerBatch={2}
-                windowSize={3}
-                removeClippedSubviews={Platform.OS === 'android'}
-                pagingEnabled
-                showsHorizontalScrollIndicator={false}
-                keyExtractor={(uri, idx) => `${uri}-${idx}`}
-                getItemLayout={(_, index) => ({
-                  length: screenWidth,
-                  offset: screenWidth * index,
-                  index,
-                })}
-                onMomentumScrollEnd={(e) => {
-                  const offsetX = e.nativeEvent.contentOffset.x;
-                  const idx = Math.round(offsetX / screenWidth);
-                  setActiveImageIndex(Math.max(0, Math.min(rawImages.length - 1, idx)));
-                }}
-                renderItem={({ item: uri }) => (
+            <FlatList
+              ref={galleryListRef}
+              data={rawImages}
+              horizontal
+              initialNumToRender={2}
+              maxToRenderPerBatch={2}
+              windowSize={3}
+              removeClippedSubviews={Platform.OS === 'android'}
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              keyExtractor={(uri, idx) => `${uri}-${idx}`}
+              getItemLayout={(_, index) => ({
+                length: screenWidth,
+                offset: screenWidth * index,
+                index,
+              })}
+              onMomentumScrollEnd={(e) => {
+                const offsetX = e.nativeEvent.contentOffset.x;
+                const idx = Math.round(offsetX / screenWidth);
+                setActiveImageIndex(Math.max(0, Math.min(rawImages.length - 1, idx)));
+              }}
+              renderItem={({ item: uri }) => (
+                <View style={[styles.gallerySlide, { width: screenWidth, height: galleryHeight }]}>
                   <Image
                     source={{ uri }}
-                    style={{ width: screenWidth, height: galleryHeight }}
-                    contentFit="cover"
+                    style={styles.galleryImage}
+                    contentFit="contain"
                     transition={150}
                     cachePolicy="memory-disk"
                   />
-                )}
-              />
-
-              {/* "1/4" Image Counter */}
-              <View
-                style={[
-                  tw`absolute rounded-full`,
-                  {
-                    bottom: 12,
-                    right: 12,
-                    paddingHorizontal: 12,
-                    paddingVertical: 4,
-                    backgroundColor: colors.counterOverlayBg,
-                  },
-                ]}
-              >
-                <Text style={[tw`text-xs font-bold`, { color: colors.white }]}>
-                  {`${activeImageIndex + 1}/${rawImages.length}`}
-                </Text>
-              </View>
-            </>
+                </View>
+              )}
+            />
           ) : (
-            <View style={tw`w-full h-full items-center justify-center`}>
-              <MaterialCommunityIcons
-                name="image-off-outline"
-                size={48}
-                color={colors.textSecondary}
-              />
-              <Text
-                style={[
-                  tw`text-sm`,
-                  { marginTop: 8, color: colors.textSecondary },
+            <View style={styles.noImageBox}>
+              <MaterialCommunityIcons name="image-off-outline" size={48} color={colors.textSecondary} />
+              <Text style={styles.noImageLabel}>{t('common.noImage')}</Text>
+            </View>
+          )}
+
+          {/* Centered Floating Thumbnail Strip */}
+          {rawImages.length > 1 && (
+            <View style={styles.thumbStripOverlay}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={[
+                  styles.thumbStripContent,
+                  { flexDirection: isRTL ? 'row-reverse' : 'row' },
                 ]}
               >
-                {t('common.noImage')}
-              </Text>
+                {rawImages.map((uri, idx) => {
+                  const isSelected = idx === activeImageIndex;
+                  return (
+                    <TouchableOpacity
+                      key={`thumb-${uri}-${idx}`}
+                      accessible={true}
+                      accessibilityRole="button"
+                      activeOpacity={0.85}
+                      onPress={() => {
+                        setActiveImageIndex(idx);
+                        galleryListRef.current?.scrollToIndex?.({ index: idx, animated: true });
+                      }}
+                      style={[
+                        styles.thumbItem,
+                        isSelected && styles.thumbItemActive,
+                      ]}
+                    >
+                      <Image
+                        source={{ uri }}
+                        style={styles.thumbImage}
+                        contentFit="contain"
+                        cachePolicy="memory-disk"
+                      />
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
             </View>
           )}
+        </LinearGradient>
 
-          {/* Top-left stacked badges ("Новинка") */}
-          {isNew && (
-            <View
-              style={[
-                tw`absolute rounded-md`,
-                {
-                  top: 12,
-                  left: 12,
-                  paddingHorizontal: 8,
-                  paddingVertical: 4,
-                  backgroundColor: colors.newBadge,
-                },
-              ]}
-            >
-              <Text style={[tw`text-xs font-bold`, { color: colors.white }]}>
-                {t('product.newBadge')}
-              </Text>
-            </View>
-          )}
-        </View>
-
-        {/* Interactive Thumbnail Strip when multiple images exist */}
-        {rawImages.length > 1 && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ paddingHorizontal: 12, paddingTop: 10, paddingBottom: 2 }}
-          >
-            {rawImages.map((uri, idx) => {
-              const isSelected = idx === activeImageIndex;
-              return (
-                <TouchableOpacity accessible={true} accessibilityRole="button"
-                  key={`thumb-${uri}-${idx}`}
-                  activeOpacity={0.8}
-                  onPress={() => {
-                    setActiveImageIndex(idx);
-                    galleryListRef.current?.scrollToIndex?.({ index: idx, animated: true });
-                  }}
-                  style={[
-                    tw`rounded-xl overflow-hidden mr-2`,
-                    {
-                      width: 56,
-                      height: 56,
-                      borderWidth: isSelected ? 2 : 1,
-                      borderColor: isSelected ? colors.primary : colors.border,
-                      backgroundColor: colors.placeholderBg,
-                    },
-                  ]}
-                >
-                  <Image
-                    source={{ uri }}
-                    style={tw`w-full h-full`}
-                    contentFit="cover"
-                    cachePolicy="memory-disk"
-                  />
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        )}
-
-        {/* Main Info Card */}
-        <View
-          style={[
-            cardShadow,
-            {
-              marginHorizontal: 8,
-              marginTop: 8,
-              padding: 16,
-              borderRadius: 16,
-              backgroundColor: colors.cardBg,
-            },
-          ]}
-        >
-          {/* 2. Price block: Big bold price, struck-through old price & red "-23%" badge */}
-          <View style={[tw`flex-row flex-wrap items-baseline`, { marginBottom: 8 }]}>
-            <Text
-              style={[
-                tw`font-bold`,
-                {
-                  fontSize: 24,
-                  lineHeight: 30,
-                  marginRight: 8,
-                  color: colors.textPrimary,
-                },
-              ]}
-            >
-              {formatCurrency(effectivePrice)}
-            </Text>
-
-            {hasRealDiscount && (
-              <>
-                <Text
-                  style={[
-                    tw`text-base`,
-                    {
-                      marginRight: 8,
-                      color: colors.oldPrice,
-                      textDecorationLine: 'line-through',
-                    },
-                  ]}
-                >
-                  {formatCurrency(product.oldPrice)}
+        {/* ─── 2. Rounded Product Details Sheet ─── */}
+        <View style={styles.contentSheet}>
+          <View style={styles.sheetHandle} />
+          {/* Store Pill & Rating Pill Row */}
+          <View style={[styles.metaBadgesRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            {product.sellerName ? (
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                activeOpacity={product.sellerId ? 0.75 : 1}
+                disabled={!product.sellerId}
+                onPress={() => {
+                  if (product.sellerId) {
+                    navigation.navigate('SellerStore', {
+                      sellerId: product.sellerId,
+                      sellerName: product.sellerName,
+                    });
+                  }
+                }}
+                style={[styles.storePill, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+              >
+                <Text style={styles.storePillText} numberOfLines={1}>
+                  {product.sellerName}
                 </Text>
-                {discountPercent != null && discountPercent > 0 && (
-                  <View
-                    style={[
-                      tw`rounded-md`,
-                      {
-                        paddingHorizontal: 8,
-                        paddingVertical: 4,
-                        backgroundColor: colors.discount,
-                      },
-                    ]}
-                  >
-                    <Text style={[tw`text-xs font-bold`, { color: colors.white }]}>
-                      {`-${discountPercent}%`}
-                    </Text>
-                  </View>
-                )}
-              </>
+                <MaterialCommunityIcons name="check" size={14} color={colors.primary} />
+              </TouchableOpacity>
+            ) : (
+              <View />
             )}
+
+            <TouchableOpacity
+              accessible={true}
+              accessibilityRole="button"
+              activeOpacity={0.75}
+              onPress={() => setActiveTab('reviews')}
+              style={[styles.ratingPill, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+            >
+              <MaterialCommunityIcons name="star" size={15} color={colors.star} />
+              <Text style={styles.ratingPillScore}>
+                {ratingAvg > 0 ? ratingAvg.toFixed(1) : t('product.newBadge')}
+              </Text>
+              {reviewsCount > 0 && (
+                <Text style={styles.ratingPillCount}>({reviewsCount})</Text>
+              )}
+            </TouchableOpacity>
           </View>
 
-          {/* 3. Product Name (up to 3 lines) */}
-          <Text
-            numberOfLines={3}
-            ellipsizeMode="tail"
-            style={[
-              tw`font-bold`,
-              {
-                fontSize: 18,
-                lineHeight: 24,
-                marginBottom: 12,
-                color: colors.textPrimary,
-              },
-            ]}
-          >
+          {/* Product Title */}
+          <Text style={[styles.productTitle, { textAlign: isRTL ? 'right' : 'left' }]}>
             {product.name}
           </Text>
 
-          {/* Rating and Reviews Count Badge */}
-          <View style={tw`flex-row items-center mb-3`}>
-            <View style={tw`flex-row items-center`}>
-              <MaterialCommunityIcons name="star" size={18} color={themeHex('#F59E0B')} />
-              <Text style={[tw`font-bold text-sm ml-1`, { color: colors.textPrimary }]}>
-                {product.averageRating > 0 ? Number(product.averageRating).toFixed(1) : t('product.newBadge')}
-              </Text>
+          {/* Subtitle: Category & Stock */}
+          <Text style={[styles.productSubtitle, { textAlign: isRTL ? 'right' : 'left' }]}>
+            {[
+              categoryLabel,
+              isOutOfStock
+                ? t('product.outOfStock')
+                : isLowStock
+                  ? t('product.lowStock', { count: stock })
+                  : t('product.inStock'),
+            ]
+              .filter(Boolean)
+              .join(' • ')}
+          </Text>
+
+          {/* Price Row + Save Badge */}
+          <View style={[styles.priceRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            <View style={[styles.priceGroup, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+              <Text style={styles.currentPrice}>{formatCurrency(effectivePrice)}</Text>
+              {hasRealDiscount && (
+                <Text style={styles.oldPrice}>{formatCurrency(product.oldPrice)}</Text>
+              )}
             </View>
-            <Text style={[tw`text-xs ml-2`, { color: colors.textSecondary }]}>
-              {product.reviewsCount > 0 ? t('product.ratingsCount', { count: product.reviewsCount }) : t('product.noReviewsYet')}
-            </Text>
-          </View>
 
-          {/* Category chip + Stock status row */}
-          <View style={[tw`flex-row flex-wrap items-center justify-between`, { marginBottom: 12 }]}>
-            {categoryKey ? (
-              <TouchableOpacity accessible={true} accessibilityRole="button"
-                activeOpacity={0.75}
-                onPress={handleCategoryNavigate}
-                style={[
-                  tw`flex-row items-center rounded-full`,
-                  {
-                    minHeight: 36,
-                    paddingHorizontal: 12,
-                    paddingVertical: 4,
-                    backgroundColor: colors.primarySoft,
-                  },
-                ]}
-              >
-                <MaterialCommunityIcons
-                  name={getCategoryIconName(categoryKey)}
-                  size={16}
-                  color={colors.primary}
-                />
-                <Text
-                  style={[
-                    tw`text-xs font-semibold`,
-                    { marginLeft: 4, color: colors.primary },
-                  ]}
-                >
-                  {t(`categories.${categoryKey}`, { defaultValue: categoryKey })}
-                </Text>
-              </TouchableOpacity>
-            ) : <View />}
-
-            {/* Stock Status ("В наличии" green / "Осталось N шт." red / "Нет в наличии" red) */}
-            <View style={tw`flex-row items-center`}>
-              <MaterialCommunityIcons
-                name={isOutOfStock ? 'close-circle-outline' : 'check-circle-outline'}
-                size={16}
-                color={isOutOfStock || isLowStock ? colors.discount : colors.newBadge}
-              />
-              <Text
-                style={[
-                  tw`text-xs font-bold`,
-                  {
-                    marginLeft: 4,
-                    color: isOutOfStock || isLowStock ? colors.discount : colors.newBadge,
-                  },
-                ]}
-              >
-                {isOutOfStock
-                  ? t('product.outOfStock')
-                  : isLowStock
-                    ? t('product.lowStock', { count: stock })
-                    : t('product.inStock')}
-              </Text>
-            </View>
-          </View>
-
-          {/* Open-Box Inspection Badge (GAP-BUY-01) */}
-          {product.allowInspection !== false && (
-            <View
-              style={[
-                tw`flex-row items-center p-3 rounded-2xl mb-3 border`,
-                { backgroundColor: colors.successSoft, borderColor: colors.primaryBorder },
-              ]}
-            >
-              <MaterialCommunityIcons name="shield-check" size={22} color={colors.success} />
-              <View style={tw`ml-2.5 flex-1`}>
-                <Text style={[tw`font-bold text-xs`, { color: colors.success }]}>
-                  {t('product.allowInspectionTitle')}
-                </Text>
-                <Text style={[tw`text-[11px] mt-0.5`, { color: colors.textSecondary }]}>
-                  {t('product.allowInspectionDesc')}
+            {hasRealDiscount && discountPercent > 0 && (
+              <View style={styles.savePill}>
+                <Text style={styles.savePillText}>
+                  {t('product.savePercent', {
+                    percent: discountPercent,
+                    defaultValue: `وفّر ${discountPercent}%`,
+                  })}
                 </Text>
               </View>
+            )}
+          </View>
+
+          <View style={styles.sectionDivider} />
+
+          {/* ─── 3. Variant Selectors (Color Swatches & Size Chips) ─── */}
+          {variantColors.length > 0 && (
+            <View style={styles.variantBlock}>
+              <View style={[styles.variantHeaderRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                <Text style={styles.variantLabel}>
+                  {t('product.colorLabel', 'اللون:')}{' '}
+                  <Text style={styles.variantSelectedValue}>{selectedVariant?.color || variantColors[0]}</Text>
+                </Text>
+              </View>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={[
+                  styles.swatchesRow,
+                  { flexDirection: isRTL ? 'row-reverse' : 'row' },
+                ]}
+              >
+                {variantColors.map((col) => {
+                  const isSelected = selectedVariant?.color === col;
+                  const swatchHex = resolveSwatchHex(col);
+                  return (
+                    <TouchableOpacity
+                      key={`color-${col}`}
+                      accessible={true}
+                      accessibilityRole="button"
+                      accessibilityLabel={col}
+                      onPress={() => handleSelectColor(col)}
+                      style={[
+                        styles.swatchOuter,
+                        isSelected && styles.swatchOuterActive,
+                      ]}
+                      activeOpacity={0.8}
+                    >
+                      <View
+                        style={[
+                          styles.swatchInner,
+                          { backgroundColor: swatchHex },
+                        ]}
+                      />
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
             </View>
           )}
 
-          {/* Seller row: "Продавец: <sellerName>" */}
-          {product.sellerName ? (
-            <TouchableOpacity accessible={true} accessibilityRole="button"
-              activeOpacity={product.sellerId ? 0.75 : 1}
-              disabled={!product.sellerId}
-              onPress={() => {
-                if (product.sellerId) {
-                  navigation.navigate('SellerStore', {
-                    sellerId: product.sellerId,
-                    sellerName: product.sellerName,
-                  });
-                }
-              }}
-              style={[
-                tw`flex-row items-center justify-between border-t`,
-                {
-                  paddingTop: 12,
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <View style={tw`flex-row items-center flex-1`}>
-                <MaterialCommunityIcons
-                  name="storefront-outline"
-                  size={18}
-                  color={colors.primary}
-                />
-                <Text
-                  style={[
-                    tw`text-sm`,
-                    { marginLeft: 8, color: colors.textSecondary },
-                  ]}
+          {variantSizes.length > 0 && (
+            <View style={styles.variantBlock}>
+              <View style={[styles.variantHeaderRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                <Text style={styles.variantLabel}>{t('product.size', 'المقاس')}</Text>
+                <TouchableOpacity
+                  accessible={true}
+                  accessibilityRole="button"
+                  onPress={() =>
+                    Alert.alert(
+                      t('product.sizeGuide', 'دليل المقاسات'),
+                      t(
+                        'product.sizeGuideDesc',
+                        'المقاسات المعروضة مطابقة للمعايير القياسية. في حال التردد بين مقاسين، ننصح باختيار المقاس الأكبر.'
+                      )
+                    )
+                  }
+                  activeOpacity={0.7}
                 >
-                  {`${t('product.seller')}: `}
-                  <Text style={[tw`font-bold`, { color: colors.textPrimary }]}>
-                    {product.sellerName}
-                  </Text>
-                </Text>
+                  <Text style={styles.sizeGuideLink}>{t('product.sizeGuide', 'دليل المقاسات')}</Text>
+                </TouchableOpacity>
               </View>
-              {product.sellerId ? (
-                <View style={tw`flex-row items-center`}>
-                  <Text style={[tw`text-xs font-semibold mr-1`, { color: colors.primary }]}>
-                    {t('store.visitStore')}
-                  </Text>
-                  <MaterialCommunityIcons
-                    name={isRTL ? 'chevron-left' : 'chevron-right'}
-                    size={16}
-                    color={colors.primary}
-                  />
-                </View>
-              ) : null}
-            </TouchableOpacity>
-          ) : null}
-        </View>
-
-        {/* Product Variants Selector (Size / Color / Specs chips) */}
-        {Array.isArray(product.variants) && product.variants.length > 0 && (
-          <View
-            style={[
-              cardShadow,
-              {
-                marginHorizontal: 8,
-                marginTop: 8,
-                padding: 16,
-                borderRadius: 16,
-                backgroundColor: colors.cardBg,
-              },
-            ]}
-          >
-            <View style={tw`flex-row items-center justify-between mb-3`}>
-              <View style={tw`flex-row items-center`}>
-                <MaterialCommunityIcons name="tag-outline" size={18} color={colors.primary} />
-                <Text style={[tw`font-bold text-sm ml-1.5`, { color: colors.textPrimary }]}>
-                  {t('product.selectVariant')} ({product.variants.length})
-                </Text>
-              </View>
-              {selectedVariant?.sku ? (
-                <Text style={[tw`text-[11px] font-mono`, { color: colors.textSecondary }]}>
-                  {selectedVariant.sku}
-                </Text>
-              ) : null}
-            </View>
-
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-              {product.variants.map((v) => {
-                const isSelected = selectedVariant?.id === v.id;
-                const vStock = typeof v.stock === 'number' ? v.stock : 0;
-                const vPrice = v.priceOverride ?? product.price;
-                const label = [
-                  v.size ? `${t('product.size')} ${v.size}` : null,
-                  v.color ? v.color : null,
-                  v.attributeName && v.attributeValue ? `${v.attributeName}: ${v.attributeValue}` : null,
-                ].filter(Boolean).join(' • ') || `${t('common.details')} #${v.id}`;
-
-                return (
-                  <TouchableOpacity accessible={true} accessibilityRole="button"
-                    key={`variant-chip-${v.id}`}
-                    activeOpacity={0.8}
-                    onPress={() => setSelectedVariant(v)}
-                    style={[
-                      tw`rounded-xl p-3 border`,
-                      {
-                        minWidth: 105,
-                        borderColor: isSelected ? colors.primary : colors.border,
-                        backgroundColor: isSelected ? colors.primarySoft : colors.screenBg,
-                      },
-                    ]}
-                  >
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        tw`font-bold text-xs mb-1`,
-                        { color: isSelected ? colors.primary : colors.textPrimary },
-                      ]}
-                    >
-                      {label}
-                    </Text>
-
-                    <Text style={[tw`font-bold text-xs`, { color: colors.primary }]}>
-                      {formatCurrency(vPrice)}
-                    </Text>
-
-                    <Text
-                      style={[
-                        tw`text-[10px] mt-1 font-semibold`,
-                        { color: vStock > 0 ? colors.newBadge : colors.discount },
-                      ]}
-                    >
-                      {vStock > 0 ? `${t('product.inStock', { count: vStock })}` : t('product.outOfStock')}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          </View>
-        )}
-
-        {/* 4. Quantity selector ( - n + ) bounded by stock, with live line total ("Итого: 2 598 ₽") */}
-        {!isOutOfStock && (
-          <View
-            style={[
-              cardShadow,
-              {
-                marginHorizontal: 8,
-                marginTop: 8,
-                padding: 16,
-                borderRadius: 16,
-                backgroundColor: colors.cardBg,
-              },
-            ]}
-          >
-            <View style={tw`flex-row items-center justify-between`}>
-              <View>
-                <Text
-                  style={[
-                    tw`text-xs font-semibold`,
-                    { marginBottom: 4, color: colors.textSecondary },
-                  ]}
-                >
-                  {t('product.quantity')}
-                </Text>
-                <Text style={[tw`text-base font-bold`, { color: colors.textPrimary }]}>
-                  {`${t('product.total')}: ${formatCurrency(lineTotal)}`}
-                </Text>
-              </View>
-
-              <View
-                style={[
-                  tw`flex-row items-center rounded-xl overflow-hidden`,
-                  {
-                    minHeight: 44,
-                    backgroundColor: colors.primarySoft,
-                    borderWidth: 1,
-                    borderColor: colors.primary,
-                  },
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={[
+                  styles.sizeChipsRow,
+                  { flexDirection: isRTL ? 'row-reverse' : 'row' },
                 ]}
               >
-                <TouchableOpacity accessible={true} accessibilityRole="button"
-                  activeOpacity={0.7}
+                {variantSizes.map((sz) => {
+                  const isSelected = selectedVariant?.size === sz;
+                  return (
+                    <TouchableOpacity
+                      key={`size-${sz}`}
+                      accessible={true}
+                      accessibilityRole="button"
+                      onPress={() => handleSelectSize(sz)}
+                      style={[styles.sizeChip, isSelected && styles.sizeChipActive]}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={[styles.sizeChipText, isSelected && styles.sizeChipTextActive]}>
+                        {sz}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          )}
+
+          {/* Fallback Variant Chips if variants only use custom attributes */}
+          {Array.isArray(product.variants) &&
+            product.variants.length > 0 &&
+            variantColors.length === 0 &&
+            variantSizes.length === 0 && (
+              <View style={styles.variantBlock}>
+                <Text style={[styles.variantLabel, { textAlign: isRTL ? 'right' : 'left', marginBottom: 8 }]}>
+                  {t('product.selectVariant')}
+                </Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={[
+                    styles.sizeChipsRow,
+                    { flexDirection: isRTL ? 'row-reverse' : 'row' },
+                  ]}
+                >
+                  {product.variants.map((v) => {
+                    const isSelected = selectedVariant?.id === v.id;
+                    const label =
+                      v.attributeName && v.attributeValue
+                        ? `${v.attributeName}: ${v.attributeValue}`
+                        : `#${v.id}`;
+                    return (
+                      <TouchableOpacity
+                        key={`var-${v.id}`}
+                        accessible={true}
+                        accessibilityRole="button"
+                        onPress={() => setSelectedVariant(v)}
+                        style={[styles.sizeChip, isSelected && styles.sizeChipActive]}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={[styles.sizeChipText, isSelected && styles.sizeChipTextActive]}>
+                          {label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            )}
+
+          {/* Compact Inline Quantity Row (when in stock) */}
+          {!isOutOfStock && (
+            <View style={[styles.qtyInlineRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+              <Text style={styles.variantLabel}>{t('product.quantity')}</Text>
+              <View style={[styles.qtyStepper, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                <TouchableOpacity
+                  accessible={true}
+                  accessibilityRole="button"
                   onPress={handleQtyDecrease}
                   disabled={effectiveQty <= 1 && cartQty === 0}
                   style={[
-                    tw`items-center justify-center`,
-                    {
-                      minWidth: 44,
-                      minHeight: 44,
-                      opacity: effectiveQty <= 1 && cartQty === 0 ? 0.4 : 1,
-                    },
+                    styles.qtyStepBtn,
+                    { opacity: effectiveQty <= 1 && cartQty === 0 ? 0.35 : 1 },
                   ]}
                 >
-                  <MaterialCommunityIcons name="minus" size={18} color={colors.primary} />
+                  <MaterialCommunityIcons name="minus" size={16} color={colors.primary} />
                 </TouchableOpacity>
-
-                <Text
-                  style={[
-                    tw`font-bold text-base text-center`,
-                    { minWidth: 32, color: colors.textPrimary },
-                  ]}
-                >
-                  {effectiveQty}
-                </Text>
-
-                <TouchableOpacity accessible={true} accessibilityRole="button"
-                  activeOpacity={0.7}
+                <Text style={styles.qtyStepValue}>{effectiveQty}</Text>
+                <TouchableOpacity
+                  accessible={true}
+                  accessibilityRole="button"
                   onPress={handleQtyIncrease}
                   disabled={effectiveQty >= stock}
-                  style={[
-                    tw`items-center justify-center`,
-                    {
-                      minWidth: 44,
-                      minHeight: 44,
-                      opacity: effectiveQty >= stock ? 0.4 : 1,
-                    },
-                  ]}
+                  style={[styles.qtyStepBtn, { opacity: effectiveQty >= stock ? 0.35 : 1 }]}
                 >
-                  <MaterialCommunityIcons name="plus" size={18} color={colors.primary} />
+                  <MaterialCommunityIcons name="plus" size={16} color={colors.primary} />
                 </TouchableOpacity>
               </View>
             </View>
-          </View>
-        )}
+          )}
 
-        {/* 5. Description with "Читать полностью / Свернуть" after 4 lines */}
-        {descriptionText ? (
-          <View
-            style={[
-              cardShadow,
-              {
-                marginHorizontal: 8,
-                marginTop: 8,
-                padding: 16,
-                borderRadius: 16,
-                backgroundColor: colors.cardBg,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                tw`text-base font-bold`,
-                { marginBottom: 8, color: colors.textPrimary },
-              ]}
-            >
-              {t('product.description')}
-            </Text>
-
-            <Text
-              numberOfLines={descExpanded ? undefined : 4}
-              onTextLayout={(e) => {
-                if (e.nativeEvent?.lines?.length > 4 && !isDescTruncated) {
-                  setIsDescTruncated(true);
-                }
-              }}
-              style={{
-                fontSize: 14,
-                lineHeight: 20,
-                color: colors.textName,
-              }}
-            >
-              {descriptionText}
-            </Text>
-
-            {showReadMoreToggle && (
-              <TouchableOpacity accessible={true} accessibilityRole="button"
-                activeOpacity={0.7}
-                onPress={() => setDescExpanded((prev) => !prev)}
-                style={[
-                  tw`self-start justify-center`,
-                  { minHeight: 44, paddingTop: 4 },
-                ]}
-              >
-                <Text style={[tw`text-sm font-bold`, { color: colors.primary }]}>
-                  {descExpanded ? t('product.readLess') : t('product.readMore')}
-                </Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        ) : null}
-
-        {/* Customer Reviews & Ratings Section */}
-        <View
-          style={[
-            cardShadow,
-            {
-              marginHorizontal: 8,
-              marginTop: 12,
-              padding: 16,
-              borderRadius: 16,
-              backgroundColor: colors.cardBg,
-            },
-          ]}
-        >
-          <View style={tw`flex-row items-center justify-between mb-3`}>
-            <View>
-              <Text style={[tw`text-base font-bold`, { color: colors.textPrimary }]}>
-                {t('product.customerReviews')}
-              </Text>
-              <Text style={[tw`text-xs mt-0.5`, { color: colors.textSecondary }]}>
-                {reviewsData?.totalReviews > 0
-                  ? t('product.ratingsCount', { count: reviewsData.totalReviews })
-                  : t('product.noReviewsYet')}
+          {/* ─── 4. Delivery & Free Return Trust Strip ─── */}
+          <View style={[styles.trustStrip, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            <View style={[styles.trustItem, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+              <MaterialCommunityIcons name="truck-fast-outline" size={18} color={colors.primary} />
+              <Text style={styles.trustText} numberOfLines={1}>
+                {t('product.fastDeliveryBadge', 'توصيل سريع عبر بوسطة')}
               </Text>
             </View>
 
-            {canReview ? (
-              <TouchableOpacity accessible={true} accessibilityRole="button"
-                onPress={() => {
-                  setEditingReview(null);
-                  setShowReviewModal(true);
+            <View style={styles.trustVerticalDivider} />
+
+            <View style={[styles.trustItem, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+              <MaterialCommunityIcons name="sync" size={18} color={colors.primary} />
+              <Text style={styles.trustText} numberOfLines={1}>
+                {t('product.freeReturnBadge', 'استرجاع مجاني 14 يوم')}
+              </Text>
+            </View>
+          </View>
+
+          {/* ─── 5. Segmented Underline Tabs (Description | Specs | Reviews) ─── */}
+          <View style={[styles.tabsRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            {[
+              { key: 'description', label: t('product.description', 'الوصف') },
+              { key: 'specs', label: t('product.specsTab', 'المواصفات') },
+              {
+                key: 'reviews',
+                label:
+                  reviewsCount > 0
+                    ? `${t('product.reviewsTab', 'التقييمات')} (${reviewsCount})`
+                    : t('product.reviewsTab', 'التقييمات'),
+              },
+            ].map((tab) => {
+              const isActive = activeTab === tab.key;
+              return (
+                <TouchableOpacity
+                  key={tab.key}
+                  accessible={true}
+                  accessibilityRole="button"
+                  onPress={() => setActiveTab(tab.key)}
+                  style={styles.tabBtn}
+                  activeOpacity={0.75}
+                >
+                  <Text style={[styles.tabText, isActive && styles.tabTextActive]}>
+                    {tab.label}
+                  </Text>
+                  {isActive && <View style={styles.tabIndicator} />}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {/* ─── Tab Content ─── */}
+          {activeTab === 'description' && (
+            <View style={styles.tabBody}>
+              <Text
+                numberOfLines={descExpanded ? undefined : 4}
+                onTextLayout={(e) => {
+                  if (e.nativeEvent?.lines?.length > 4 && !isDescTruncated) {
+                    setIsDescTruncated(true);
+                  }
                 }}
-                activeOpacity={0.8}
-                style={[
-                  tw`px-3 py-1.5 rounded-lg border flex-row items-center`,
-                  { borderColor: colors.gold, backgroundColor: colors.goldSoft },
-                ]}
+                style={[styles.descriptionText, { textAlign: isRTL ? 'right' : 'left' }]}
               >
-                <MaterialCommunityIcons name="star-plus" size={16} color={colors.gold} style={tw`mr-1`} />
-                <Text style={[tw`text-xs font-bold`, { color: colors.gold }]}>
-                  {t('product.writeReview')}
+                {descriptionText || t('product.noDescription', product.name)}
+              </Text>
+
+              {showReadMoreToggle && (
+                <TouchableOpacity
+                  accessible={true}
+                  accessibilityRole="button"
+                  onPress={() => setDescExpanded((prev) => !prev)}
+                  style={{ alignSelf: isRTL ? 'flex-end' : 'flex-start', marginTop: 6 }}
+                >
+                  <Text style={styles.readMoreText}>
+                    {descExpanded ? t('product.readLess') : t('product.readMore')}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
+
+          {activeTab === 'specs' && (
+            <View style={styles.tabBody}>
+              <View style={styles.specsCard}>
+                {categoryLabel ? (
+                  <View style={[styles.specRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                    <Text style={styles.specKey}>{t('buyer.categories')}</Text>
+                    <Text style={styles.specVal}>{categoryLabel}</Text>
+                  </View>
+                ) : null}
+
+                {product.sellerName ? (
+                  <View style={[styles.specRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                    <Text style={styles.specKey}>{t('product.seller')}</Text>
+                    <Text style={styles.specVal}>{product.sellerName}</Text>
+                  </View>
+                ) : null}
+
+                {selectedVariant?.sku ? (
+                  <View style={[styles.specRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                    <Text style={styles.specKey}>SKU</Text>
+                    <Text style={styles.specVal}>{selectedVariant.sku}</Text>
+                  </View>
+                ) : null}
+
+                <View style={[styles.specRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                  <Text style={styles.specKey}>{t('product.allowInspectionTitle')}</Text>
+                  <Text style={[styles.specVal, { color: colors.success }]}>
+                    {product.allowInspection !== false ? t('common.active') : '—'}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          )}
+
+          {activeTab === 'reviews' && (
+            <View style={styles.tabBody}>
+              {/* Write / Edit Review Action Row */}
+              <View style={[styles.reviewsActionRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                <Text style={styles.reviewsHeading}>
+                  {reviewsCount > 0
+                    ? t('product.ratingsCount', { count: reviewsCount })
+                    : t('product.noReviewsYet')}
                 </Text>
-              </TouchableOpacity>
-            ) : eligibilityData?.alreadyReviewed && eligibilityData?.existingReview ? (
-              <View style={tw`flex-row items-center`}>
-                {eligibilityData.canEditExisting && (
-                  <TouchableOpacity accessible={true} accessibilityRole="button"
+
+                {canReview ? (
+                  <TouchableOpacity
+                    accessible={true}
+                    accessibilityRole="button"
                     onPress={() => {
-                      setEditingReview(eligibilityData.existingReview);
+                      setEditingReview(null);
                       setShowReviewModal(true);
                     }}
-                    style={[
-                      tw`px-2.5 py-1.5 rounded-lg border flex-row items-center mr-1.5`,
-                      { borderColor: colors.primary, backgroundColor: colors.primarySoft },
-                    ]}
+                    style={[styles.writeReviewBtn, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
                   >
-                    <MaterialCommunityIcons name="pencil-outline" size={14} color={colors.primary} />
-                    <Text style={[tw`text-xs font-bold ml-1`, { color: colors.primary }]}>
-                      {t('product.editReview')}
-                    </Text>
+                    <MaterialCommunityIcons name="star-plus" size={15} color={colors.primary} />
+                    <Text style={styles.writeReviewBtnText}>{t('product.writeReview')}</Text>
                   </TouchableOpacity>
-                )}
-                <TouchableOpacity accessible={true} accessibilityRole="button"
-                  onPress={() => handleDeleteOwnReview(eligibilityData.existingReview.id)}
-                  style={[
-                    tw`p-1.5 rounded-lg border`,
-                    { borderColor: themeHex('#FECACA'), backgroundColor: themeHex('#FEF2F2') },
-                  ]}
-                  accessibilityLabel={t('product.deleteReview')}
-                >
-                  <MaterialCommunityIcons name="trash-can-outline" size={15} color={colors.discount} />
-                </TouchableOpacity>
-              </View>
-            ) : null}
-          </View>
-
-          {/* Average Rating Score Box */}
-          {reviewsData && (reviewsData.ratingCount > 0 || reviewsData.totalReviews > 0) && (
-            <View style={[tw`flex-row items-center p-3 rounded-xl mb-3`, { backgroundColor: colors.screenBg }]}>
-              <View style={tw`items-center justify-center pr-4 border-r border-gray-200`}>
-                <Text style={[tw`text-3xl font-bold`, { color: colors.textPrimary }]}>
-                  {Number(reviewsData.ratingAverage ?? reviewsData.averageRating ?? 0).toFixed(1)}
-                </Text>
-                <View style={tw`flex-row mt-1`}>
-                  {[1, 2, 3, 4, 5].map((s) => (
-                    <MaterialCommunityIcons
-                      key={`avg-s-${s}`}
-                      name={
-                        s <= Math.round(reviewsData.ratingAverage ?? reviewsData.averageRating ?? 0)
-                          ? 'star'
-                          : 'star-outline'
-                      }
-                      size={14}
-                      color={themeHex('#F59E0B')}
-                    />
-                  ))}
-                </View>
-              </View>
-
-              <View style={tw`flex-1 pl-4`}>
-                {[5, 4, 3, 2, 1].map((starNum) => {
-                  const count = reviewsData.starDistribution?.[starNum] || 0;
-                  const totalCount = reviewsData.ratingCount || reviewsData.totalReviews || 0;
-                  const pct = totalCount > 0 ? (count / totalCount) * 100 : 0;
-                  return (
-                    <View key={`dist-${starNum}`} style={tw`flex-row items-center my-0.5`}>
-                      <Text style={[tw`text-[11px] w-4 font-mono`, { color: colors.textSecondary }]}>
-                        {starNum}
-                      </Text>
-                      <MaterialCommunityIcons name="star" size={10} color={themeHex('#F59E0B')} style={tw`mx-1`} />
-                      <View style={tw`flex-1 h-1.5 bg-gray-200 rounded-full overflow-hidden`}>
-                        <View style={[tw`h-full rounded-full`, { width: `${pct}%`, backgroundColor: themeHex('#F59E0B') }]} />
-                      </View>
-                      <Text style={[tw`text-[10px] w-5 text-right font-mono`, { color: colors.textSecondary }]}>
-                        {count}
-                      </Text>
-                    </View>
-                  );
-                })}
-              </View>
-            </View>
-          )}
-
-          {/* Sort Selector Pills (Newest / Highest / Lowest) */}
-          {reviewsData && (reviewsData.ratingCount > 0 || reviewsData.totalReviews > 0) && (
-            <View style={tw`flex-row items-center mb-3`}>
-              {[
-                { key: 'newest', label: t('product.sortNewest') },
-                { key: 'highest', label: t('product.sortHighest') },
-                { key: 'lowest', label: t('product.sortLowest') },
-              ].map((opt) => {
-                const active = reviewSort === opt.key;
-                return (
-                  <TouchableOpacity accessible={true} accessibilityRole="button"
-                    key={`sort-${opt.key}`}
-                    onPress={() => {
-                      setReviewSort(opt.key);
-                      setReviewPage(1);
-                    }}
-                    style={[
-                      tw`px-3 py-1 rounded-full mr-2 border`,
-                      {
-                        backgroundColor: active ? colors.primary : colors.screenBg,
-                        borderColor: active ? colors.primary : colors.border,
-                      },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        tw`text-xs font-semibold`,
-                        { color: active ? colors.white : colors.textSecondary },
-                      ]}
+                ) : eligibilityData?.alreadyReviewed && eligibilityData?.existingReview ? (
+                  <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 6 }}>
+                    {eligibilityData.canEditExisting && (
+                      <TouchableOpacity
+                        accessible={true}
+                        accessibilityRole="button"
+                        onPress={() => {
+                          setEditingReview(eligibilityData.existingReview);
+                          setShowReviewModal(true);
+                        }}
+                        style={styles.writeReviewBtn}
+                      >
+                        <Text style={styles.writeReviewBtnText}>{t('product.editReview')}</Text>
+                      </TouchableOpacity>
+                    )}
+                    <TouchableOpacity
+                      accessible={true}
+                      accessibilityRole="button"
+                      onPress={() => handleDeleteOwnReview(eligibilityData.existingReview.id)}
+                      style={styles.deleteReviewBtn}
                     >
-                      {opt.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          )}
+                      <MaterialCommunityIcons name="trash-can-outline" size={15} color={colors.danger} />
+                    </TouchableOpacity>
+                  </View>
+                ) : null}
+              </View>
 
-          {/* Individual Reviews List (Paginated) */}
-          {reviewsData?.reviews && reviewsData.reviews.length > 0 ? (
-            <View>
-              {reviewsData.reviews.map((rev) => {
-                const isOwnReview = eligibilityData?.existingReview?.id === rev.id;
-                const reviewPhotos = Array.isArray(rev.imageUrls)
-                  ? rev.imageUrls.map((u) => getImageUrl(u)).filter(Boolean)
-                  : [];
-
-                return (
-                  <View
-                    key={`rev-${rev.id}`}
-                    style={tw`py-3 border-t border-gray-100`}
-                  >
-                    <View style={tw`flex-row items-center justify-between mb-1`}>
-                      <View style={tw`flex-row items-center`}>
-                        <Text style={[tw`text-xs font-bold`, { color: colors.textPrimary }]}>
-                          {rev.reviewerName || rev.buyerName || t('product.verifiedBuyer')}
+              {/* Sort Pills */}
+              {reviewsCount > 0 && (
+                <View style={[styles.reviewSortRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                  {[
+                    { key: 'newest', label: t('product.sortNewest') },
+                    { key: 'highest', label: t('product.sortHighest') },
+                    { key: 'lowest', label: t('product.sortLowest') },
+                  ].map((opt) => {
+                    const active = reviewSort === opt.key;
+                    return (
+                      <TouchableOpacity
+                        key={`sort-${opt.key}`}
+                        accessible={true}
+                        accessibilityRole="button"
+                        onPress={() => {
+                          setReviewSort(opt.key);
+                          setReviewPage(1);
+                        }}
+                        style={[styles.reviewSortPill, active && styles.reviewSortPillActive]}
+                      >
+                        <Text style={[styles.reviewSortText, active && styles.reviewSortTextActive]}>
+                          {opt.label}
                         </Text>
-                        {rev.updatedAt ? (
-                          <Text style={[tw`text-[10px] ml-1.5`, { color: colors.textSecondary }]}>
-                            {t('product.editedTag')}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
+
+              {/* Reviews List */}
+              {reviewsData?.reviews && reviewsData.reviews.length > 0 ? (
+                <View style={{ gap: 10 }}>
+                  {reviewsData.reviews.map((rev) => {
+                    const isOwnReview = eligibilityData?.existingReview?.id === rev.id;
+                    const reviewPhotos = Array.isArray(rev.imageUrls)
+                      ? rev.imageUrls.map((u) => getImageUrl(u)).filter(Boolean)
+                      : [];
+                    return (
+                      <View key={`rev-${rev.id}`} style={styles.reviewCard}>
+                        <View style={[styles.reviewCardHeader, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                          <Text style={styles.reviewerName}>
+                            {rev.reviewerName || rev.buyerName || t('product.verifiedBuyer')}
+                          </Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                            <View style={{ flexDirection: 'row' }}>
+                              {[1, 2, 3, 4, 5].map((s) => (
+                                <MaterialCommunityIcons
+                                  key={`rv-s-${s}`}
+                                  name={s <= rev.rating ? 'star' : 'star-outline'}
+                                  size={13}
+                                  color={colors.star}
+                                />
+                              ))}
+                            </View>
+                            {!isOwnReview && (
+                              <TouchableOpacity
+                                accessible={true}
+                                accessibilityRole="button"
+                                onPress={() => handleReportReview(rev.id)}
+                                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                              >
+                                <MaterialCommunityIcons
+                                  name="flag-outline"
+                                  size={13}
+                                  color={colors.textSecondary}
+                                />
+                              </TouchableOpacity>
+                            )}
+                          </View>
+                        </View>
+
+                        {rev.comment ? (
+                          <Text style={[styles.reviewComment, { textAlign: isRTL ? 'right' : 'left' }]}>
+                            {rev.comment}
                           </Text>
                         ) : null}
-                      </View>
 
-                      <View style={tw`flex-row items-center`}>
-                        <View style={tw`flex-row mr-2`}>
-                          {[1, 2, 3, 4, 5].map((s) => (
-                            <MaterialCommunityIcons
-                              key={`rv-s-${s}`}
-                              name={s <= rev.rating ? 'star' : 'star-outline'}
-                              size={13}
-                              color={themeHex('#F59E0B')}
-                            />
-                          ))}
-                        </View>
-
-                        {!isOwnReview && (
-                          <TouchableOpacity accessible={true} accessibilityRole="button"
-                            onPress={() => handleReportReview(rev.id)}
-                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                            style={tw`flex-row items-center`}
-                          >
-                            <MaterialCommunityIcons
-                              name="flag-outline"
-                              size={13}
-                              color={colors.textSecondary}
-                            />
-                            <Text style={[tw`text-[10px] ml-0.5`, { color: colors.textSecondary }]}>
-                              {t('product.reportReview')}
-                            </Text>
-                          </TouchableOpacity>
-                        )}
-                      </View>
-                    </View>
-
-                    {rev.comment ? (
-                      <Text style={[tw`text-xs leading-4 mt-0.5`, { color: colors.textSecondary }]}>
-                        {rev.comment}
-                      </Text>
-                    ) : null}
-
-                    {/* Review Photos (up to 3) */}
-                    {reviewPhotos.length > 0 && (
-                      <View style={tw`flex-row items-center mt-2`}>
-                        {reviewPhotos.map((pUri, pIdx) => (
-                          <View
-                            key={`rev-photo-${rev.id}-${pIdx}`}
-                            style={[
-                              tw`rounded-lg overflow-hidden border mr-2`,
-                              {
-                                width: 64,
-                                height: 64,
-                                borderColor: colors.border,
-                                backgroundColor: colors.placeholderBg,
-                              },
-                            ]}
-                          >
-                            <Image
-                              source={{ uri: pUri }}
-                              style={tw`w-full h-full`}
-                              contentFit="cover"
-                              cachePolicy="memory-disk"
-                            />
+                        {reviewPhotos.length > 0 && (
+                          <View style={[styles.reviewPhotosRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                            {reviewPhotos.map((pUri, pIdx) => (
+                              <Image
+                                key={`rev-photo-${rev.id}-${pIdx}`}
+                                source={{ uri: pUri }}
+                                style={styles.reviewPhotoThumb}
+                                contentFit="cover"
+                                cachePolicy="memory-disk"
+                              />
+                            ))}
                           </View>
-                        ))}
-                      </View>
-                    )}
+                        )}
 
-                    {/* Seller Reply Box */}
-                    {rev.sellerReply ? (
-                      <View
+                        {rev.sellerReply ? (
+                          <View style={styles.sellerReplyBox}>
+                            <Text style={[styles.sellerReplyLabel, { textAlign: isRTL ? 'right' : 'left' }]}>
+                              {t('product.sellerReplyLabel')}
+                            </Text>
+                            <Text style={[styles.sellerReplyText, { textAlign: isRTL ? 'right' : 'left' }]}>
+                              {rev.sellerReply}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+                    );
+                  })}
+
+                  {(reviewsData.totalPages || 1) > 1 && (
+                    <View style={[styles.paginationRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                      <TouchableOpacity
+                        accessible={true}
+                        accessibilityRole="button"
+                        disabled={reviewPage <= 1}
+                        onPress={() => setReviewPage((p) => Math.max(1, p - 1))}
+                        style={[styles.pageBtn, { opacity: reviewPage <= 1 ? 0.4 : 1 }]}
+                      >
+                        <Text style={styles.pageBtnText}>{t('product.prevPage')}</Text>
+                      </TouchableOpacity>
+                      <Text style={styles.pageCounterText}>
+                        {t('product.pageCounter', {
+                          page: reviewPage,
+                          total: reviewsData.totalPages || 1,
+                        })}
+                      </Text>
+                      <TouchableOpacity
+                        accessible={true}
+                        accessibilityRole="button"
+                        disabled={reviewPage >= (reviewsData.totalPages || 1)}
+                        onPress={() =>
+                          setReviewPage((p) => Math.min(reviewsData.totalPages || 1, p + 1))
+                        }
                         style={[
-                          tw`mt-2.5 p-2.5 rounded-xl border-l-4`,
-                          {
-                            backgroundColor: colors.screenBg,
-                            borderLeftColor: colors.primary,
-                          },
+                          styles.pageBtn,
+                          { opacity: reviewPage >= (reviewsData.totalPages || 1) ? 0.4 : 1 },
                         ]}
                       >
-                        <View style={tw`flex-row items-center mb-1`}>
-                          <MaterialCommunityIcons
-                            name="storefront-outline"
-                            size={13}
-                            color={colors.primary}
-                          />
-                          <Text style={[tw`text-[11px] font-bold ml-1`, { color: colors.primary }]}>
-                            {t('product.sellerReplyLabel')}
-                          </Text>
-                        </View>
-                        <Text style={[tw`text-xs`, { color: colors.textPrimary }]}>
-                          {rev.sellerReply}
-                        </Text>
-                      </View>
-                    ) : null}
-                  </View>
-                );
-              })}
-
-              {/* Pagination Controls */}
-              {(reviewsData.totalPages || 1) > 1 && (
-                <View style={tw`flex-row items-center justify-between pt-3 mt-1 border-t border-gray-100`}>
-                  <TouchableOpacity accessible={true} accessibilityRole="button"
-                    disabled={reviewPage <= 1}
-                    onPress={() => setReviewPage((p) => Math.max(1, p - 1))}
-                    style={[
-                      tw`px-3 py-1.5 rounded-lg border`,
-                      {
-                        borderColor: colors.border,
-                        opacity: reviewPage <= 1 ? 0.4 : 1,
-                      },
-                    ]}
-                  >
-                    <Text style={[tw`text-xs font-bold`, { color: colors.textPrimary }]}>
-                      {t('product.prevPage')}
-                    </Text>
-                  </TouchableOpacity>
-
-                  <Text style={[tw`text-xs font-semibold`, { color: colors.textSecondary }]}>
-                    {t('product.pageCounter', {
-                      page: reviewPage,
-                      total: reviewsData.totalPages || 1,
-                    })}
-                  </Text>
-
-                  <TouchableOpacity accessible={true} accessibilityRole="button"
-                    disabled={reviewPage >= (reviewsData.totalPages || 1)}
-                    onPress={() =>
-                      setReviewPage((p) => Math.min(reviewsData.totalPages || 1, p + 1))
-                    }
-                    style={[
-                      tw`px-3 py-1.5 rounded-lg border`,
-                      {
-                        borderColor: colors.border,
-                        opacity: reviewPage >= (reviewsData.totalPages || 1) ? 0.4 : 1,
-                      },
-                    ]}
-                  >
-                    <Text style={[tw`text-xs font-bold`, { color: colors.textPrimary }]}>
-                      {t('product.nextPage')}
-                    </Text>
-                  </TouchableOpacity>
+                        <Text style={styles.pageBtnText}>{t('product.nextPage')}</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
                 </View>
+              ) : (
+                <Text style={styles.emptyReviewsText}>{t('product.beFirstReview')}</Text>
               )}
             </View>
-          ) : (
-            <Text style={[tw`text-xs text-center py-2`, { color: colors.textSecondary }]}>
-              {t('product.beFirstReview')}
-            </Text>
+          )}
+
+          {/* ─── 6. Similar Products Carousel ─── */}
+          {similarProducts.length > 0 && (
+            <View style={styles.similarSection}>
+              <Text style={[styles.similarTitle, { textAlign: isRTL ? 'right' : 'left' }]}>
+                {t('product.similarProducts')}
+              </Text>
+              <FlatList
+                data={similarProducts}
+                horizontal
+                initialNumToRender={4}
+                maxToRenderPerBatch={4}
+                windowSize={5}
+                removeClippedSubviews={Platform.OS === 'android'}
+                showsHorizontalScrollIndicator={false}
+                keyExtractor={(item) => `similar-${item.id}`}
+                renderItem={({ item }) => (
+                  <ProductCard
+                    product={item}
+                    compact={true}
+                    horizontal={true}
+                    onPress={() =>
+                      navigation.push('ProductDetails', {
+                        productId: item.id,
+                        product: item,
+                      })
+                    }
+                    onCategoryPress={(catKey) =>
+                      navigation.navigate('BuyerRoot', {
+                        screen: 'Catalog',
+                        params: { categoryKey: catKey },
+                      })
+                    }
+                  />
+                )}
+              />
+            </View>
           )}
         </View>
-
-        {/* 6. "Похожие товары" horizontal row (same category, excluding current product, reusing ProductCard) */}
-        {similarProducts.length > 0 && (
-          <View style={{ marginTop: 16, paddingHorizontal: 8 }}>
-            <Text
-              style={[
-                tw`text-base font-bold`,
-                { marginBottom: 12, paddingHorizontal: 4, color: colors.textPrimary },
-              ]}
-            >
-              {t('product.similarProducts')}
-            </Text>
-
-            <FlatList
-              data={similarProducts}
-              horizontal
-              initialNumToRender={4}
-              maxToRenderPerBatch={4}
-              windowSize={5}
-              removeClippedSubviews={Platform.OS === 'android'}
-              showsHorizontalScrollIndicator={false}
-              keyExtractor={(item) => `similar-${item.id}`}
-              renderItem={({ item }) => (
-                <ProductCard
-                  product={item}
-                  horizontal={true}
-                  onPress={() =>
-                    navigation.push('ProductDetails', {
-                      productId: item.id,
-                      product: item,
-                    })
-                  }
-                  onCategoryPress={(catKey) =>
-                    navigation.navigate('BuyerRoot', {
-                      screen: 'Catalog',
-                      params: { categoryKey: catKey },
-                    })
-                  }
-                />
-              )}
-            />
-          </View>
-        )}
       </ScrollView>
 
-      {/* 7. Sticky Bottom Bar (respects safe-area insets) */}
+      {/* ─── 7. Sticky Bottom Action Bar ─── */}
       <View
         style={[
-          cardShadow,
-          tw`flex-row items-center justify-between border-t`,
+          styles.bottomBar,
           {
-            paddingHorizontal: 16,
-            paddingTop: 12,
-            paddingBottom: Math.max(insets.bottom, 12),
-            backgroundColor: colors.cardBg,
-            borderColor: colors.border,
+            paddingBottom: Math.max(insets.bottom, 14),
+            flexDirection: isRTL ? 'row-reverse' : 'row',
           },
         ]}
       >
-        <View style={{ marginRight: 12 }}>
-          <Text style={[tw`text-xs`, { color: colors.textSecondary }]}>
-            {t('product.total')}
-          </Text>
-          <Text
-            style={[
-              tw`font-bold`,
-              { fontSize: 18, lineHeight: 24, color: colors.textPrimary },
-            ]}
-          >
-            {formatCurrency(isOutOfStock ? product.price : lineTotal)}
-          </Text>
-        </View>
-
         {isOutOfStock ? (
-          <TouchableOpacity accessible={true} accessibilityRole="button"
-            disabled={true}
-            style={[
-              tw`flex-1 rounded-xl items-center justify-center`,
-              { minHeight: 48, backgroundColor: colors.disabledBg },
-            ]}
-          >
-            <Text style={[tw`font-bold text-base`, { color: colors.disabledText }]}>
-              {t('product.outOfStock')}
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.outOfStockBarBtn}>
+            <Text style={styles.outOfStockBarText}>{t('product.outOfStock')}</Text>
+          </View>
         ) : (
-          <View style={tw`flex-1 flex-row items-center justify-between`}>
-            {/* Wishlist Heart Button with Spring Animation */}
+          <>
+            {/* Primary Pill: Add to Cart • Price */}
             <AnimatedPressable
               accessible={true}
               accessibilityRole="button"
-              accessibilityLabel={isFav ? t('wishlist.removeFromWishlist') : t('wishlist.title')}
-              scaleTo={0.88}
-              onPress={handleToggleWishlist}
-              style={[
-                tw`w-12 h-12 rounded-2xl items-center justify-center mr-2 border`,
-                isFav
-                  ? { backgroundColor: colors.roseSoft, borderColor: colors.rose, borderBottomWidth: 2 }
-                  : { backgroundColor: colors.screenBg, borderColor: colors.border, borderBottomWidth: 2 },
-                shadows.sm,
-              ]}
-            >
-              <MaterialCommunityIcons
-                name={isFav ? 'heart' : 'heart-outline'}
-                size={22}
-                color={isFav ? colors.rose : colors.textMuted}
-              />
-            </AnimatedPressable>
-
-            {/* 1. Add to Cart with 3D tactile depth */}
-            <AnimatedPressable
-              accessible={true}
-              accessibilityRole="button"
-              scaleTo={0.96}
+              scaleTo={0.97}
               onPress={handleAddToCart}
               style={[
-                tw`flex-1 flex-row items-center justify-center rounded-2xl border mr-2`,
-                {
-                  minHeight: 48,
-                  paddingHorizontal: 8,
-                  backgroundColor: cartQty > 0 ? colors.primarySoft : colors.primary,
-                  borderColor: cartQty > 0 ? colors.primaryBorder : colors.primaryHover,
-                  borderBottomWidth: 3,
-                  borderBottomColor: cartQty > 0 ? colors.primaryBorder : colors.primaryHover,
-                  borderTopWidth: 1,
-                  borderTopColor: cartQty > 0 ? colors.primaryBorder : 'rgba(255, 255, 255, 0.24)',
-                },
-                cartQty > 0 ? shadows.sm : shadows.tactilePrimary,
+                styles.addToCartPill,
+                { flexDirection: isRTL ? 'row-reverse' : 'row' },
               ]}
             >
               <MaterialCommunityIcons
-                name={cartQty > 0 ? 'cart-check' : 'cart-plus'}
-                size={18}
-                color={cartQty > 0 ? colors.primary : colors.white}
+                name={cartQty > 0 ? 'shopping' : 'shopping-outline'}
+                size={19}
+                color="#FFFFFF"
               />
-              <Text
-                numberOfLines={1}
-                style={[
-                  tw`font-extrabold text-sm ml-1.5`,
-                  { color: cartQty > 0 ? colors.primary : colors.white },
-                ]}
-              >
-                {cartQty > 0 ? t('cart.inCart') : t('product.addToCart')}
+              <Text numberOfLines={1} style={styles.addToCartPillText}>
+                {cartQty > 0
+                  ? `${t('cart.inCart')} (${cartQty}) • ${formatCurrency(lineTotal)}`
+                  : `${t('product.addToCartShort', 'أضف للسلة')} • ${formatCurrency(lineTotal)}`}
               </Text>
             </AnimatedPressable>
 
-            {/* 2. Buy Now 3D tactile button with gold lightning */}
+            {/* Accent Pill: Buy Now */}
             <AnimatedPressable
               accessible={true}
               accessibilityRole="button"
-              scaleTo={0.96}
+              scaleTo={0.97}
               onPress={handleBuyNow}
-              style={[
-                tw`flex-1 flex-row items-center justify-center rounded-2xl border`,
-                {
-                  minHeight: 48,
-                  paddingHorizontal: 8,
-                  backgroundColor: colors.secondary,
-                  borderColor: '#171B20',
-                  borderBottomWidth: 3,
-                  borderBottomColor: '#181A18',
-                  borderTopWidth: 1,
-                  borderTopColor: 'rgba(255, 255, 255, 0.16)',
-                },
-                shadows.tactile,
-              ]}
+              style={styles.buyNowPill}
             >
-              <MaterialCommunityIcons name="flash" size={18} color={colors.accent} />
-              <Text
-                numberOfLines={1}
-                style={[
-                  tw`font-extrabold text-sm ml-1.5`,
-                  { color: colors.white },
-                ]}
-              >
-                {t('product.buyNow')}
+              <Text numberOfLines={1} style={styles.buyNowPillText}>
+                {t('product.buyNow', 'اشترِ الآن')}
               </Text>
             </AnimatedPressable>
-          </View>
+          </>
         )}
       </View>
 
@@ -1605,3 +1353,635 @@ export default function ProductDetailsScreen({ route, navigation }) {
     </View>
   );
 }
+
+const styles = createThemedStyles((c, isDark) => ({
+  root: {
+    flex: 1,
+    backgroundColor: c.screenBg,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  skeletonSheet: {
+    marginTop: -20,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    backgroundColor: c.screenBg,
+    padding: 20,
+  },
+  skeletonLine: {
+    borderRadius: 10,
+    backgroundColor: c.skeletonBg,
+  },
+  errorContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+    backgroundColor: c.screenBg,
+  },
+  errorText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: c.textPrimary,
+    textAlign: 'center',
+    marginTop: 12,
+    marginBottom: 16,
+  },
+  retryBtn: {
+    backgroundColor: c.primary,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  retryBtnText: {
+    color: '#FFFFFF',
+    fontWeight: '800',
+    fontSize: 14,
+  },
+  heroGallery: {
+    backgroundColor: c.softSurface,
+    position: 'relative',
+    justifyContent: 'center',
+  },
+  floatingTopBar: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    zIndex: 20,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  floatingEndGroup: {
+    alignItems: 'center',
+    gap: 10,
+  },
+  floatingCircleBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: isDark ? 'rgba(26, 31, 29, 0.85)' : 'rgba(255, 255, 255, 0.94)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: isDark ? c.border : 'rgba(228, 225, 216, 0.7)',
+    ...Platform.select({
+      ios: {
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.08,
+        shadowRadius: 6,
+      },
+      android: { elevation: 3 },
+      default: {},
+    }),
+  },
+  floatingHeartActive: {
+    backgroundColor: c.accent,
+    borderColor: c.accent,
+  },
+  gallerySlide: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 28,
+    paddingTop: 52,
+    paddingBottom: 68,
+  },
+  galleryImage: {
+    width: '100%',
+    height: '100%',
+    opacity: isDark ? 0.95 : 1,
+  },
+  noImageBox: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  noImageLabel: {
+    fontSize: 13,
+    color: c.textSecondary,
+    marginTop: 8,
+  },
+  thumbStripOverlay: {
+    position: 'absolute',
+    bottom: 34,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+  },
+  thumbStripContent: {
+    gap: 8,
+    paddingHorizontal: 16,
+  },
+  thumbItem: {
+    width: 46,
+    height: 46,
+    borderRadius: 11,
+    backgroundColor: c.cardBg,
+    borderWidth: 1,
+    borderColor: c.border,
+    padding: 4,
+    overflow: 'hidden',
+  },
+  thumbItemActive: {
+    borderWidth: 1.8,
+    borderColor: c.primary,
+  },
+  thumbImage: {
+    width: '100%',
+    height: '100%',
+  },
+  contentSheet: {
+    backgroundColor: c.screenBg,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    marginTop: -22,
+    paddingHorizontal: 18,
+    paddingTop: 10,
+  },
+  sheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: c.border,
+    alignSelf: 'center',
+    marginBottom: 12,
+  },
+  metaBadgesRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  storePill: {
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: c.primarySoft,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  storePillText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: c.primary,
+  },
+  ratingPill: {
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: c.cardBg,
+    borderWidth: 1,
+    borderColor: c.border,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  ratingPillScore: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: c.textPrimary,
+  },
+  ratingPillCount: {
+    fontSize: 11.5,
+    color: c.textSecondary,
+  },
+  productTitle: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: c.textPrimary,
+    lineHeight: 30,
+  },
+  productSubtitle: {
+    fontSize: 13,
+    color: c.textSecondary,
+    marginTop: 4,
+    marginBottom: 12,
+  },
+  priceRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  priceGroup: {
+    alignItems: 'baseline',
+    gap: 10,
+  },
+  currentPrice: {
+    fontSize: 23,
+    fontWeight: '900',
+    color: isDark ? c.primary : c.textPrimary,
+  },
+  oldPrice: {
+    fontSize: 14.5,
+    color: c.oldPrice,
+    textDecorationLine: 'line-through',
+  },
+  savePill: {
+    backgroundColor: c.accentSoft,
+    paddingHorizontal: 11,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  savePillText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: c.accentText,
+  },
+  sectionDivider: {
+    height: 1,
+    backgroundColor: c.border,
+    marginVertical: 16,
+  },
+  variantBlock: {
+    marginBottom: 16,
+  },
+  variantHeaderRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  variantLabel: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: c.textPrimary,
+  },
+  variantSelectedValue: {
+    fontWeight: '600',
+    color: c.textSecondary,
+  },
+  sizeGuideLink: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: isDark ? c.accent : c.accentText,
+  },
+  swatchesRow: {
+    gap: 10,
+    alignItems: 'center',
+  },
+  swatchOuter: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    padding: 3,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  swatchOuterActive: {
+    borderColor: c.primary,
+  },
+  swatchInner: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.12)',
+  },
+  sizeChipsRow: {
+    gap: 8,
+  },
+  sizeChip: {
+    minWidth: 50,
+    height: 40,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    backgroundColor: c.cardBg,
+    borderWidth: 1,
+    borderColor: c.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sizeChipActive: {
+    backgroundColor: c.primaryCta,
+    borderColor: c.primaryCta,
+  },
+  sizeChipText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: c.textPrimary,
+  },
+  sizeChipTextActive: {
+    color: '#F6F4EF',
+    fontWeight: '800',
+  },
+  qtyInlineRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  qtyStepper: {
+    alignItems: 'center',
+    backgroundColor: c.cardBg,
+    borderWidth: 1,
+    borderColor: c.border,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  qtyStepBtn: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qtyStepValue: {
+    minWidth: 28,
+    textAlign: 'center',
+    fontSize: 14,
+    fontWeight: '800',
+    color: c.textPrimary,
+  },
+  trustStrip: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: c.border,
+    marginBottom: 14,
+  },
+  trustItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+  },
+  trustText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: isDark ? c.textSecondary : c.textPrimary,
+    flexShrink: 1,
+  },
+  trustVerticalDivider: {
+    width: 1,
+    height: 18,
+    backgroundColor: c.border,
+    marginHorizontal: 8,
+  },
+  tabsRow: {
+    alignItems: 'center',
+    gap: 24,
+    borderBottomWidth: 1,
+    borderColor: c.border,
+    marginBottom: 14,
+  },
+  tabBtn: {
+    paddingBottom: 10,
+    position: 'relative',
+  },
+  tabText: {
+    fontSize: 14.5,
+    fontWeight: '700',
+    color: c.textSecondary,
+  },
+  tabTextActive: {
+    color: c.textPrimary,
+    fontWeight: '900',
+  },
+  tabIndicator: {
+    position: 'absolute',
+    bottom: -1,
+    left: 0,
+    right: 0,
+    height: 2.5,
+    borderRadius: 2,
+    backgroundColor: c.accent,
+  },
+  tabBody: {
+    marginBottom: 16,
+  },
+  descriptionText: {
+    fontSize: 14,
+    lineHeight: 22,
+    color: c.textSecondary,
+  },
+  readMoreText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: c.primary,
+  },
+  specsCard: {
+    backgroundColor: c.cardBg,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: c.border,
+  },
+  specRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: c.border,
+  },
+  specKey: {
+    fontSize: 13,
+    color: c.textSecondary,
+    fontWeight: '600',
+  },
+  specVal: {
+    fontSize: 13,
+    color: c.textPrimary,
+    fontWeight: '800',
+  },
+  reviewsActionRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  reviewsHeading: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: c.textSecondary,
+  },
+  writeReviewBtn: {
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: c.primarySoft,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  writeReviewBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: c.primary,
+  },
+  deleteReviewBtn: {
+    padding: 6,
+    borderRadius: 999,
+    backgroundColor: c.dangerSoft,
+  },
+  reviewSortRow: {
+    gap: 8,
+    marginBottom: 12,
+  },
+  reviewSortPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: c.cardBg,
+    borderWidth: 1,
+    borderColor: c.border,
+  },
+  reviewSortPillActive: {
+    backgroundColor: c.primary,
+    borderColor: c.primary,
+  },
+  reviewSortText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: c.textSecondary,
+  },
+  reviewSortTextActive: {
+    color: '#FFFFFF',
+  },
+  reviewCard: {
+    backgroundColor: c.cardBg,
+    borderRadius: 16,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: c.border,
+  },
+  reviewCardHeader: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  reviewerName: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: c.textPrimary,
+  },
+  reviewComment: {
+    fontSize: 12.5,
+    lineHeight: 19,
+    color: c.textSecondary,
+  },
+  reviewPhotosRow: {
+    gap: 8,
+    marginTop: 8,
+  },
+  reviewPhotoThumb: {
+    width: 60,
+    height: 60,
+    borderRadius: 10,
+    backgroundColor: c.softSurface,
+  },
+  sellerReplyBox: {
+    marginTop: 10,
+    padding: 10,
+    borderRadius: 12,
+    backgroundColor: c.screenBg,
+    borderWidth: 1,
+    borderColor: c.border,
+  },
+  sellerReplyLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: c.primary,
+    marginBottom: 3,
+  },
+  sellerReplyText: {
+    fontSize: 12,
+    color: c.textPrimary,
+  },
+  paginationRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 6,
+  },
+  pageBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+    backgroundColor: c.cardBg,
+    borderWidth: 1,
+    borderColor: c.border,
+  },
+  pageBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: c.textPrimary,
+  },
+  pageCounterText: {
+    fontSize: 12,
+    color: c.textSecondary,
+    fontWeight: '600',
+  },
+  emptyReviewsText: {
+    fontSize: 13,
+    color: c.textSecondary,
+    textAlign: 'center',
+    paddingVertical: 14,
+  },
+  similarSection: {
+    marginTop: 8,
+  },
+  similarTitle: {
+    fontSize: 17,
+    fontWeight: '900',
+    color: c.textPrimary,
+    marginBottom: 12,
+  },
+  bottomBar: {
+    backgroundColor: c.elevatedBg,
+    borderTopWidth: 1,
+    borderTopColor: c.border,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    gap: 10,
+    alignItems: 'center',
+    ...Platform.select({
+      ios: {
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: -4 },
+        shadowOpacity: isDark ? 0.45 : 0.06,
+        shadowRadius: 12,
+      },
+      android: { elevation: 8 },
+      default: {},
+    }),
+  },
+  addToCartPill: {
+    flex: 1.55,
+    height: 52,
+    borderRadius: 999,
+    backgroundColor: c.primaryCta,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+  },
+  addToCartPillText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  buyNowPill: {
+    flex: 0.9,
+    height: 52,
+    borderRadius: 999,
+    backgroundColor: c.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+  },
+  buyNowPillText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  outOfStockBarBtn: {
+    flex: 1,
+    height: 50,
+    borderRadius: 999,
+    backgroundColor: c.disabledBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  outOfStockBarText: {
+    color: c.disabledText,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+}));

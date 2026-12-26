@@ -62,6 +62,7 @@ export default function SellerTabs() {
         name="MyProducts"
         component={MyProductsScreen}
         options={{
+          headerShown: false,
           title: t('seller.myProducts'),
           tabBarIcon: ({ color, focused }) => (
             <MaterialCommunityIcons
@@ -76,6 +77,7 @@ export default function SellerTabs() {
         name="SellerOrders"
         component={SellerOrdersScreen}
         options={{
+          headerShown: false,
           title: t('seller.orders'),
           tabBarIcon: ({ color, focused }) => (
             <MaterialCommunityIcons
@@ -107,7 +109,8 @@ export default function SellerTabs() {
         name="Profile"
         component={ProfileScreen}
         options={{
-          title: t('profile.title'),
+          headerShown: false,
+          title: t('nav.profile', t('profile.title')),
           tabBarIcon: ({ color, focused }) => (
             <MaterialCommunityIcons
               name={focused ? 'account' : 'account-outline'}

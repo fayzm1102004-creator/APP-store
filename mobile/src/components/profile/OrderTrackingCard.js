@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, Platform } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { colors, createThemedStyles } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
 import { formatCurrency } from '../../utils/currency';
 
 export default function OrderTrackingCard({
@@ -13,6 +14,7 @@ export default function OrderTrackingCard({
   navigation,
 }) {
   const { t, i18n } = useTranslation();
+  useTheme();
   const isRTL = i18n.language?.startsWith('ar');
   const isSeller = role === 'Seller';
 
@@ -52,40 +54,30 @@ export default function OrderTrackingCard({
       key: 'Processing',
       label: t('profile.statusProcessing', 'قيد التجهيز'),
       icon: 'clock-outline',
-      color: colors.amber,
-      bgColor: colors.amberSoft,
       count: processingCount,
     },
     {
       key: 'InTransit',
       label: t('profile.statusInTransit', 'في الطريق'),
       icon: 'truck-delivery-outline',
-      color: colors.blue,
-      bgColor: colors.blueSoft,
       count: inTransitCount,
     },
     {
       key: 'ReadyForPickup',
-      label: t('profile.statusReadyPickup', 'نقطة الاستلام'),
+      label: t('profile.statusPickupShort', 'الاستلام'),
       icon: 'storefront-outline',
-      color: colors.purple,
-      bgColor: colors.purpleSoft,
       count: readyForPickupCount,
     },
     {
       key: 'Delivered',
       label: t('profile.statusDelivered', 'تم التوصيل'),
       icon: 'package-variant-closed-check',
-      color: colors.success,
-      bgColor: colors.successSoft,
       count: deliveredCount,
     },
     {
       key: 'Returned',
       label: t('profile.statusReturned', 'المرتجعات'),
       icon: 'keyboard-return',
-      color: colors.danger,
-      bgColor: colors.dangerSoft,
       count: returnedCount,
     },
   ];
@@ -105,10 +97,10 @@ export default function OrderTrackingCard({
               onPress={() => handleStatusPress(item)}
               activeOpacity={0.75}
             >
-              <View style={[styles.iconWrap, { backgroundColor: item.bgColor }]}>
-                <MaterialCommunityIcons name={item.icon} size={22} color={item.color} />
+              <View style={styles.iconWrap}>
+                <MaterialCommunityIcons name={item.icon} size={22} color={colors.primary} />
                 {item.count > 0 && (
-                  <View style={[styles.badgeCount, { backgroundColor: item.color }]}>
+                  <View style={[styles.badgeCount, isRTL ? styles.badgeRtl : styles.badgeLtr]}>
                     <Text style={styles.badgeText}>{item.count > 99 ? '99+' : item.count}</Text>
                   </View>
                 )}
@@ -228,24 +220,24 @@ export default function OrderTrackingCard({
   );
 }
 
-const styles = createThemedStyles(() => ({
+const styles = createThemedStyles((c, isDark) => ({
   container: {
     marginHorizontal: 16,
-    marginBottom: 12,
+    marginBottom: 8,
   },
   statusGridCard: {
-    backgroundColor: colors.cardBg,
-    borderRadius: 20,
-    paddingVertical: 14,
-    paddingHorizontal: 8,
+    backgroundColor: c.cardBg,
+    borderRadius: 24,
+    paddingVertical: 18,
+    paddingHorizontal: 10,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     ...Platform.select({
       ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
-        shadowRadius: 6,
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: isDark ? 0.25 : 0.05,
+        shadowRadius: 10,
       },
       android: {
         elevation: 2,
@@ -254,7 +246,7 @@ const styles = createThemedStyles(() => ({
     }),
   },
   statusRow: {
-    justifyContent: 'space-around',
+    justifyContent: 'space-between',
     alignItems: 'center',
   },
   statusTile: {
@@ -263,50 +255,59 @@ const styles = createThemedStyles(() => ({
     paddingHorizontal: 2,
   },
   iconWrap: {
-    width: 44,
-    height: 44,
+    width: 48,
+    height: 48,
     borderRadius: 14,
+    backgroundColor: c.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 6,
+    marginBottom: 8,
     position: 'relative',
   },
   badgeCount: {
     position: 'absolute',
-    top: -4,
-    left: -4,
+    top: -5,
+    backgroundColor: c.accent,
     paddingHorizontal: 5,
-    paddingVertical: 1,
+    minWidth: 20,
+    height: 20,
     borderRadius: 10,
-    minWidth: 18,
     alignItems: 'center',
     justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: c.cardBg,
+  },
+  badgeRtl: {
+    left: -5,
+  },
+  badgeLtr: {
+    right: -5,
   },
   badgeText: {
-    fontSize: 9,
-    fontWeight: '900',
-    color: colors.white,
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
   statusLabel: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
-    color: colors.textPrimary,
+    color: c.textPrimary,
     textAlign: 'center',
   },
   activeShipmentCard: {
-    backgroundColor: colors.screenBg,
-    borderRadius: 18,
+    backgroundColor: c.cardBg,
+    borderRadius: 20,
     padding: 14,
     marginTop: 10,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
   },
   shipmentHeader: {
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingBottom: 8,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
   shipmentTitleGroup: {
     alignItems: 'center',
@@ -317,28 +318,28 @@ const styles = createThemedStyles(() => ({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: colors.success,
+    backgroundColor: c.success,
   },
   shipmentTitle: {
     fontSize: 12,
     fontWeight: '800',
-    color: colors.textPrimary,
+    color: c.textPrimary,
   },
   bostaTag: {
     paddingHorizontal: 6,
     paddingVertical: 1.5,
     borderRadius: 6,
-    backgroundColor: 'rgba(214, 163, 58, 0.15)',
+    backgroundColor: c.goldSoft,
   },
   bostaTagText: {
     fontSize: 9,
     fontWeight: '800',
-    color: colors.gold,
+    color: c.goldText,
   },
   airwayText: {
     fontSize: 10,
     fontWeight: '700',
-    color: colors.textSecondary,
+    color: c.textSecondary,
     fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
   },
   stepperContainer: {
@@ -355,54 +356,54 @@ const styles = createThemedStyles(() => ({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: colors.cardBg,
+    backgroundColor: c.screenBg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
   },
   stepCircleActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
+    backgroundColor: c.primary,
+    borderColor: c.primary,
   },
   stepCircleCompleted: {
-    backgroundColor: colors.success,
-    borderColor: colors.success,
+    backgroundColor: c.success,
+    borderColor: c.success,
   },
   stepNum: {
     fontSize: 10,
     fontWeight: '800',
-    color: colors.textSecondary,
+    color: c.textSecondary,
   },
   stepNumActive: {
-    color: colors.white,
+    color: '#FFFFFF',
   },
   stepLabelText: {
     fontSize: 8.5,
     fontWeight: '700',
-    color: colors.textSecondary,
+    color: c.textSecondary,
     textAlign: 'center',
   },
   stepLabelActive: {
-    color: colors.primary,
+    color: c.primary,
     fontWeight: '900',
   },
   stepLabelCompleted: {
-    color: colors.success,
+    color: c.success,
   },
   shipmentFooter: {
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopColor: c.border,
     gap: 8,
   },
   codBadge: {
     alignItems: 'center',
     gap: 4,
-    backgroundColor: colors.warningSoft,
+    backgroundColor: c.warningSoft,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
@@ -410,7 +411,7 @@ const styles = createThemedStyles(() => ({
   codBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: colors.goldText,
+    color: c.goldText,
   },
   trackDetailsBtn: {
     alignItems: 'center',
@@ -419,6 +420,6 @@ const styles = createThemedStyles(() => ({
   trackDetailsText: {
     fontSize: 11,
     fontWeight: '800',
-    color: colors.primary,
+    color: c.primary,
   },
 }));

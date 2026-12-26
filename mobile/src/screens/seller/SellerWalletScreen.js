@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -12,11 +12,12 @@ import {
   Platform,
   KeyboardAvoidingView,
   StyleSheet,
+  I18nManager,
+  Share,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import tw from '../../theme/tw';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getSellerWallet, requestPayout, getSellerPayouts } from '../../api/walletApi';
 import { fetchSafeAppConfig } from '../../api/configApi';
@@ -30,26 +31,25 @@ import {
 import { colors } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
 import StoreLoader from '../../components/common/StoreLoader';
-import { themeHex } from '../../theme/colors';
-
-const cardShadow = shadows.cardElevated;
 
 export default function SellerWalletScreen({ navigation }) {
-  useTheme();
+  const { isDark } = useTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const isRTL = i18n.language?.startsWith('ar');
-  const floatingNavClearance = 64 + Math.max(insets.bottom, Platform.OS === 'android' ? 14 : 10) + 16;
+  const rowDirection = isRTL !== I18nManager.isRTL ? 'row-reverse' : 'row';
+  const textAlign = isRTL ? 'right' : 'left';
+  const floatingNavClearance = 64 + Math.max(insets.bottom, Platform.OS === 'android' ? 14 : 10) + 24;
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [walletEnabled, setWalletEnabled] = useState(true);
+  const [walletEnabled, setWalletEnabled] = useState(false);
+  const [payoutsEnabled, setPayoutsEnabled] = useState(false);
   const [wallet, setWallet] = useState(null);
   const [payouts, setPayouts] = useState([]);
-  const [activeTab, setActiveTab] = useState('transactions'); // 'transactions' | 'payouts'
+  const [activeTab, setActiveTab] = useState('all'); // 'all' | 'payouts'
 
   // Payout Request Modal
   const [showPayoutModal, setShowPayoutModal] = useState(false);
@@ -62,12 +62,15 @@ export default function SellerWalletScreen({ navigation }) {
   const loadData = useCallback(async () => {
     try {
       const config = await fetchSafeAppConfig();
-      if (!config.walletEnabled && !config.vendorPayoutsEnabled) {
-        setWalletEnabled(false);
+      const canShowWallet = Boolean(config.walletEnabled || config.vendorPayoutsEnabled);
+      setWalletEnabled(canShowWallet);
+      setPayoutsEnabled(Boolean(config.vendorPayoutsEnabled));
+
+      if (!canShowWallet) {
         setLoading(false);
+        setRefreshing(false);
         return;
       }
-      setWalletEnabled(true);
 
       const [walletRes, payoutsRes] = await Promise.all([
         getSellerWallet().catch((e) => {
@@ -80,12 +83,8 @@ export default function SellerWalletScreen({ navigation }) {
         }),
       ]);
 
-      if (walletRes?.data) {
-        setWallet(walletRes.data);
-      }
-      if (Array.isArray(payoutsRes?.data)) {
-        setPayouts(payoutsRes.data);
-      }
+      if (walletRes?.data) setWallet(walletRes.data);
+      if (Array.isArray(payoutsRes?.data)) setPayouts(payoutsRes.data);
     } catch (err) {
       console.error('Wallet screen load error', err);
     } finally {
@@ -106,12 +105,53 @@ export default function SellerWalletScreen({ navigation }) {
     loadData();
   };
 
+  const availableBalance = Number(wallet?.balance ?? wallet?.availableBalance ?? 0);
+  const pendingBalance = Number(wallet?.pendingClearanceAmount ?? wallet?.pendingBalance ?? 0);
+  const totalEarned = Number(wallet?.totalEarnings ?? wallet?.totalEarned ?? 0);
+  const commissionPercent = Number(wallet?.commissionPercent ?? 10);
+  const transactions = useMemo(
+    () => (Array.isArray(wallet?.transactions) ? wallet.transactions : []),
+    [wallet]
+  );
+
+  const totalWithdrawn = useMemo(() => {
+    return payouts
+      .filter((p) => p.status === 'Completed' || p.status === 'Approved')
+      .reduce((sum, p) => sum + Number(p.amount || 0), 0);
+  }, [payouts]);
+
+  const lastPayoutDateLabel = useMemo(() => {
+    if (!payouts.length || !payouts[0]?.createdAt) return t('sellerWallet.noPayoutsYet');
+    const formatted = new Date(payouts[0].createdAt).toLocaleDateString(
+      isRTL ? 'ar-EG' : 'en-US',
+      { month: 'short', day: 'numeric' }
+    );
+    return t('sellerWallet.lastPayoutPrefix', { date: formatted });
+  }, [payouts, isRTL, t]);
+
+  const latestPayoutMethod = payouts[0]?.method || payoutMethod || 'InstaPay';
+  const latestPayoutMethodLabel = getPayoutMethodLabel(latestPayoutMethod, t);
+
   const handleOpenPayoutModal = () => {
     setPayoutAmount('');
-    setPayoutMethod('InstaPay');
-    setDestinationAccount('');
+    setPayoutMethod(latestPayoutMethod);
+    setDestinationAccount(payouts[0]?.destinationAccount || '');
     setPayoutError(null);
     setShowPayoutModal(true);
+  };
+
+  const handleShareStatement = async () => {
+    try {
+      const msg = t('sellerWallet.statementSummary', {
+        available: formatCurrency(availableBalance),
+        pending: formatCurrency(pendingBalance),
+        earned: formatCurrency(totalEarned),
+        withdrawn: formatCurrency(totalWithdrawn),
+      });
+      await Share.share({ message: msg });
+    } catch {
+      // User cancelled share
+    }
   };
 
   const handleSubmitPayout = async () => {
@@ -120,7 +160,7 @@ export default function SellerWalletScreen({ navigation }) {
 
     const amountNum = parseFloat(payoutAmount);
     if (isNaN(amountNum) || amountNum <= 0) {
-      setPayoutError(isRTL ? 'يرجى إدخال مبلغ سحب صحيح' : 'Invalid payout amount');
+      setPayoutError(t('sellerWallet.invalidAmount'));
       return;
     }
 
@@ -129,8 +169,7 @@ export default function SellerWalletScreen({ navigation }) {
       return;
     }
 
-    const availableBal = Number(wallet?.balance ?? wallet?.availableBalance ?? 0);
-    if (amountNum > availableBal) {
+    if (amountNum > availableBalance) {
       setPayoutError(t('wallet.insufficientBalance'));
       return;
     }
@@ -153,46 +192,35 @@ export default function SellerWalletScreen({ navigation }) {
         destinationAccount: destinationAccount.trim(),
       });
       setShowPayoutModal(false);
-      Alert.alert(
-        isRTL ? 'تم تقديم الطلب' : 'Request Submitted',
-        isRTL
-          ? 'تم تقديم طلب السحب بنجاح، وستتم مراجعته وتحويله خلال 24 ساعة عمل.'
-          : 'Payout request submitted successfully. Processing within 24 business hours.'
-      );
+      Alert.alert(t('sellerWallet.payoutSubmittedTitle'), t('sellerWallet.payoutSubmittedMsg'));
       loadData();
     } catch (err) {
       console.error('Submit payout error', err);
       setPayoutError(
-        err?.response?.data?.error ||
-        err?.response?.data?.message ||
-        t('common.error')
+        err?.response?.data?.error || err?.response?.data?.message || t('common.error')
       );
     } finally {
       setSubmittingPayout(false);
     }
   };
 
-  const availableBalance = Number(wallet?.balance ?? wallet?.availableBalance ?? 0);
-  const pendingBalance = Number(wallet?.pendingClearanceAmount ?? wallet?.pendingBalance ?? 0);
-  const totalEarned = Number(wallet?.totalEarnings ?? wallet?.totalEarned ?? 0);
-  const transactions = Array.isArray(wallet?.transactions) ? wallet.transactions : [];
-
-  const getPayoutBadgeColor = (status) => {
-    switch (status) {
-      case 'Completed':
-        return { bg: '#D1FAE5', text: '#065F46' };
-      case 'Approved':
-        return { bg: '#DBEAFE', text: '#1E40AF' };
-      case 'Rejected':
-        return { bg: '#FEE2E2', text: '#991B1B' };
-      default:
-        return { bg: '#FEF3C7', text: '#92400E' };
-    }
-  };
+  // Theme tokens (Light + Forest-Charcoal Dark)
+  const canvasBg = colors.screenBg;
+  const cardBg = colors.cardBg;
+  const elevatedBg = isDark ? colors.elevatedBg : '#FFFFFF';
+  const inputBg = isDark ? colors.inputBg : '#F5F3EE';
+  const primaryCtaBg = isDark ? colors.primaryCta : '#113932';
+  const primaryInk = isDark ? colors.primaryLight : '#113932';
+  const softPrimaryBg = isDark ? colors.primarySoft : '#DCE7E3';
+  const accentColor = isDark ? '#E56B47' : '#C85A38';
+  const accentSoftBg = isDark ? colors.accentSoft : '#FBECE7';
+  const accentSoftInk = isDark ? '#F28C6E' : '#C85A38';
+  const heroBg = '#113932';
+  const heroBorder = isDark ? '#1F544A' : '#113932';
 
   if (loading) {
     return (
-      <View style={[tw`flex-1 justify-center items-center`, { backgroundColor: colors.screenBg }]}>
+      <View style={[styles.centerState, { backgroundColor: canvasBg }]}>
         <StoreLoader />
       </View>
     );
@@ -200,316 +228,511 @@ export default function SellerWalletScreen({ navigation }) {
 
   if (!walletEnabled) {
     return (
-      <View style={[tw`flex-1 justify-center items-center px-6`, { backgroundColor: colors.screenBg }]}>
-        <MaterialCommunityIcons name="wallet-off-outline" size={64} color={themeHex('#94A3B8')} />
-        <Text style={[tw`text-base font-bold text-[#181A18] mt-4 text-center`]}>
-          {isRTL ? 'خدمة المحفظة والمدفوعات غير مفعلة حالياً' : 'Wallet and payouts service is currently disabled'}
+      <View style={[styles.centerState, { backgroundColor: canvasBg, paddingHorizontal: 24 }]}>
+        {navigation?.canGoBack?.() && (
+          <TouchableOpacity
+            onPress={() => navigation.goBack()}
+            style={[
+              styles.disabledBackBtn,
+              {
+                top: Math.max(insets.top, 12) + 12,
+                [isRTL ? 'right' : 'left']: 16,
+                backgroundColor: cardBg,
+                borderColor: colors.border,
+              },
+            ]}
+          >
+            <MaterialCommunityIcons
+              name={isRTL ? 'arrow-right' : 'arrow-left'}
+              size={20}
+              color={colors.textPrimary}
+            />
+          </TouchableOpacity>
+        )}
+        <View style={[styles.disabledIconCircle, { backgroundColor: softPrimaryBg }]}>
+          <MaterialCommunityIcons name="wallet-off-outline" size={38} color={primaryInk} />
+        </View>
+        <Text style={[styles.disabledTitle, { color: colors.textPrimary }]}>
+          {t('sellerWallet.disabledNotice')}
         </Text>
       </View>
     );
   }
 
   return (
-    <View style={[tw`flex-1`, { backgroundColor: colors.screenBg }]}>
-      <ScrollView
-        contentContainerStyle={[tw`pb-12`, { paddingBottom: floatingNavClearance }]}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />}
+    <View style={{ flex: 1, backgroundColor: canvasBg }}>
+      {/* Integrated Header */}
+      <View
+        style={[
+          styles.header,
+          {
+            paddingTop: Math.max(insets.top, 12) + 8,
+            flexDirection: rowDirection,
+            backgroundColor: canvasBg,
+          },
+        ]}
       >
-        {/* Top Gradient Header */}
-        <LinearGradient
-          colors={['#212523', '#181A18']}
-          style={tw`pt-12 pb-6 px-4 rounded-b-3xl`}
+        <View style={[styles.headerStartGroup, { flexDirection: rowDirection }]}>
+          {navigation?.canGoBack?.() && (
+            <TouchableOpacity
+              accessible={true}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.back')}
+              onPress={() => navigation.goBack()}
+              style={[
+                styles.circleBtn,
+                { backgroundColor: cardBg, borderColor: colors.border },
+                !isDark && shadows.soft,
+              ]}
+            >
+              <MaterialCommunityIcons
+                name={isRTL ? 'arrow-right' : 'arrow-left'}
+                size={20}
+                color={colors.textPrimary}
+              />
+            </TouchableOpacity>
+          )}
+          <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>
+            {t('sellerWallet.title')}
+          </Text>
+        </View>
+
+        <TouchableOpacity
+          accessible={true}
+          accessibilityRole="button"
+          onPress={handleShareStatement}
+          style={[
+            styles.statementBtn,
+            { flexDirection: rowDirection, backgroundColor: softPrimaryBg },
+          ]}
         >
-          <View style={tw`flex-row items-center justify-between mb-4`}>
-            <View style={tw`flex-row items-center`}>
-              {navigation?.canGoBack?.() && (
-                <TouchableOpacity accessible={true} accessibilityRole="button"
-                  onPress={() => navigation.goBack()}
-                  style={tw`p-2 bg-slate-800 rounded-xl ${isRTL ? 'ml-2' : 'mr-2'}`}
-                >
-                  <MaterialCommunityIcons
-                    name={isRTL ? 'arrow-right' : 'arrow-left'}
-                    size={22}
-                    color="#FFFFFF"
-                  />
-                </TouchableOpacity>
-              )}
-              <View>
-                <Text style={tw`text-white text-lg font-black`}>{t('wallet.title')}</Text>
-                <Text style={tw`text-slate-400 text-xs mt-0.5`}>
-                  {isRTL ? 'إدارة الأرباح، الشحنات المسلمة، وسحب الرصيد' : 'Manage earnings, delivered COD, & payouts'}
-                </Text>
-              </View>
+          <MaterialCommunityIcons name="download-outline" size={16} color={primaryInk} />
+          <Text style={[styles.statementBtnText, { color: primaryInk }]}>
+            {t('sellerWallet.statementBtn')}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingTop: 6,
+          paddingBottom: floatingNavClearance,
+          gap: 14,
+        }}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[primaryInk]} />
+        }
+      >
+        {/* Hero Balance Card */}
+        <View style={[styles.heroCard, { backgroundColor: heroBg, borderColor: heroBorder }]}>
+          <View style={[styles.heroTopRow, { flexDirection: rowDirection }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.heroLabel, { textAlign }]}>
+                {t('sellerWallet.availableToWithdraw')}
+              </Text>
+              <Text style={[styles.heroAmount, { textAlign }]}>
+                {formatCurrency(availableBalance)}
+              </Text>
             </View>
 
-            <TouchableOpacity accessible={true} accessibilityRole="button"
-              onPress={onRefresh}
-              style={tw`p-2 bg-slate-800 rounded-xl`}
-            >
-              <MaterialCommunityIcons name="refresh" size={20} color="#FFFFFF" />
-            </TouchableOpacity>
+            <View style={styles.commissionPill}>
+              <Text style={styles.commissionPillText}>
+                {t('sellerWallet.platformCommission', { percent: commissionPercent })}
+              </Text>
+            </View>
           </View>
 
-          {/* Primary Available Balance Card */}
-          <View style={[tw`bg-slate-900/90 rounded-2xl p-5 border border-slate-700/80 mt-1`]}>
-            <View style={tw`flex-row items-center justify-between`}>
-              <View style={tw`flex-row items-center`}>
-                <View style={tw`w-10 h-10 rounded-xl bg-orange-500/20 items-center justify-center ${isRTL ? 'ml-3' : 'mr-3'}`}>
-                  <MaterialCommunityIcons name="wallet-outline" size={24} color={colors.primary} />
-                </View>
-                <View>
-                  <Text style={tw`text-slate-400 text-xs font-bold uppercase tracking-wider`}>
-                    {t('wallet.availableBalance')}
-                  </Text>
-                  <Text style={tw`text-white text-2xl font-black mt-0.5`}>
-                    {formatCurrency(availableBalance)}
-                  </Text>
-                </View>
-              </View>
+          <View style={styles.heroDivider} />
 
+          <View style={[styles.heroBottomRow, { flexDirection: rowDirection }]}>
+            <View>
+              <Text style={[styles.heroSubLabel, { textAlign }]}>
+                {t('sellerWallet.pendingBalance')}
+              </Text>
+              <Text style={[styles.heroSubAmount, { textAlign }]}>
+                {formatCurrency(pendingBalance)}
+              </Text>
+            </View>
+
+            {payoutsEnabled && (
               <AnimatedPressable
                 accessible={true}
                 accessibilityRole="button"
                 onPress={handleOpenPayoutModal}
                 disabled={availableBalance < 50}
-                scaleTo={0.94}
+                scaleTo={0.95}
                 style={[
-                  tw`px-4 py-2.5 rounded-xl flex-row items-center`,
-                  availableBalance >= 50
-                    ? {
-                        backgroundColor: colors.primary,
-                        borderBottomWidth: 3,
-                        borderBottomColor: '#0C2924',
-                        borderTopWidth: 1,
-                        borderTopColor: 'rgba(255, 255, 255, 0.28)',
-                        ...shadows.tactilePrimary,
-                      }
-                    : tw`bg-slate-800 opacity-60`,
+                  styles.withdrawBtn,
+                  {
+                    backgroundColor: availableBalance >= 50 ? accentColor : 'rgba(255,255,255,0.16)',
+                  },
                 ]}
               >
-                <MaterialCommunityIcons name="cash-fast" size={18} color="#FFFFFF" style={isRTL ? tw`ml-1.5` : tw`mr-1.5`} />
-                <Text style={tw`text-white text-xs font-black`}>{t('wallet.requestPayout')}</Text>
+                <Text style={styles.withdrawBtnText}>{t('sellerWallet.withdrawBtn')}</Text>
               </AnimatedPressable>
-            </View>
+            )}
           </View>
+        </View>
 
-          {/* Secondary Stats Row */}
-          <View style={tw`flex-row gap-3 mt-3`}>
-            {/* Pending Balance */}
-            <View style={tw`flex-1 bg-slate-900/70 p-3.5 rounded-2xl border border-slate-800`}>
-              <View style={tw`flex-row items-center mb-1`}>
-                <MaterialCommunityIcons name="clock-outline" size={14} color="#FBBF24" style={isRTL ? tw`ml-1` : tw`mr-1`} />
-                <Text style={tw`text-slate-400 text-[11px] font-bold`}>{t('wallet.pendingBalance')}</Text>
-              </View>
-              <Text style={tw`text-amber-400 font-black text-base`}>{formatCurrency(pendingBalance)}</Text>
+        {/* 2-Column KPI Cards */}
+        <View style={[styles.kpiGrid, { flexDirection: rowDirection }]}>
+          {/* Total Earnings */}
+          <View
+            style={[
+              styles.kpiCard,
+              { backgroundColor: cardBg, borderColor: colors.border },
+              !isDark && shadows.soft,
+            ]}
+          >
+            <View style={[styles.kpiIconCircle, { backgroundColor: softPrimaryBg, alignSelf: isRTL ? 'flex-start' : 'flex-end' }]}>
+              <MaterialCommunityIcons name="wallet-outline" size={20} color={primaryInk} />
             </View>
-
-            {/* Total Earned */}
-            <View style={tw`flex-1 bg-slate-900/70 p-3.5 rounded-2xl border border-slate-800`}>
-              <View style={tw`flex-row items-center mb-1`}>
-                <MaterialCommunityIcons name="check-circle-outline" size={14} color="#34D399" style={isRTL ? tw`ml-1` : tw`mr-1`} />
-                <Text style={tw`text-slate-400 text-[11px] font-bold`}>{t('wallet.totalEarned')}</Text>
-              </View>
-              <Text style={tw`text-emerald-400 font-black text-base`}>{formatCurrency(totalEarned)}</Text>
-            </View>
-          </View>
-        </LinearGradient>
-
-        <View style={tw`px-4 mt-4`}>
-          {/* Transparency Card */}
-          <View style={[tw`bg-blue-50 border border-blue-200 rounded-2xl p-3.5 mb-4 flex-row items-start`]}>
-            <MaterialCommunityIcons name="shield-check" size={20} color={themeHex('#1D4ED8')} style={isRTL ? tw`ml-2.5 mt-0.5` : tw`mr-2.5 mt-0.5`} />
-            <View style={tw`flex-1`}>
-              <Text style={tw`text-xs font-bold text-blue-900`}>
-                {isRTL ? 'تسوية فورية وشفافية دفتر الأستاذ' : 'Instant Settlement & Ledger Transparency'}
-              </Text>
-              <Text style={tw`text-[11px] text-blue-800 mt-0.5 leading-relaxed`}>
-                {isRTL
-                  ? 'يتم قيد أرباح الشحنات في محفظتك تلقائياً عند تأكيد تسليمها (Delivered) بعد خصم عمولة المنصة الثابتة 10% دون أي رسوم خفية.'
-                  : 'Delivered shipments credit your wallet automatically minus 10% platform commission with zero hidden fees.'}
-              </Text>
-            </View>
-          </View>
-
-          {/* Segmented Switcher */}
-          <View style={[tw`flex-row p-1 rounded-2xl mb-4`, { backgroundColor: colors.softSurface }]}>
-            <TouchableOpacity accessible={true} accessibilityRole="button"
-              onPress={() => setActiveTab('transactions')}
+            <Text style={[styles.kpiLabel, { color: colors.textSecondary, textAlign }]}>
+              {t('sellerWallet.totalEarnings')}
+            </Text>
+            <Text style={[styles.kpiValue, { color: isDark ? '#48A996' : colors.textPrimary, textAlign }]}>
+              {formatCurrency(totalEarned)}
+            </Text>
+            <View
               style={[
-                tw`flex-1 py-2.5 rounded-xl items-center flex-row justify-center`,
-                activeTab === 'transactions' ? [tw`shadow-sm`, { backgroundColor: colors.cardBg }] : null,
+                styles.kpiPill,
+                {
+                  backgroundColor: isDark ? '#172E26' : softPrimaryBg,
+                  alignSelf: isRTL ? 'flex-end' : 'flex-start',
+                },
               ]}
             >
-              <MaterialCommunityIcons
-                name="swap-vertical"
-                size={16}
-                color={activeTab === 'transactions' ? colors.accent : '#64748B'}
-                style={isRTL ? tw`ml-1.5` : tw`mr-1.5`}
-              />
-              <Text
-                style={[
-                  tw`text-xs font-bold`,
-                  activeTab === 'transactions' ? { color: colors.textPrimary } : { color: colors.textSecondary },
-                ]}
-              >
-                {t('wallet.recentTransactions')}
+              <Text style={[styles.kpiPillText, { color: isDark ? '#34B387' : primaryInk }]}>
+                {t('sellerWallet.statusCompleted')}
               </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity accessible={true} accessibilityRole="button"
-              onPress={() => setActiveTab('payouts')}
-              style={[
-                tw`flex-1 py-2.5 rounded-xl items-center flex-row justify-center`,
-                activeTab === 'payouts' ? [tw`shadow-sm`, { backgroundColor: colors.cardBg }] : null,
-              ]}
-            >
-              <MaterialCommunityIcons
-                name="bank-transfer-out"
-                size={16}
-                color={activeTab === 'payouts' ? colors.accent : '#64748B'}
-                style={isRTL ? tw`ml-1.5` : tw`mr-1.5`}
-              />
-              <Text
-                style={[
-                  tw`text-xs font-bold`,
-                  activeTab === 'payouts' ? { color: colors.textPrimary } : { color: colors.textSecondary },
-                ]}
-              >
-                {t('wallet.payoutHistory')} ({payouts.length})
-              </Text>
-            </TouchableOpacity>
+            </View>
           </View>
 
-          {/* Tab 1: Recent Ledger Transactions */}
-          {activeTab === 'transactions' && (
-            <View>
-              {transactions.length === 0 ? (
-                <View style={[tw`rounded-2xl p-8 items-center border`, { backgroundColor: colors.cardBg, borderColor: colors.border }, cardShadow]}>
-                  <MaterialCommunityIcons name="clipboard-text-off-outline" size={48} color={themeHex('#CBD5E1')} />
-                  <Text style={[tw`text-xs font-bold mt-2`, { color: colors.textSecondary }]}>
-                    {t('wallet.noTransactions')}
-                  </Text>
-                </View>
-              ) : (
-                <View style={[tw`rounded-2xl border overflow-hidden`, { backgroundColor: colors.cardBg, borderColor: colors.border }, cardShadow]}>
-                  {transactions.map((tx, idx) => {
-                    const isCredit = tx.isCredit || tx.type === 'OrderSettlement' || tx.type === 'Deposit' || tx.type === 'RefundCredit' || (tx.amount > 0 && tx.type !== 'Commission' && tx.type !== 'Payout' && tx.type !== 'Refund');
-                    const txDate = tx.createdAt
-                      ? new Date(tx.createdAt).toLocaleDateString(isRTL ? 'ar-EG' : 'en-US', {
-                          month: 'short',
-                          day: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })
-                      : '';
-
-                    return (
-                      <View key={`tx-${tx.id || idx}`} style={tw`p-3.5 flex-row items-center justify-between`}>
-                        <View style={tw`flex-row items-center flex-1`}>
-                          <View
-                            style={[
-                              tw`w-9 h-9 rounded-xl items-center justify-center ${isRTL ? 'ml-3' : 'mr-3'}`,
-                              isCredit ? tw`bg-emerald-50` : tw`bg-red-50`,
-                            ]}
-                          >
-                            <MaterialCommunityIcons
-                              name={isCredit ? 'arrow-bottom-left' : 'arrow-top-right'}
-                              size={20}
-                              color={isCredit ? '#059669' : '#DC2626'}
-                            />
-                          </View>
-
-                          <View style={tw`flex-1`}>
-                            <Text style={[tw`text-xs font-black`, { color: colors.textPrimary }]} numberOfLines={1}>
-                              {getWalletTxTypeLabel(tx.type, t) || tx.description}
-                            </Text>
-                            <Text style={tw`text-[10px] text-slate-400 mt-0.5`}>
-                              {txDate} {tx.shipmentId ? `• #${tx.shipmentId}` : ''}
-                            </Text>
-                          </View>
-                        </View>
-
-                        <Text
-                          style={[
-                            tw`text-xs font-black font-mono ${isRTL ? 'mr-1' : 'ml-1'}`,
-                            isCredit ? tw`text-emerald-600` : tw`text-red-600`,
-                          ]}
-                        >
-                          {isCredit ? '+' : '-'}{formatCurrency(Math.abs(tx.amount))}
-                        </Text>
-                      </View>
-                    );
-                  })}
-                </View>
-              )}
+          {/* Total Withdrawn */}
+          <View
+            style={[
+              styles.kpiCard,
+              { backgroundColor: cardBg, borderColor: colors.border },
+              !isDark && shadows.soft,
+            ]}
+          >
+            <View style={[styles.kpiIconCircle, { backgroundColor: accentSoftBg, alignSelf: isRTL ? 'flex-start' : 'flex-end' }]}>
+              <MaterialCommunityIcons name="cash-fast" size={20} color={accentSoftInk} />
             </View>
-          )}
+            <Text style={[styles.kpiLabel, { color: colors.textSecondary, textAlign }]}>
+              {t('sellerWallet.totalWithdrawn')}
+            </Text>
+            <Text style={[styles.kpiValue, { color: colors.textPrimary, textAlign }]}>
+              {formatCurrency(totalWithdrawn)}
+            </Text>
+            <Text
+              numberOfLines={1}
+              style={[styles.kpiSubtext, { color: colors.textMuted, textAlign }]}
+            >
+              {lastPayoutDateLabel}
+            </Text>
+          </View>
+        </View>
 
-          {/* Tab 2: Payout Requests */}
-          {activeTab === 'payouts' && (
-            <View>
-              {payouts.length === 0 ? (
-                <View style={[tw`rounded-2xl p-8 items-center border`, { backgroundColor: colors.cardBg, borderColor: colors.border }, cardShadow]}>
-                  <MaterialCommunityIcons name="bank-off-outline" size={48} color={themeHex('#CBD5E1')} />
-                  <Text style={[tw`text-xs font-bold mt-2`, { color: colors.textSecondary }]}>
-                    {t('wallet.noPayouts')}
-                  </Text>
-                </View>
-              ) : (
-                <View style={tw`space-y-3`}>
-                  {payouts.map((p) => {
-                    const badge = getPayoutBadgeColor(p.status);
-                    const pDate = p.createdAt
-                      ? new Date(p.createdAt).toLocaleDateString(isRTL ? 'ar-EG' : 'en-US', {
-                          month: 'short',
-                          day: 'numeric',
-                          year: 'numeric',
-                        })
-                      : '';
+        {/* Default Transfer Account Card */}
+        <View
+          style={[
+            styles.accountCard,
+            {
+              flexDirection: rowDirection,
+              backgroundColor: cardBg,
+              borderColor: colors.border,
+            },
+            !isDark && shadows.soft,
+          ]}
+        >
+          <View style={[styles.accountIconBox, { backgroundColor: softPrimaryBg }]}>
+            <MaterialCommunityIcons name="bank-outline" size={22} color={primaryInk} />
+          </View>
 
-                    return (
-                      <View
-                        key={`payout-${p.id}`}
-                        style={[tw`rounded-2xl p-4 border`, { backgroundColor: colors.cardBg, borderColor: colors.border }, cardShadow]}
-                      >
-                        <View style={tw`flex-row justify-between items-center mb-2`}>
-                          <View style={tw`flex-row items-center`}>
-                            <Text style={[tw`text-xs font-mono font-black`, { color: colors.textPrimary }]}>#{p.id}</Text>
-                            <Text style={tw`text-slate-400 mx-2`}>•</Text>
-                            <Text style={tw`text-[11px] text-slate-500`}>{pDate}</Text>
-                          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.accountTitle, { color: colors.textPrimary, textAlign }]}>
+              {t('sellerWallet.defaultAccountTitle')}
+            </Text>
+            <Text
+              numberOfLines={1}
+              style={[styles.accountSub, { color: colors.textSecondary, textAlign }]}
+            >
+              {t('sellerWallet.defaultAccountSubtitle', { method: latestPayoutMethodLabel })}
+            </Text>
+          </View>
 
-                          <View style={[tw`px-2.5 py-0.5 rounded-full`, { backgroundColor: badge.bg }]}>
-                            <Text style={[tw`text-[10px] font-bold`, { color: badge.text }]}>
-                              {getPayoutStatusLabel(p.status, t)}
-                            </Text>
-                          </View>
-                        </View>
-
-                        <View style={[tw`flex-row justify-between items-center pt-2 border-t`, { borderTopColor: colors.border }]}>
-                          <View>
-                            <Text style={tw`text-[11px] text-slate-500`}>
-                              {getPayoutMethodLabel(p.method, t)}: <Text style={[tw`font-bold`, { color: colors.textPrimary }]}>{p.destinationAccount}</Text>
-                            </Text>
-                            {p.adminNotes ? (
-                              <Text style={tw`text-[10px] text-slate-400 mt-1`}>
-                                {isRTL ? 'ملاحظة الإدارة: ' : 'Admin Note: '}{p.adminNotes}
-                              </Text>
-                            ) : null}
-                          </View>
-
-                          <Text style={[tw`text-sm font-black font-mono`, { color: colors.textPrimary }]}>
-                            {formatCurrency(p.amount)}
-                          </Text>
-                        </View>
-                      </View>
-                    );
-                  })}
-                </View>
-              )}
-            </View>
+          {payoutsEnabled && (
+            <TouchableOpacity onPress={handleOpenPayoutModal} style={{ padding: 6 }}>
+              <Text style={[styles.changeLink, { color: accentColor }]}>
+                {t('sellerWallet.changeBtn')}
+              </Text>
+            </TouchableOpacity>
           )}
         </View>
+
+        {/* Transactions Section Header & Filter Pills */}
+        <View style={[styles.sectionHeaderRow, { flexDirection: rowDirection }]}>
+          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+            {t('sellerWallet.transactionsTitle')}
+          </Text>
+
+          <View style={[styles.filterPillsRow, { flexDirection: rowDirection }]}>
+            <TouchableOpacity
+              onPress={() => setActiveTab('all')}
+              style={[
+                styles.filterPill,
+                {
+                  backgroundColor: activeTab === 'all' ? primaryCtaBg : cardBg,
+                  borderColor: activeTab === 'all' ? primaryCtaBg : colors.border,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.filterPillText,
+                  { color: activeTab === 'all' ? '#FFFFFF' : colors.textSecondary },
+                ]}
+              >
+                {t('sellerWallet.filterAll')}
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => setActiveTab('payouts')}
+              style={[
+                styles.filterPill,
+                {
+                  backgroundColor: activeTab === 'payouts' ? primaryCtaBg : cardBg,
+                  borderColor: activeTab === 'payouts' ? primaryCtaBg : colors.border,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.filterPillText,
+                  { color: activeTab === 'payouts' ? '#FFFFFF' : colors.textSecondary },
+                ]}
+              >
+                {t('sellerWallet.filterPayouts')}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Transactions / Payouts List Card */}
+        {activeTab === 'all' ? (
+          transactions.length === 0 ? (
+            <View
+              style={[
+                styles.emptyCard,
+                { backgroundColor: cardBg, borderColor: colors.border },
+                !isDark && shadows.soft,
+              ]}
+            >
+              <MaterialCommunityIcons
+                name="clipboard-text-off-outline"
+                size={40}
+                color={colors.textMuted}
+              />
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+                {t('wallet.noTransactions')}
+              </Text>
+            </View>
+          ) : (
+            <View
+              style={[
+                styles.listCard,
+                { backgroundColor: cardBg, borderColor: colors.border },
+                !isDark && shadows.soft,
+              ]}
+            >
+              {transactions.map((tx, idx) => {
+                const isCredit =
+                  tx.isCredit ||
+                  tx.type === 'OrderSettlement' ||
+                  tx.type === 'Deposit' ||
+                  tx.type === 'RefundCredit' ||
+                  (tx.amount > 0 &&
+                    tx.type !== 'Commission' &&
+                    tx.type !== 'Payout' &&
+                    tx.type !== 'Refund');
+                const isPending = tx.status === 'Pending';
+                const txDate = tx.createdAt
+                  ? new Date(tx.createdAt).toLocaleDateString(isRTL ? 'ar-EG' : 'en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                    })
+                  : '';
+
+                const iconBg = isPending
+                  ? softPrimaryBg
+                  : isCredit
+                    ? softPrimaryBg
+                    : accentSoftBg;
+                const iconColor = isPending
+                  ? primaryInk
+                  : isCredit
+                    ? primaryInk
+                    : accentSoftInk;
+                const iconName = isPending
+                  ? 'clock-outline'
+                  : isCredit
+                    ? 'arrow-bottom-left'
+                    : 'arrow-top-right';
+
+                const badgeBg = isPending ? accentSoftBg : softPrimaryBg;
+                const badgeInk = isPending ? accentSoftInk : primaryInk;
+                const badgeText = isPending
+                  ? t('sellerWallet.statusPending')
+                  : isCredit
+                    ? t('sellerWallet.statusCompleted')
+                    : t('sellerWallet.statusTransferred');
+
+                const titleText = tx.shipmentId
+                  ? t('orders.orderCodePrefix', { code: `EGY-${tx.shipmentId}` })
+                  : getWalletTxTypeLabel(tx.type, t) || tx.description;
+
+                return (
+                  <View
+                    key={`tx-${tx.id || idx}`}
+                    style={[
+                      styles.txRow,
+                      {
+                        flexDirection: rowDirection,
+                        borderTopWidth: idx === 0 ? 0 : 1,
+                        borderTopColor: colors.border,
+                      },
+                    ]}
+                  >
+                    <View style={[styles.txIconCircle, { backgroundColor: iconBg }]}>
+                      <MaterialCommunityIcons name={iconName} size={18} color={iconColor} />
+                    </View>
+
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        numberOfLines={1}
+                        style={[styles.txTitle, { color: colors.textPrimary, textAlign }]}
+                      >
+                        {titleText}
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        style={[styles.txSub, { color: colors.textSecondary, textAlign }]}
+                      >
+                        {txDate ? `${txDate} • ` : ''}
+                        {tx.description || t('sellerWallet.netAfterCommission')}
+                      </Text>
+                    </View>
+
+                    <View style={{ alignItems: isRTL ? 'flex-start' : 'flex-end' }}>
+                      <Text
+                        style={[
+                          styles.txAmount,
+                          { color: isPending ? colors.textSecondary : isCredit ? primaryInk : accentColor },
+                        ]}
+                      >
+                        {isCredit ? '+' : '-'}
+                        {formatCurrency(Math.abs(tx.amount || 0))}
+                      </Text>
+                      <View style={[styles.txStatusPill, { backgroundColor: badgeBg }]}>
+                        <Text style={[styles.txStatusText, { color: badgeInk }]}>
+                          {badgeText}
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          )
+        ) : payouts.length === 0 ? (
+          <View
+            style={[
+              styles.emptyCard,
+              { backgroundColor: cardBg, borderColor: colors.border },
+              !isDark && shadows.soft,
+            ]}
+          >
+            <MaterialCommunityIcons name="bank-off-outline" size={40} color={colors.textMuted} />
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+              {t('wallet.noPayouts')}
+            </Text>
+          </View>
+        ) : (
+          <View
+            style={[
+              styles.listCard,
+              { backgroundColor: cardBg, borderColor: colors.border },
+              !isDark && shadows.soft,
+            ]}
+          >
+            {payouts.map((p, idx) => {
+              const pDate = p.createdAt
+                ? new Date(p.createdAt).toLocaleDateString(isRTL ? 'ar-EG' : 'en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                  })
+                : '';
+              const isCompleted = p.status === 'Completed' || p.status === 'Approved';
+              const badgeBg = isCompleted ? softPrimaryBg : accentSoftBg;
+              const badgeInk = isCompleted ? primaryInk : accentSoftInk;
+
+              return (
+                <View
+                  key={`payout-${p.id}`}
+                  style={[
+                    styles.txRow,
+                    {
+                      flexDirection: rowDirection,
+                      borderTopWidth: idx === 0 ? 0 : 1,
+                      borderTopColor: colors.border,
+                    },
+                  ]}
+                >
+                  <View style={[styles.txIconCircle, { backgroundColor: accentSoftBg }]}>
+                    <MaterialCommunityIcons
+                      name="arrow-top-right"
+                      size={18}
+                      color={accentSoftInk}
+                    />
+                  </View>
+
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.txTitle, { color: colors.textPrimary, textAlign }]}
+                    >
+                      {t('sellerWallet.payoutToMethod', {
+                        method: getPayoutMethodLabel(p.method, t),
+                      })}
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.txSub, { color: colors.textSecondary, textAlign }]}
+                    >
+                      {pDate ? `${pDate} • ` : ''}
+                      {p.destinationAccount}
+                    </Text>
+                  </View>
+
+                  <View style={{ alignItems: isRTL ? 'flex-start' : 'flex-end' }}>
+                    <Text style={[styles.txAmount, { color: accentColor }]}>
+                      -{formatCurrency(p.amount)}
+                    </Text>
+                    <View style={[styles.txStatusPill, { backgroundColor: badgeBg }]}>
+                      <Text style={[styles.txStatusText, { color: badgeInk }]}>
+                        {getPayoutStatusLabel(p.status, t)}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        )}
       </ScrollView>
 
       {/* Payout Request Modal */}
@@ -523,135 +746,171 @@ export default function SellerWalletScreen({ navigation }) {
       >
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={tw`flex-1 justify-end bg-black/60`}
+          style={styles.modalBackdrop}
         >
-          <View style={[tw`rounded-t-3xl p-6 max-h-[85%]`, { backgroundColor: colors.cardBg }]}>
-            <View style={[tw`flex-row justify-between items-center border-b pb-3 mb-4`, { borderBottomColor: colors.border }]}>
-              <View style={tw`flex-row items-center`}>
-                <MaterialCommunityIcons name="cash-fast" size={22} color={colors.primary} style={isRTL ? tw`ml-2` : tw`mr-2`} />
-                <Text style={[tw`text-base font-black`, { color: colors.textPrimary }]}>{t('wallet.requestPayout')}</Text>
-              </View>
-              <TouchableOpacity accessible={true} accessibilityRole="button"
+          <View
+            style={[
+              styles.modalSheet,
+              { backgroundColor: elevatedBg, borderColor: colors.border },
+            ]}
+          >
+            <View
+              style={[
+                styles.modalHeader,
+                { flexDirection: rowDirection, borderBottomColor: colors.border },
+              ]}
+            >
+              <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>
+                {t('wallet.requestPayout')}
+              </Text>
+              <TouchableOpacity
                 onPress={() => setShowPayoutModal(false)}
                 disabled={submittingPayout}
-                style={tw`p-1`}
               >
-                <MaterialCommunityIcons name="close" size={22} color={themeHex('#64748B')} />
+                <MaterialCommunityIcons name="close" size={22} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false}>
-              <View style={[tw`p-3 rounded-xl border mb-4 flex-row justify-between items-center`, { backgroundColor: colors.softSurface, borderColor: colors.border }]}>
-                <Text style={tw`text-xs text-slate-500 font-bold`}>{t('wallet.availableBalance')}:</Text>
-                <Text style={tw`text-sm font-black text-emerald-600`}>{formatCurrency(availableBalance)}</Text>
+              <View
+                style={[
+                  styles.availBox,
+                  {
+                    flexDirection: rowDirection,
+                    backgroundColor: softPrimaryBg,
+                  },
+                ]}
+              >
+                <Text style={[styles.availBoxLabel, { color: primaryInk }]}>
+                  {t('wallet.availableBalance')}
+                </Text>
+                <Text style={[styles.availBoxValue, { color: primaryInk }]}>
+                  {formatCurrency(availableBalance)}
+                </Text>
               </View>
 
               {payoutError ? (
-                <View style={tw`bg-red-50 border border-red-200 p-3 rounded-xl mb-4 flex-row items-center`}>
-                  <MaterialCommunityIcons name="alert-circle" size={18} color={themeHex('#DC2626')} style={isRTL ? tw`ml-2` : tw`mr-2`} />
-                  <Text style={tw`text-xs font-bold text-red-700 flex-1`}>{payoutError}</Text>
+                <View
+                  style={[
+                    styles.errorBanner,
+                    { flexDirection: rowDirection, backgroundColor: accentSoftBg },
+                  ]}
+                >
+                  <MaterialCommunityIcons name="alert-circle" size={18} color={accentSoftInk} />
+                  <Text style={[styles.errorBannerText, { color: accentSoftInk, textAlign }]}>
+                    {payoutError}
+                  </Text>
                 </View>
               ) : null}
 
-              {/* Amount Input */}
-              <View style={tw`mb-4`}>
-                <Text style={tw`text-xs font-bold text-[#181A18] mb-1.5`}>{t('wallet.amount')} *</Text>
-                <TextInput
-                  value={payoutAmount}
-                  onChangeText={setPayoutAmount}
-                  keyboardType="decimal-pad"
-                  placeholder={isRTL ? 'مثال: 500' : 'e.g., 500'}
-                  placeholderTextColor={themeHex('#94A3B8')}
-                  style={[
-                    [tw`w-full border rounded-xl px-4 py-3 text-sm font-bold`, { backgroundColor: colors.inputBg, borderColor: colors.border, color: colors.textPrimary }],
-                    { textAlign: isRTL ? 'right' : 'left' },
-                  ]}
-                />
-                <Text style={tw`text-[11px] text-slate-400 mt-1`}>{t('wallet.minPayoutNotice')}</Text>
-              </View>
+              <Text style={[styles.fieldLabel, { color: colors.textPrimary, textAlign }]}>
+                {t('wallet.amount')} *
+              </Text>
+              <TextInput
+                value={payoutAmount}
+                onChangeText={setPayoutAmount}
+                keyboardType="decimal-pad"
+                placeholder="500"
+                placeholderTextColor={colors.textMuted}
+                style={[
+                  styles.inputBox,
+                  {
+                    backgroundColor: inputBg,
+                    borderColor: colors.border,
+                    color: colors.textPrimary,
+                    textAlign,
+                  },
+                ]}
+              />
+              <Text style={[styles.hintText, { color: colors.textMuted, textAlign }]}>
+                {t('wallet.minPayoutNotice')}
+              </Text>
 
-              {/* Payout Method */}
-              <View style={tw`mb-4`}>
-                <Text style={tw`text-xs font-bold text-[#181A18] mb-2`}>{t('wallet.method')} *</Text>
-                <View style={tw`flex-row gap-2`}>
-                  {[
-                    { key: 'InstaPay', label: 'إنستاباي', icon: 'flash-outline' },
-                    { key: 'VodafoneCash', label: 'فودافون كاش', icon: 'cellphone' },
-                    { key: 'BankTransfer', label: 'تحويل بنكي', icon: 'bank' },
-                  ].map((m) => {
-                    const isSelected = payoutMethod === m.key;
-                    return (
-                      <TouchableOpacity accessible={true} accessibilityRole="button"
-                        key={m.key}
-                        onPress={() => setPayoutMethod(m.key)}
+              <Text
+                style={[styles.fieldLabel, { color: colors.textPrimary, textAlign, marginTop: 14 }]}
+              >
+                {t('wallet.method')} *
+              </Text>
+              <View style={[styles.methodsRow, { flexDirection: rowDirection }]}>
+                {[
+                  { key: 'InstaPay', icon: 'flash-outline' },
+                  { key: 'VodafoneCash', icon: 'cellphone' },
+                  { key: 'BankTransfer', icon: 'bank-outline' },
+                ].map((m) => {
+                  const isSelected = payoutMethod === m.key;
+                  return (
+                    <TouchableOpacity
+                      key={m.key}
+                      onPress={() => setPayoutMethod(m.key)}
+                      style={[
+                        styles.methodTile,
+                        {
+                          backgroundColor: isSelected ? primaryCtaBg : inputBg,
+                          borderColor: isSelected ? primaryCtaBg : colors.border,
+                        },
+                      ]}
+                    >
+                      <MaterialCommunityIcons
+                        name={m.icon}
+                        size={18}
+                        color={isSelected ? '#FFFFFF' : colors.textSecondary}
+                      />
+                      <Text
+                        numberOfLines={1}
                         style={[
-                          tw`flex-1 p-2.5 rounded-xl border items-center justify-center`,
-                          isSelected
-                            ? { backgroundColor: colors.accent, borderColor: colors.accent }
-                            : { backgroundColor: colors.softSurface, borderColor: colors.border },
+                          styles.methodTileText,
+                          { color: isSelected ? '#FFFFFF' : colors.textPrimary },
                         ]}
                       >
-                        <MaterialCommunityIcons
-                          name={m.icon}
-                          size={18}
-                          color={isSelected ? '#FFFFFF' : '#475569'}
-                        />
-                        <Text
-                          style={[
-                            tw`text-[11px] font-bold mt-1 text-center`,
-                            isSelected ? tw`text-white` : tw`text-[#181A18]`,
-                          ]}
-                        >
-                          {m.label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
+                        {getPayoutMethodLabel(m.key, t)}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
 
-              {/* Destination Account */}
-              <View style={tw`mb-6`}>
-                <Text style={tw`text-xs font-bold text-[#181A18] mb-1.5`}>
-                  {t('wallet.destinationAccount')} *
-                </Text>
-                <TextInput
-                  value={destinationAccount}
-                  onChangeText={setDestinationAccount}
-                  keyboardType={payoutMethod === 'VodafoneCash' ? 'phone-pad' : 'default'}
-                  placeholder={
-                    payoutMethod === 'VodafoneCash'
-                      ? '010xxxxxxxx'
-                      : payoutMethod === 'InstaPay'
-                      ? 'username@instapay / 01xxxxxxxxx'
-                      : 'IBAN / Account Number'
-                  }
-                  placeholderTextColor={themeHex('#94A3B8')}
-                  style={[
-                    [tw`w-full border rounded-xl px-4 py-3 text-sm font-bold font-mono`, { backgroundColor: colors.inputBg, borderColor: colors.border, color: colors.textPrimary }],
-                    { textAlign: isRTL ? 'right' : 'left' },
-                  ]}
-                />
-              </View>
+              <Text
+                style={[styles.fieldLabel, { color: colors.textPrimary, textAlign, marginTop: 14 }]}
+              >
+                {t('wallet.destinationAccount')} *
+              </Text>
+              <TextInput
+                value={destinationAccount}
+                onChangeText={setDestinationAccount}
+                placeholder={
+                  payoutMethod === 'VodafoneCash'
+                    ? '010XXXXXXXX'
+                    : payoutMethod === 'InstaPay'
+                      ? 'name@instapay'
+                      : 'EGXXXXXXXXXXXXXXXXXXXXXX'
+                }
+                placeholderTextColor={colors.textMuted}
+                style={[
+                  styles.inputBox,
+                  {
+                    backgroundColor: inputBg,
+                    borderColor: colors.border,
+                    color: colors.textPrimary,
+                    textAlign,
+                  },
+                ]}
+              />
 
-              <TouchableOpacity accessible={true} accessibilityRole="button"
+              <AnimatedPressable
                 onPress={handleSubmitPayout}
                 disabled={submittingPayout}
+                scaleTo={0.97}
                 style={[
-                  tw`w-full py-3.5 rounded-xl items-center justify-center flex-row mb-4`,
-                  { backgroundColor: colors.accent },
-                  submittingPayout && tw`opacity-60`,
+                  styles.submitPayoutBtn,
+                  { backgroundColor: submittingPayout ? colors.disabledBg : primaryCtaBg },
                 ]}
               >
                 {submittingPayout ? (
                   <ActivityIndicator size="small" color="#FFFFFF" />
                 ) : (
-                  <>
-                    <MaterialCommunityIcons name="check-bold" size={18} color="#FFFFFF" style={isRTL ? tw`ml-2` : tw`mr-2`} />
-                    <Text style={tw`text-white font-bold text-sm`}>{t('wallet.submitPayout')}</Text>
-                  </>
+                  <Text style={styles.submitPayoutBtnText}>{t('wallet.requestPayout')}</Text>
                 )}
-              </TouchableOpacity>
+              </AnimatedPressable>
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
@@ -659,3 +918,370 @@ export default function SellerWalletScreen({ navigation }) {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  centerState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  disabledBackBtn: {
+    position: 'absolute',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  disabledIconCircle: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  disabledTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  header: {
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  headerStartGroup: {
+    alignItems: 'center',
+    gap: 10,
+  },
+  circleBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: '900',
+  },
+  statementBtn: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  statementBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  heroCard: {
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 18,
+  },
+  heroTopRow: {
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  heroLabel: {
+    color: 'rgba(246,244,239,0.78)',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  heroAmount: {
+    color: '#F6F4EF',
+    fontSize: 30,
+    fontWeight: '900',
+    marginTop: 4,
+  },
+  commissionPill: {
+    backgroundColor: 'rgba(246,244,239,0.14)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  commissionPillText: {
+    color: '#F6F4EF',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  heroDivider: {
+    height: 1,
+    backgroundColor: 'rgba(246,244,239,0.14)',
+    marginVertical: 14,
+  },
+  heroBottomRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  heroSubLabel: {
+    color: 'rgba(246,244,239,0.72)',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  heroSubAmount: {
+    color: '#F6F4EF',
+    fontSize: 16,
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  withdrawBtn: {
+    height: 40,
+    paddingHorizontal: 20,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  withdrawBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  kpiGrid: {
+    gap: 12,
+  },
+  kpiCard: {
+    flex: 1,
+    borderRadius: 22,
+    borderWidth: 1,
+    padding: 15,
+  },
+  kpiIconCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  kpiLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  kpiValue: {
+    fontSize: 19,
+    fontWeight: '900',
+    marginTop: 4,
+  },
+  kpiPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    marginTop: 8,
+  },
+  kpiPillText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  kpiSubtext: {
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 8,
+  },
+  accountCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 14,
+    alignItems: 'center',
+    gap: 12,
+  },
+  accountIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  accountTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  accountSub: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  changeLink: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  sectionHeaderRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '900',
+  },
+  filterPillsRow: {
+    gap: 8,
+  },
+  filterPill: {
+    height: 32,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterPillText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  listCard: {
+    borderRadius: 22,
+    borderWidth: 1,
+    overflow: 'hidden',
+  },
+  txRow: {
+    padding: 14,
+    alignItems: 'center',
+    gap: 12,
+  },
+  txIconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  txTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  txSub: {
+    fontSize: 11,
+    marginTop: 2,
+  },
+  txAmount: {
+    fontSize: 14,
+    fontWeight: '900',
+  },
+  txStatusPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    marginTop: 4,
+  },
+  txStatusText: {
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  emptyCard: {
+    borderRadius: 22,
+    borderWidth: 1,
+    padding: 28,
+    alignItems: 'center',
+    gap: 8,
+  },
+  emptyText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  modalBackdrop: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0,0,0,0.6)',
+  },
+  modalSheet: {
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderWidth: 1,
+    padding: 20,
+    paddingBottom: 28,
+    maxHeight: '85%',
+  },
+  modalHeader: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBottom: 12,
+    marginBottom: 14,
+    borderBottomWidth: 1,
+  },
+  modalTitle: {
+    fontSize: 17,
+    fontWeight: '900',
+  },
+  availBox: {
+    padding: 12,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  availBoxLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  availBoxValue: {
+    fontSize: 16,
+    fontWeight: '900',
+  },
+  errorBanner: {
+    padding: 12,
+    borderRadius: 12,
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  fieldLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: 6,
+  },
+  inputBox: {
+    height: 46,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  hintText: {
+    fontSize: 11,
+    marginTop: 5,
+  },
+  methodsRow: {
+    gap: 8,
+  },
+  methodTile: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  methodTileText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  submitPayoutBtn: {
+    height: 50,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 18,
+  },
+  submitPayoutBtnText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+});

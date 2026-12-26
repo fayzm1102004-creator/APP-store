@@ -51,6 +51,7 @@ export const AuthProvider = ({ children }) => {
   const [userEmail, setUserEmail] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isLocked, setIsLocked] = useState(false);
+  const [biometricPromptUserId, setBiometricPromptUserId] = useState(null);
   const [pendingNavigation, setPendingNavigation] = useState(null);
 
   const backgroundTimestampRef = useRef(null);
@@ -84,40 +85,23 @@ export const AuthProvider = ({ children }) => {
       if (!support.available) return;
 
       await setOfferedBiometrics(uid);
-
-      Alert.alert(
-        i18n.t('biometrics.enablePromptTitle', 'تفعيل الدخول بالبصمة؟'),
-        i18n.t(
-          'biometrics.enablePromptMessage',
-          'هل ترغب في تفعيل تسجيل الدخول ببصمة الإصبع أو الوجه للوصول السريع والآمن إلى حسابك؟'
-        ),
-        [
-          {
-            text: i18n.t('biometrics.laterButton', 'لاحقاً'),
-            style: 'cancel',
-          },
-          {
-            text: i18n.t('biometrics.enableButton', 'تفعيل'),
-            onPress: async () => {
-              const authRes = await promptBiometricAuth({
-                promptMessage: i18n.t('biometrics.authenticateToEnable', 'تأكيد البصمة لتفعيل الميزة'),
-                fallbackLabel: i18n.t('biometrics.usePasscode', 'استخدم رمز الهاتف'),
-              });
-              if (authRes.success) {
-                await setBiometricsEnabled(uid, true);
-                Alert.alert(
-                  i18n.t('common.success', 'تم بنجاح'),
-                  i18n.t('biometrics.enabledSuccess', 'تم تفعيل الدخول بالبصمة بنجاح')
-                );
-              }
-            },
-          },
-        ]
-      );
+      setBiometricPromptUserId(String(uid));
     } catch (err) {
       console.error('Error offering biometrics', err);
     }
   };
+
+  const enableBiometricsFromPrompt = useCallback(async () => {
+    const uid = biometricPromptUserId || userId;
+    if (uid) {
+      await setBiometricsEnabled(uid, true);
+    }
+    setBiometricPromptUserId(null);
+  }, [biometricPromptUserId, userId]);
+
+  const dismissBiometricPrompt = useCallback(() => {
+    setBiometricPromptUserId(null);
+  }, []);
 
   // ─── Load User / Token On Startup (Safe Migration & Gating) ─
   const loadUserFromToken = async () => {
@@ -652,6 +636,9 @@ export const AuthProvider = ({ children }) => {
       userEmail,
       isLoading,
       isLocked,
+      showBiometricPrompt: Boolean(biometricPromptUserId),
+      enableBiometricsFromPrompt,
+      dismissBiometricPrompt,
       pendingNavigation,
       queuePendingNavigation,
       consumePendingNavigation,
@@ -674,6 +661,9 @@ export const AuthProvider = ({ children }) => {
       userEmail,
       isLoading,
       isLocked,
+      biometricPromptUserId,
+      enableBiometricsFromPrompt,
+      dismissBiometricPrompt,
       pendingNavigation,
       queuePendingNavigation,
       consumePendingNavigation,

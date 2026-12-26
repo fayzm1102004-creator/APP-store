@@ -114,15 +114,14 @@ export default function FloatingTabBar({
                     </View>
                   )}
                 </View>
-                <Text
-                  style={[
-                    styles.prominentLabel,
-                    isFocused ? styles.labelFocused : styles.labelInactive,
-                  ]}
-                  numberOfLines={1}
-                >
-                  {label}
-                </Text>
+                <View style={styles.prominentLabelPill}>
+                  <Text
+                    style={styles.prominentLabelText}
+                    numberOfLines={1}
+                  >
+                    {label}
+                  </Text>
+                </View>
               </TouchableOpacity>
             );
           }
@@ -180,7 +179,7 @@ export default function FloatingTabBar({
   );
 }
 
-const styles = createThemedStyles(() => ({
+const styles = createThemedStyles((c, isDark) => ({
   floatingWrapper: {
     position: 'absolute',
     left: 14,
@@ -191,13 +190,22 @@ const styles = createThemedStyles(() => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    backgroundColor: isDark ? c.elevatedBg : 'rgba(255, 255, 255, 0.97)',
     borderRadius: 30,
-    height: 64,
+    height: 66,
     paddingHorizontal: 8,
     borderWidth: 1,
-    borderColor: 'rgba(236, 233, 230, 0.95)',
-    ...shadows.floating,
+    borderColor: c.border,
+    ...Platform.select({
+      ios: {
+        shadowColor: isDark ? '#000000' : '#0F1216',
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: isDark ? 0.45 : 0.12,
+        shadowRadius: 18,
+      },
+      android: { elevation: 12 },
+      default: {},
+    }),
   },
 
   tabItem: {
@@ -209,7 +217,7 @@ const styles = createThemedStyles(() => ({
     position: 'relative',
   },
   tabItemFocused: {
-    backgroundColor: 'rgba(200, 16, 46, 0.04)',
+    backgroundColor: c.primarySoft,
   },
 
   iconContainer: {
@@ -227,11 +235,11 @@ const styles = createThemedStyles(() => ({
     letterSpacing: 0.1,
   },
   labelFocused: {
-    color: colors.primary,
+    color: c.primary,
     fontWeight: '800',
   },
   labelInactive: {
-    color: colors.textSecondary,
+    color: c.textSecondary,
     fontWeight: '600',
   },
 
@@ -239,7 +247,7 @@ const styles = createThemedStyles(() => ({
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: colors.primary,
+    backgroundColor: c.primary,
     marginTop: 2,
   },
 
@@ -248,7 +256,7 @@ const styles = createThemedStyles(() => ({
     flex: 1.1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: -16, // Gentle lift above the pill
+    marginTop: -16,
   },
   prominentMedallion: {
     width: 48,
@@ -259,21 +267,26 @@ const styles = createThemedStyles(() => ({
     ...shadows.tactilePrimary,
   },
   prominentMedallionActive: {
-    backgroundColor: colors.primary,
-    borderWidth: 2.5,
-    borderColor: 'rgba(255, 255, 255, 0.9)',
-    ...shadows.tactilePrimary,
+    backgroundColor: c.primaryCta,
+    borderWidth: isDark ? 1.5 : 2.5,
+    borderColor: isDark ? '#2F8271' : '#FFFFFF',
   },
   prominentMedallionInactive: {
-    backgroundColor: colors.secondary,
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.8)',
-    ...shadows.tactile,
+    backgroundColor: isDark ? c.primaryCta : '#113932',
+    borderWidth: isDark ? 1.5 : 2,
+    borderColor: isDark ? '#2F8271' : '#FFFFFF',
   },
-  prominentLabel: {
-    fontSize: 10.5,
+  prominentLabelPill: {
+    backgroundColor: c.accent,
+    paddingHorizontal: 8,
+    paddingVertical: 1.5,
+    borderRadius: 999,
+    marginTop: 3,
+  },
+  prominentLabelText: {
+    color: '#F6F4EF',
+    fontSize: 9.5,
     fontWeight: '800',
-    marginTop: 2,
   },
 
   // Badges
@@ -281,7 +294,7 @@ const styles = createThemedStyles(() => ({
     position: 'absolute',
     top: -4,
     right: -8,
-    backgroundColor: colors.discount,
+    backgroundColor: c.accent,
     minWidth: 16,
     height: 16,
     borderRadius: 8,
@@ -289,10 +302,10 @@ const styles = createThemedStyles(() => ({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    borderColor: colors.cardBg,
+    borderColor: c.elevatedBg,
   },
   standardBadgeText: {
-    color: colors.white,
+    color: '#F6F4EF',
     fontSize: 9,
     fontWeight: '900',
   },
@@ -301,7 +314,7 @@ const styles = createThemedStyles(() => ({
     position: 'absolute',
     top: -3,
     right: -5,
-    backgroundColor: colors.accent, // Gold badge on red medallion
+    backgroundColor: c.accent,
     minWidth: 18,
     height: 18,
     borderRadius: 9,
@@ -309,10 +322,10 @@ const styles = createThemedStyles(() => ({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    borderColor: colors.white,
+    borderColor: isDark ? c.elevatedBg : '#FFFFFF',
   },
   prominentBadgeText: {
-    color: colors.secondary,
+    color: '#F6F4EF',
     fontSize: 9.5,
     fontWeight: '900',
   },

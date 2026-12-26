@@ -90,24 +90,52 @@ public class WebhooksController : ControllerBase
             return BadRequest(new { error = "Request body cannot be empty." });
         }
 
-        // 3. Signature Header Verification
+        // 3. Authentication Verification:
+        //    Supports BOTH:
+        //    (a) HMAC-SHA256 via X-Bosta-Signature header
+        //    (b) Bosta v2 Custom Auth Header (configured via Bosta:WebhookHeaderName + Bosta:WebhookSecret)
         var signatureHeader = Request.Headers["X-Bosta-Signature"].FirstOrDefault()
             ?? Request.Headers["x-bosta-signature"].FirstOrDefault();
 
-        if (string.IsNullOrWhiteSpace(signatureHeader))
+        var configuredWebhookSecret = _configuration["Bosta:WebhookSecret"]
+            ?? _configuration["Bosta__WebhookSecret"];
+        var configuredHeaderName = _configuration["Bosta:WebhookHeaderName"]
+            ?? _configuration["Bosta__WebhookHeaderName"];
+
+        var hmacSecret = !string.IsNullOrWhiteSpace(configuredWebhookSecret)
+            ? configuredWebhookSecret
+            : "bosta-webhook-secret-key-phase11";
+
+        if (!string.IsNullOrWhiteSpace(signatureHeader))
+        {
+            if (!_webhookSecurity.VerifyBostaSignature(rawBodyBytes, signatureHeader, hmacSecret))
+            {
+                _logger.LogWarning("Bosta webhook rejected: Invalid HMAC signature.");
+                return Unauthorized(new { error = "Invalid webhook HMAC signature." });
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(configuredHeaderName) && !string.IsNullOrWhiteSpace(configuredWebhookSecret))
+        {
+            var customHeaderVal = Request.Headers[configuredHeaderName].FirstOrDefault();
+            if (string.IsNullOrWhiteSpace(customHeaderVal))
+            {
+                _logger.LogWarning("Bosta webhook rejected: Missing authentication header.");
+                return Unauthorized(new { error = "Missing webhook authentication header." });
+            }
+
+            // Constant-time comparison over SHA-256 digests to avoid length/timing leaks
+            var providedDigest = SHA256.HashData(Encoding.UTF8.GetBytes(customHeaderVal.Trim()));
+            var expectedDigest = SHA256.HashData(Encoding.UTF8.GetBytes(configuredWebhookSecret.Trim()));
+            if (!CryptographicOperations.FixedTimeEquals(providedDigest, expectedDigest))
+            {
+                _logger.LogWarning("Bosta webhook rejected: Invalid custom auth header value.");
+                return Unauthorized(new { error = "Invalid webhook authentication header." });
+            }
+        }
+        else
         {
             _logger.LogWarning("Bosta webhook rejected: Missing X-Bosta-Signature header.");
             return Unauthorized(new { error = "Missing signature header (X-Bosta-Signature is required)." });
-        }
-
-        var webhookSecret = _configuration["Bosta:WebhookSecret"]
-            ?? _configuration["Bosta__WebhookSecret"]
-            ?? "bosta-webhook-secret-key-phase11";
-
-        if (!_webhookSecurity.VerifyBostaSignature(rawBodyBytes, signatureHeader, webhookSecret))
-        {
-            _logger.LogWarning("Bosta webhook rejected: Invalid HMAC signature.");
-            return Unauthorized(new { error = "Invalid webhook HMAC signature." });
         }
 
         // 4. Deserialization & Schema Validation

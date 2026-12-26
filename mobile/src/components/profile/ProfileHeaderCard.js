@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, Platform } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { colors, createThemedStyles } from '../../theme/colors';
@@ -12,32 +12,33 @@ export default function ProfileHeaderCard({
   sellerDashboard,
   navigation,
   onEditProfile,
-  onOpenSettings,
+  ordersCount = 0,
+  wishlistCount = 0,
+  addressesCount = 0,
+  couponsEnabled = false,
+  couponsCount = 0,
+  onAddressesPress,
 }) {
   const { t, i18n } = useTranslation();
-  useTheme();
+  const { isDark } = useTheme();
   const isRTL = i18n.language?.startsWith('ar');
 
   const role = profile?.role || 'Buyer';
   const isSeller = role === 'Seller';
-  const isAdmin = role === 'Admin';
 
   const storeName = isSeller && (sellerDashboard?.storeName || profile?.storeName);
   const sellerId = isSeller && (sellerDashboard?.sellerId || profile?.id);
   const dispatchCity = isSeller && (profile?.dispatchCity || sellerDashboard?.dispatchCity);
-  const kybStatus = profile?.kybStatus || 'Unverified';
 
   return (
     <View style={styles.cardContainer}>
-      {/* Top Brand Accent Line */}
-      <View style={styles.brandAccentLine} />
-
+      {/* Top Identity Row */}
       <View style={[styles.mainRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
         {/* Avatar */}
         <ProfileAvatar
           name={profile?.name}
           imageUrl={profile?.imageUrl || profile?.avatarUrl}
-          size={58}
+          size={56}
           role={role}
         />
 
@@ -45,10 +46,7 @@ export default function ProfileHeaderCard({
         <View style={[styles.infoCol, isRTL ? styles.infoColRtl : styles.infoColLtr]}>
           <View style={[styles.nameRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
             <Text
-              style={[
-                styles.nameText,
-                { textAlign: isRTL ? 'right' : 'left' },
-              ]}
+              style={[styles.nameText, { textAlign: isRTL ? 'right' : 'left' }]}
               numberOfLines={1}
             >
               {profile?.name || (isRTL ? 'مرحباً بك' : 'Welcome')}
@@ -63,7 +61,7 @@ export default function ProfileHeaderCard({
               <Text
                 style={[
                   styles.storeMetaText,
-                  isRTL ? { marginRight: 5 } : { marginLeft: 5 },
+                  isRTL ? { marginEnd: 0, marginRight: 5 } : { marginLeft: 5 },
                   { textAlign: isRTL ? 'right' : 'left' },
                 ]}
                 numberOfLines={1}
@@ -73,20 +71,15 @@ export default function ProfileHeaderCard({
             </View>
           )}
 
-          {/* Email or Phone or Dispatch City */}
-          <View style={[styles.contactRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-            <Text
-              style={[
-                styles.subText,
-                { textAlign: isRTL ? 'right' : 'left' },
-              ]}
-              numberOfLines={1}
-            >
-              {isSeller && dispatchCity
-                ? `${profile?.email || ''} • 📍 ${dispatchCity}`
-                : profile?.email || ''}
-            </Text>
-          </View>
+          {/* Email / Dispatch City */}
+          <Text
+            style={[styles.subText, { textAlign: isRTL ? 'right' : 'left' }]}
+            numberOfLines={1}
+          >
+            {isSeller && dispatchCity
+              ? `${profile?.email || ''} • ${dispatchCity}`
+              : profile?.email || ''}
+          </Text>
 
           {/* Seller Storefront Link Button */}
           {isSeller && sellerId && navigation && (
@@ -94,10 +87,16 @@ export default function ProfileHeaderCard({
               accessible={true}
               accessibilityRole="button"
               onPress={() => navigation.navigate('SellerStore', { sellerId })}
-              style={[styles.storefrontChip, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+              style={[
+                styles.storefrontChip,
+                {
+                  flexDirection: isRTL ? 'row-reverse' : 'row',
+                  alignSelf: isRTL ? 'flex-end' : 'flex-start',
+                },
+              ]}
               activeOpacity={0.75}
             >
-              <MaterialCommunityIcons name="storefront-outline" size={12} color={colors.gold} />
+              <MaterialCommunityIcons name="storefront-outline" size={12} color={colors.primary} />
               <Text style={styles.storefrontChipText}>
                 {t('profile.viewPublicStore', 'معاينة متجري في السوق')}
               </Text>
@@ -105,65 +104,138 @@ export default function ProfileHeaderCard({
           )}
         </View>
 
-        {/* Action Buttons: Edit & Settings */}
-        <View style={styles.actionCol}>
-          <TouchableOpacity
-            accessible={true}
-            accessibilityRole="button"
-            accessibilityLabel={t('profile.editName', 'تعديل الاسم')}
-            onPress={onEditProfile}
-            style={styles.actionBtn}
-            activeOpacity={0.75}
-          >
-            <MaterialCommunityIcons name="account-edit-outline" size={19} color={colors.white} />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            accessible={true}
-            accessibilityRole="button"
-            accessibilityLabel={t('profile.accountSettingsShort', 'إعدادات الحساب')}
-            onPress={onOpenSettings}
-            style={[styles.actionBtn, { marginTop: 8 }]}
-            activeOpacity={0.75}
-          >
-            <MaterialCommunityIcons name="cog-outline" size={19} color={colors.white} />
-          </TouchableOpacity>
-        </View>
+        {/* Soft Sage Edit Pill Button */}
+        <TouchableOpacity
+          accessible={true}
+          accessibilityRole="button"
+          accessibilityLabel={t('profile.editName', 'تعديل الاسم')}
+          onPress={onEditProfile}
+          style={[styles.editPillBtn, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+          activeOpacity={0.75}
+        >
+          <MaterialCommunityIcons name="pencil-outline" size={15} color={colors.primary} />
+          <Text style={styles.editPillText}>{t('profile.editShort', 'تعديل')}</Text>
+        </TouchableOpacity>
       </View>
+
+      {/* Inline Quick Stats Footer (Buyer) */}
+      {!isSeller && (
+        <>
+          <View style={styles.statsDivider} />
+          <View style={[styles.statsRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            {/* Orders */}
+            <TouchableOpacity
+              accessible={true}
+              accessibilityRole="button"
+              style={[styles.statItem, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+              onPress={() => navigation?.navigate('MyOrders', { filterStatus: 'All' })}
+              activeOpacity={0.7}
+            >
+              <MaterialCommunityIcons
+                name="shopping-outline"
+                size={17}
+                color={isDark ? colors.primary : colors.textPrimary}
+              />
+              <Text style={styles.statNumber}>{ordersCount}</Text>
+              <Text style={styles.statLabel} numberOfLines={1}>
+                {t('profile.statsOrdersShort', 'الطلبات')}
+              </Text>
+            </TouchableOpacity>
+
+            <View style={styles.verticalDivider} />
+
+            {/* Favorites / Wishlist */}
+            <TouchableOpacity
+              accessible={true}
+              accessibilityRole="button"
+              style={[styles.statItem, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+              onPress={() => navigation?.navigate('Wishlist')}
+              activeOpacity={0.7}
+            >
+              <MaterialCommunityIcons
+                name="heart-outline"
+                size={17}
+                color={isDark ? colors.primary : colors.textPrimary}
+              />
+              <Text style={styles.statNumber}>{wishlistCount}</Text>
+              <Text style={styles.statLabel} numberOfLines={1}>
+                {t('profile.statsFavoritesShort', 'المفضلة')}
+              </Text>
+            </TouchableOpacity>
+
+            <View style={styles.verticalDivider} />
+
+            {/* Coupons (when feature flag enabled) or Saved Addresses */}
+            {couponsEnabled ? (
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                style={[styles.statItem, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+                onPress={() => navigation?.navigate('Cart')}
+                activeOpacity={0.7}
+              >
+                <MaterialCommunityIcons
+                  name="ticket-percent-outline"
+                  size={17}
+                  color={isDark ? colors.primary : colors.textPrimary}
+                />
+                <Text style={styles.statNumber}>{couponsCount}</Text>
+                <Text style={styles.statLabel} numberOfLines={1}>
+                  {t('profile.statsCouponsShort', 'القسائم')}
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                style={[styles.statItem, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+                onPress={onAddressesPress}
+                activeOpacity={0.7}
+              >
+                <MaterialCommunityIcons
+                  name="map-marker-outline"
+                  size={17}
+                  color={isDark ? colors.primary : colors.textPrimary}
+                />
+                <Text style={styles.statNumber}>{addressesCount}</Text>
+                <Text style={styles.statLabel} numberOfLines={1}>
+                  {t('profile.addressesCountLabel', 'العناوين')}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </>
+      )}
     </View>
   );
 }
 
 const styles = createThemedStyles((c, isDark) => ({
   cardContainer: {
-    backgroundColor: isDark ? '#162522' : '#113932',
-    borderRadius: 20,
+    backgroundColor: c.cardBg,
+    borderRadius: 24,
     marginHorizontal: 16,
-    marginTop: 12,
-    marginBottom: 12,
-    overflow: 'hidden',
+    marginTop: 4,
+    marginBottom: 8,
+    paddingHorizontal: 16,
+    paddingTop: 18,
+    paddingBottom: 14,
     borderWidth: 1,
-    borderColor: isDark ? c.primaryBorder : 'rgba(255, 255, 255, 0.12)',
+    borderColor: c.border,
     ...Platform.select({
       ios: {
-        shadowColor: '#000',
+        shadowColor: c.shadow,
         shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.15,
-        shadowRadius: 10,
+        shadowOpacity: isDark ? 0.25 : 0.06,
+        shadowRadius: 12,
       },
       android: {
-        elevation: 4,
+        elevation: 3,
       },
       default: {},
     }),
   },
-  brandAccentLine: {
-    height: 3,
-    backgroundColor: c.accent,
-    width: '100%',
-  },
   mainRow: {
-    padding: 16,
     alignItems: 'center',
   },
   infoCol: {
@@ -171,74 +243,95 @@ const styles = createThemedStyles((c, isDark) => ({
   },
   infoColRtl: {
     marginRight: 12,
+    marginLeft: 8,
   },
   infoColLtr: {
     marginLeft: 12,
+    marginRight: 8,
   },
   nameRow: {
     alignItems: 'center',
     gap: 6,
   },
   nameText: {
-    fontSize: 16,
-    fontWeight: '900',
-    color: colors.white,
-    maxWidth: '75%',
-  },
-  metaRow: {
-    alignItems: 'center',
-    marginTop: 4,
+    fontSize: 18,
+    fontWeight: '800',
+    color: c.textPrimary,
+    flexShrink: 1,
   },
   storeRow: {
     alignItems: 'center',
-    marginTop: 3,
-    marginBottom: 1,
+    marginTop: 2,
   },
   storeMetaText: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors.gold,
+    color: c.goldText,
     flex: 1,
   },
-  contactRow: {
-    marginTop: 4,
-  },
   subText: {
-    fontSize: 11,
-    color: '#DCE7E3',
-    opacity: 0.85,
-    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+    fontSize: 12.5,
+    color: c.textSecondary,
+    marginTop: 2,
   },
   storefrontChip: {
     alignItems: 'center',
     gap: 4,
     marginTop: 6,
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(214, 163, 58, 0.15)',
+    backgroundColor: c.primarySoft,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(214, 163, 58, 0.35)',
   },
   storefrontChipText: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontWeight: '800',
-    color: colors.gold,
+    color: c.primary,
   },
-  actionCol: {
+  editPillBtn: {
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: c.primarySoft,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+  },
+  editPillText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: c.primary,
+  },
+  statsDivider: {
+    height: 1,
+    backgroundColor: c.border,
+    marginTop: 16,
+    marginBottom: 12,
+    opacity: 0.75,
+  },
+  statsRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  statItem: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingStart: 8,
+    gap: 5,
+    paddingVertical: 4,
   },
-  actionBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
-    alignItems: 'center',
-    justifyContent: 'center',
+  statNumber: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: c.textPrimary,
+  },
+  statLabel: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: c.textSecondary,
+  },
+  verticalDivider: {
+    width: 1,
+    height: 18,
+    backgroundColor: c.border,
   },
 }));

@@ -1130,13 +1130,18 @@ export default function MobileSearchScreen({ route, navigation }) {
         transparent={true}
         onRequestClose={() => setFilterModalVisible(false)}
       >
-        <View style={tw`flex-1 justify-end bg-black/50`}>
+        <View style={[tw`flex-1 justify-end`, { backgroundColor: 'rgba(0,0,0,0.65)' }]}>
           <View
             style={[
               tw`rounded-t-3xl max-h-[85%]`,
-              { backgroundColor: colors.cardBg },
+              { backgroundColor: colors.elevatedBg },
             ]}
           >
+            {/* Drag Handle */}
+            <View style={{ alignItems: 'center', paddingTop: 10 }}>
+              <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: '#3A4540' }} />
+            </View>
+
             {/* Modal Header */}
             <View
               style={[
@@ -1147,13 +1152,30 @@ export default function MobileSearchScreen({ route, navigation }) {
               <Text style={[tw`text-base font-bold`, { color: colors.textPrimary }]}>
                 {t('search.filterModalTitle')}
               </Text>
-              <TouchableOpacity accessible={true} accessibilityRole="button" onPress={() => setFilterModalVisible(false)}>
-                <MaterialCommunityIcons
-                  name="close"
-                  size={22}
-                  color={colors.textPrimary}
-                />
-              </TouchableOpacity>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                <TouchableOpacity
+                  accessible={true}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setTempCategoryId(null);
+                    setTempMinPrice('');
+                    setTempMaxPrice('');
+                    setTempInStockOnly(false);
+                    setTempSortBy('relevance');
+                  }}
+                >
+                  <Text style={{ fontSize: 13, fontWeight: '700', color: colors.accent }}>
+                    {t('search.resetFilters')}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity accessible={true} accessibilityRole="button" onPress={() => setFilterModalVisible(false)}>
+                  <MaterialCommunityIcons
+                    name="close"
+                    size={22}
+                    color={colors.textPrimary}
+                  />
+                </TouchableOpacity>
+              </View>
             </View>
 
             {/* Modal Scrollable Content */}
@@ -1173,14 +1195,14 @@ export default function MobileSearchScreen({ route, navigation }) {
                         style={[
                           tw`px-3 py-2 rounded-xl border`,
                           isSelected
-                            ? { backgroundColor: colors.accent, borderColor: colors.accent }
-                            : { backgroundColor: colors.primarySoft, borderColor: colors.border },
+                            ? { backgroundColor: colors.primaryCta, borderColor: colors.primaryCta }
+                            : { backgroundColor: colors.cardBg, borderColor: colors.subtleBorder },
                         ]}
                       >
                         <Text
                           style={[
                             tw`text-xs font-semibold`,
-                            isSelected ? tw`text-white` : { color: colors.textPrimary },
+                            { color: isSelected ? '#F6F4EF' : colors.textSecondary },
                           ]}
                         >
                           {isRTL ? opt.labelAr : opt.labelEn}
@@ -1202,14 +1224,14 @@ export default function MobileSearchScreen({ route, navigation }) {
                     style={[
                       tw`px-3 py-2 rounded-xl border`,
                       !tempCategoryId
-                        ? { backgroundColor: colors.accent, borderColor: colors.accent }
-                        : { backgroundColor: colors.primarySoft, borderColor: colors.border },
+                        ? { backgroundColor: colors.primaryCta, borderColor: colors.primaryCta }
+                        : { backgroundColor: colors.cardBg, borderColor: colors.subtleBorder },
                     ]}
                   >
                     <Text
                       style={[
                         tw`text-xs font-semibold`,
-                        !tempCategoryId ? tw`text-white` : { color: colors.textPrimary },
+                        { color: !tempCategoryId ? '#F6F4EF' : colors.textSecondary },
                       ]}
                     >
                       {t('search.allCategories')}
@@ -1226,14 +1248,14 @@ export default function MobileSearchScreen({ route, navigation }) {
                         style={[
                           tw`px-3 py-2 rounded-xl border`,
                           isSelected
-                            ? { backgroundColor: colors.accent, borderColor: colors.accent }
-                            : { backgroundColor: colors.primarySoft, borderColor: colors.border },
+                            ? { backgroundColor: colors.primaryCta, borderColor: colors.primaryCta }
+                            : { backgroundColor: colors.cardBg, borderColor: colors.subtleBorder },
                         ]}
                       >
                         <Text
                           style={[
                             tw`text-xs font-semibold`,
-                            isSelected ? tw`text-white` : { color: colors.textPrimary },
+                            { color: isSelected ? '#F6F4EF' : colors.textSecondary },
                           ]}
                         >
                           {catName}
@@ -1254,31 +1276,31 @@ export default function MobileSearchScreen({ route, navigation }) {
                     style={[
                       tw`flex-1 px-3 py-2 rounded-xl border text-xs`,
                       {
-                        backgroundColor: colors.primarySoft,
+                        backgroundColor: colors.cardBg,
                         borderColor: colors.border,
-                        color: colors.textPrimary,
+                        color: colors.primary,
                         textAlign: isRTL ? 'right' : 'left',
                       },
                     ]}
                     placeholder={t('search.minPrice')}
-                    placeholderTextColor={colors.textSecondary}
+                    placeholderTextColor={colors.textMuted}
                     value={tempMinPrice}
                     onChangeText={setTempMinPrice}
                     keyboardType="numeric"
                   />
-                  <Text style={[tw`text-sm font-bold`, { color: colors.textSecondary }]}>-</Text>
+                  <Text style={[tw`text-sm font-bold`, { color: colors.textMuted }]}>-</Text>
                   <TextInput
                     style={[
                       tw`flex-1 px-3 py-2 rounded-xl border text-xs`,
                       {
-                        backgroundColor: colors.primarySoft,
+                        backgroundColor: colors.cardBg,
                         borderColor: colors.border,
-                        color: colors.textPrimary,
+                        color: colors.primary,
                         textAlign: isRTL ? 'right' : 'left',
                       },
                     ]}
                     placeholder={t('search.maxPrice')}
-                    placeholderTextColor={colors.textSecondary}
+                    placeholderTextColor={colors.textMuted}
                     value={tempMaxPrice}
                     onChangeText={setTempMaxPrice}
                     keyboardType="numeric"
@@ -1292,7 +1314,7 @@ export default function MobileSearchScreen({ route, navigation }) {
                       setTempMinPrice('');
                       setTempMaxPrice('500');
                     }}
-                    style={[tw`px-2.5 py-1 rounded-lg border`, { backgroundColor: colors.primarySoft, borderColor: colors.border }]}
+                    style={[tw`px-2.5 py-1 rounded-lg border`, { backgroundColor: colors.cardBg, borderColor: colors.subtleBorder }]}
                   >
                     <Text style={[tw`text-[11px] font-medium`, { color: colors.textSecondary }]}>
                       {isRTL ? '< 500 ج.م' : '< 500 EGP'}
@@ -1303,7 +1325,7 @@ export default function MobileSearchScreen({ route, navigation }) {
                       setTempMinPrice('500');
                       setTempMaxPrice('2000');
                     }}
-                    style={[tw`px-2.5 py-1 rounded-lg border`, { backgroundColor: colors.primarySoft, borderColor: colors.border }]}
+                    style={[tw`px-2.5 py-1 rounded-lg border`, { backgroundColor: colors.cardBg, borderColor: colors.subtleBorder }]}
                   >
                     <Text style={[tw`text-[11px] font-medium`, { color: colors.textSecondary }]}>
                       {isRTL ? '500 - 2,000 ج.م' : '500 - 2,000 EGP'}
@@ -1314,7 +1336,7 @@ export default function MobileSearchScreen({ route, navigation }) {
                       setTempMinPrice('2000');
                       setTempMaxPrice('');
                     }}
-                    style={[tw`px-2.5 py-1 rounded-lg border`, { backgroundColor: colors.primarySoft, borderColor: colors.border }]}
+                    style={[tw`px-2.5 py-1 rounded-lg border`, { backgroundColor: colors.cardBg, borderColor: colors.subtleBorder }]}
                   >
                     <Text style={[tw`text-[11px] font-medium`, { color: colors.textSecondary }]}>
                       {isRTL ? '> 2,000 ج.م' : '> 2,000 EGP'}
@@ -1324,20 +1346,25 @@ export default function MobileSearchScreen({ route, navigation }) {
               </View>
 
               {/* Filter Section: In Stock Only */}
-              <View style={tw`flex-row items-center justify-between py-2 border-t border-slate-100`}>
+              <View
+                style={[
+                  tw`flex-row items-center justify-between p-3.5 rounded-2xl border`,
+                  { backgroundColor: colors.cardBg, borderColor: colors.border },
+                ]}
+              >
                 <Text style={[tw`text-sm font-semibold`, { color: colors.textPrimary }]}>
                   {t('search.inStockOnly')}
                 </Text>
                 <Switch
                   value={tempInStockOnly}
                   onValueChange={setTempInStockOnly}
-                  trackColor={{ false: colors.border, true: colors.accent }}
-                  thumbColor={Platform.OS === 'android' ? (tempInStockOnly ? colors.white : '#f4f3f4') : undefined}
+                  trackColor={{ false: colors.subtleBorder, true: colors.primaryCta }}
+                  thumbColor="#F6F4EF"
                 />
               </View>
             </ScrollView>
 
-            {/* Modal Bottom Action Buttons */}
+            {/* Modal Bottom Action Button */}
             <View
               style={[
                 tw`flex-row items-center p-4 border-t gap-3`,
@@ -1345,31 +1372,14 @@ export default function MobileSearchScreen({ route, navigation }) {
               ]}
             >
               <TouchableOpacity accessible={true} accessibilityRole="button"
-                onPress={() => {
-                  setTempCategoryId(null);
-                  setTempMinPrice('');
-                  setTempMaxPrice('');
-                  setTempInStockOnly(false);
-                  setTempSortBy('relevance');
-                }}
-                style={[
-                  tw`flex-1 py-3 rounded-xl items-center justify-center border`,
-                  { borderColor: colors.border, backgroundColor: colors.primarySoft },
-                ]}
-              >
-                <Text style={[tw`text-xs font-bold`, { color: colors.textSecondary }]}>
-                  {t('search.resetFilters')}
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity accessible={true} accessibilityRole="button"
                 onPress={handleApplyFilters}
                 style={[
-                  tw`flex-1 py-3 rounded-xl items-center justify-center`,
-                  { backgroundColor: colors.accent },
+                  tw`flex-1 py-3.5 rounded-full flex-row items-center justify-center gap-2`,
+                  { backgroundColor: colors.primaryCta },
                 ]}
               >
-                <Text style={tw`text-xs font-bold text-white`}>
+                <MaterialCommunityIcons name="tune-variant" size={17} color={colors.accent} />
+                <Text style={{ fontSize: 14, fontWeight: '800', color: '#F6F4EF' }}>
                   {t('search.applyFilters')}
                 </Text>
               </TouchableOpacity>

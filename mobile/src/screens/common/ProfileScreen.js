@@ -19,6 +19,8 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useIsFocused } from '@react-navigation/native';
 import { AuthContext } from '../../context/AuthContext';
+import { useWishlist } from '../../context/WishlistContext';
+import { getUnreadCount } from '../../api/notificationsApi';
 import {
   getMyProfile,
   updateMyProfile,
@@ -81,7 +83,12 @@ export default function ProfileScreen({ navigation }) {
   const { isDark } = useTheme(); // Re-render ProfileScreen immediately when Light/Dark Mode toggles
   const insets = useSafeAreaInsets();
   const { logout, reloadUser, userId } = useContext(AuthContext);
+  const { wishlistCount } = useWishlist();
   const scrollViewRef = useRef(null);
+  const [settingsSectionY, setSettingsSectionY] = useState(0);
+  const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
+  const [couponsEnabled, setCouponsEnabled] = useState(false);
+  const [paymentModalVisible, setPaymentModalVisible] = useState(false);
   const floatingNavClearance = 64 + Math.max(insets.bottom, Platform.OS === 'android' ? 14 : 10) + 16;
 
   const [biometricSupport, setBiometricSupport] = useState({ available: false });
@@ -224,10 +231,16 @@ export default function ProfileScreen({ navigation }) {
       if (isPull) setRefreshing(true);
       else setLoading(true);
 
-      const [profileRes, addressesRes] = await Promise.allSettled([
+      const [profileRes, addressesRes, unreadRes] = await Promise.allSettled([
         getMyProfile(),
         getMyAddresses(),
+        getUnreadCount(),
       ]);
+
+      if (unreadRes.status === 'fulfilled') {
+        const rawUnread = unreadRes.value?.data?.unreadCount ?? unreadRes.value?.data?.count ?? unreadRes.value?.data ?? 0;
+        setUnreadNotificationsCount(Number(rawUnread) || 0);
+      }
 
       if (profileRes.status === 'fulfilled' && profileRes.value?.data) {
         const u = profileRes.value.data;
@@ -282,6 +295,7 @@ export default function ProfileScreen({ navigation }) {
             }
             if (configRes.status === 'fulfilled') {
               if (configRes.value?.data?.googleEnabled) setGoogleEnabled(true);
+              if (configRes.value?.data?.couponsEnabled) setCouponsEnabled(true);
               if (configRes.value?.data?.walletEnabled) {
                 setWalletEnabled(true);
                 try {
@@ -730,6 +744,13 @@ export default function ProfileScreen({ navigation }) {
 
   const role = profile?.role || 'Buyer';
   const isSeller = role === 'Seller';
+  const buyerTotalOrders =
+    buyerDashboard?.totalOrdersPlaced ??
+    ((buyerDashboard?.processingCount ?? 0) +
+      (buyerDashboard?.inTransitCount ?? 0) +
+      (buyerDashboard?.readyForPickupCount ?? 0) +
+      (buyerDashboard?.deliveredCount ?? 0) +
+      (buyerDashboard?.returnedCount ?? 0));
 
   return (
     <View style={[styles.root, { backgroundColor: colors.screenBg }]}>
@@ -738,7 +759,13 @@ export default function ProfileScreen({ navigation }) {
       <ScrollView
         ref={scrollViewRef}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: floatingNavClearance }]}
+        contentContainerStyle={[
+          styles.scrollContent,
+          {
+            paddingTop: Math.max(insets.top, Platform.OS === 'android' ? 14 : 12) + 6,
+            paddingBottom: floatingNavClearance,
+          },
+        ]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -747,37 +774,80 @@ export default function ProfileScreen({ navigation }) {
           />
         }
       >
-        {/* ─── 1. Profile Header Identity Card ─── */}
+        {/* ─── 0. Top Integrated Header ("حسابي" + Notifications & Settings) ─── */}
+        <View style={[styles.topHeaderBar, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <Text style={styles.topHeaderTitle}>{t('nav.profile', 'حسابي')}</Text>
+
+          <View style={[styles.topHeaderActions, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            <TouchableOpacity
+              accessible={true}
+              accessibilityRole="button"
+              accessibilityLabel={t('profile.notificationsAction', 'إشعارات التطبيق')}
+              onPress={() => navigation?.navigate('Notifications')}
+              style={styles.topIconBtn}
+              activeOpacity={0.75}
+            >
+              <MaterialCommunityIcons name="bell-outline" size={21} color={colors.textPrimary} />
+              {unreadNotificationsCount > 0 && (
+                <View style={[styles.notifDot, isRTL ? styles.notifDotRtl : styles.notifDotLtr]} />
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              accessible={true}
+              accessibilityRole="button"
+              accessibilityLabel={t('profile.accountSettingsShort', 'إعدادات الحساب')}
+              onPress={() => {
+                if (settingsSectionY > 0) {
+                  scrollViewRef.current?.scrollTo({ y: Math.max(0, settingsSectionY - 12), animated: true });
+                } else {
+                  scrollViewRef.current?.scrollToEnd({ animated: true });
+                }
+              }}
+              style={styles.topIconBtn}
+              activeOpacity={0.75}
+            >
+              <MaterialCommunityIcons name="cog-outline" size={21} color={colors.textPrimary} />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* ─── 1. Profile Header Identity & Quick Stats Card ─── */}
         <ProfileHeaderCard
           profile={profile}
           sellerDashboard={sellerDashboard}
           navigation={navigation}
           onEditProfile={() => setIsEditingName(true)}
-          onOpenSettings={() => {
-            scrollViewRef.current?.scrollToEnd({ animated: true });
-          }}
+          ordersCount={buyerTotalOrders}
+          wishlistCount={wishlistCount}
+          addressesCount={addresses.length}
+          couponsEnabled={couponsEnabled}
+          couponsCount={0}
+          onAddressesPress={() => openAddressModal()}
         />
 
-        {/* ─── 2. Account Statistics Cards ─── */}
-        <AccountStatistics
-          role={role}
-          buyerDashboard={buyerDashboard}
-          sellerDashboard={sellerDashboard}
-          sellerProductsCount={sellerProductsCount}
-          addressesCount={addresses.length}
-          loading={loading}
-          navigation={navigation}
-          onAddressPress={() => openAddressModal()}
-        />
+        {/* ─── 2. Seller Account Statistics Cards ─── */}
+        {isSeller && (
+          <AccountStatistics
+            role={role}
+            buyerDashboard={buyerDashboard}
+            sellerDashboard={sellerDashboard}
+            sellerProductsCount={sellerProductsCount}
+            addressesCount={addresses.length}
+            loading={loading}
+            navigation={navigation}
+            onAddressPress={() => openAddressModal()}
+          />
+        )}
 
         {/* ─── 3. Order Tracking Hub (Buyers & Sellers) ─── */}
         <ProfileSectionHeader
           title={
             isSeller
               ? t('profile.sellerOrdersHubTitle', 'متابعة طلبات وشحنات المتجر')
-              : t('profile.buyerHubTitle', 'متابعة طلباتي وشحناتي')
+              : t('profile.trackMyOrders', 'متابعة طلباتي')
           }
-          actionLabel={t('profile.viewAllOrders', 'عرض كل الطلبات')}
+          actionLabel={t('profile.viewAllShort', 'عرض الكل')}
           onActionPress={() => {
             if (isSeller) {
               navigation?.navigate('SellerOrders');
@@ -785,7 +855,6 @@ export default function ProfileScreen({ navigation }) {
               navigation?.navigate('MyOrders', { filterStatus: 'All' });
             }
           }}
-          icon="clipboard-pulse-outline"
         />
         <OrderTrackingCard
           role={role}
@@ -802,7 +871,6 @@ export default function ProfileScreen({ navigation }) {
               title={t('profile.sellerWarehouseHub', 'مركز شحن ومخزن التاجر (بوسطة)')}
               actionLabel={t('profile.editDispatchSettings', 'تعديل')}
               onActionPress={() => setIsEditingSellerDispatch(true)}
-              icon="storefront-outline"
             />
             <SellerDispatchCard
               sellerProfile={sellerProfile}
@@ -815,7 +883,6 @@ export default function ProfileScreen({ navigation }) {
               title={`${t('profile.sellerPersonalAddresses', 'العناوين الشخصية')} (${addresses.length})`}
               actionLabel={showPersonalAddresses ? (isRTL ? 'إخفاء' : 'Hide') : (isRTL ? 'عرض' : 'Show')}
               onActionPress={() => setShowPersonalAddresses((p) => !p)}
-              icon="map-marker-radius-outline"
             />
             {showPersonalAddresses && (
               <AddressBookCard
@@ -831,10 +898,10 @@ export default function ProfileScreen({ navigation }) {
         ) : (
           <>
             <ProfileSectionHeader
-              title={t('profile.addressesSection', 'دفتر العناوين المحفوظة')}
-              actionLabel={t('profile.addAddress', 'إضافة عنوان')}
+              title={t('profile.savedAddressesTitle', 'العناوين المحفوظة')}
+              actionLabel={t('profile.addAddressShort', 'إضافة عنوان')}
+              actionIcon="plus"
               onActionPress={() => openAddressModal()}
-              icon="map-marker-radius-outline"
             />
             <AddressBookCard
               addresses={addresses}
@@ -844,34 +911,85 @@ export default function ProfileScreen({ navigation }) {
               onSetDefault={(addr) => handleSetDefaultAddress(addr)}
               onLocateOnMap={handleOpenMapPicker}
             />
+
+            {/* ─── 5. Twin Quick Action Cards (Payment Methods & Help Center) ─── */}
+            <View style={[styles.quickTwinRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                onPress={() => setPaymentModalVisible(true)}
+                style={[styles.quickTwinCard, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+                activeOpacity={0.8}
+              >
+                <View style={styles.quickTwinIconBox}>
+                  <MaterialCommunityIcons name="credit-card-outline" size={20} color={colors.primary} />
+                </View>
+                <Text
+                  style={[styles.quickTwinLabel, { textAlign: isRTL ? 'right' : 'left' }]}
+                  numberOfLines={1}
+                >
+                  {t('profile.paymentMethods', 'طرق الدفع')}
+                </Text>
+                <MaterialCommunityIcons
+                  name={isRTL ? 'chevron-left' : 'chevron-right'}
+                  size={18}
+                  color={isDark ? colors.textMuted : colors.textSecondary}
+                />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                onPress={() => navigation?.navigate('HelpCenter')}
+                style={[styles.quickTwinCard, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+                activeOpacity={0.8}
+              >
+                <View style={styles.quickTwinIconBox}>
+                  <MaterialCommunityIcons name="headset" size={20} color={colors.primary} />
+                </View>
+                <Text
+                  style={[styles.quickTwinLabel, { textAlign: isRTL ? 'right' : 'left' }]}
+                  numberOfLines={1}
+                >
+                  {t('profile.helpCenterShort', 'مركز المساعدة')}
+                </Text>
+                <MaterialCommunityIcons
+                  name={isRTL ? 'chevron-left' : 'chevron-right'}
+                  size={18}
+                  color={isDark ? colors.textMuted : colors.textSecondary}
+                />
+              </TouchableOpacity>
+            </View>
           </>
         )}
 
         {/* ─── 6. Account Services & Settings Groups ─── */}
-        <AccountSettingsSection
-          role={role}
-          navigation={navigation}
-          walletEnabled={walletEnabled}
-          walletBalance={walletData?.balance || 0}
-          onOpenWalletModal={() => setShowWalletModal(true)}
-          isChangingPassword={isChangingPassword}
-          onToggleChangePassword={() => setIsChangingPassword(true)}
-          biometricSupport={biometricSupport}
-          biometricsEnabled={biometricsEnabled}
-          onToggleBiometrics={handleToggleBiometrics}
-          onEditName={() => setIsEditingName(true)}
-          googleEnabled={googleEnabled}
-          onLinkGoogle={startGoogleLink}
-          linkGoogleLoading={linkGoogleLoading || googleLinking}
-          isArabicActive={isArabicActive}
-          onLanguageChange={handleLanguageChange}
-          onOpenSupportWhatsApp={handleSupportWhatsApp}
-          onOpenHelpCenter={() => setHelpModalVisible(true)}
-          onExportData={handleExportData}
-          exportingData={exportingData}
-          onDeleteAccount={() => setDeleteAccountModalVisible(true)}
-          onLogout={handleLogout}
-        />
+        <View onLayout={(e) => setSettingsSectionY(e.nativeEvent.layout.y)}>
+          <AccountSettingsSection
+            role={role}
+            navigation={navigation}
+            walletEnabled={walletEnabled}
+            walletBalance={walletData?.balance || 0}
+            onOpenWalletModal={() => setShowWalletModal(true)}
+            isChangingPassword={isChangingPassword}
+            onToggleChangePassword={() => setIsChangingPassword(true)}
+            biometricSupport={biometricSupport}
+            biometricsEnabled={biometricsEnabled}
+            onToggleBiometrics={handleToggleBiometrics}
+            onEditName={() => setIsEditingName(true)}
+            googleEnabled={googleEnabled}
+            onLinkGoogle={startGoogleLink}
+            linkGoogleLoading={linkGoogleLoading || googleLinking}
+            isArabicActive={isArabicActive}
+            onLanguageChange={handleLanguageChange}
+            onOpenSupportWhatsApp={handleSupportWhatsApp}
+            onOpenHelpCenter={() => navigation?.navigate('HelpCenter')}
+            onExportData={handleExportData}
+            exportingData={exportingData}
+            onDeleteAccount={() => setDeleteAccountModalVisible(true)}
+            onLogout={handleLogout}
+          />
+        </View>
 
         {/* Branded App Footer */}
         <View style={{ alignItems: 'center', paddingTop: 24, paddingBottom: 12, opacity: 0.85 }}>
@@ -1576,16 +1694,218 @@ export default function ProfileScreen({ navigation }) {
           </View>
         </View>
       </Modal>
+      {/* ─── MODAL 7: Payment Methods Overview ─── */}
+      <Modal
+        visible={paymentModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setPaymentModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.sheetBox, cardShadow]}>
+            <View style={[styles.modalHeaderRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+              <View style={[styles.modalTitleGroup, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                <MaterialCommunityIcons name="credit-card-outline" size={22} color={colors.primary} />
+                <Text style={[styles.sheetTitle, isRTL ? { marginRight: 8 } : { marginLeft: 8 }]}>
+                  {t('profile.paymentMethods', 'طرق الدفع')}
+                </Text>
+              </View>
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                onPress={() => setPaymentModalVisible(false)}
+              >
+                <MaterialCommunityIcons name="close" size={22} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={{ marginTop: 12, gap: 10 }}>
+              {/* Cash on Delivery Status */}
+              <View style={styles.faqCard}>
+                <View style={[styles.faqHeader, { flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between' }]}>
+                  <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
+                    <MaterialCommunityIcons name="cash-multiple" size={20} color={colors.primary} />
+                    <Text style={styles.faqQuestion}>{t('profile.codMethod', 'الدفع بالاستلام')}</Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.codStatusPill,
+                      {
+                        backgroundColor: buyerDashboard?.codEligibilityStatus?.isCodBlocked
+                          ? colors.dangerSoft
+                          : colors.successSoft,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.codStatusPillText,
+                        {
+                          color: buyerDashboard?.codEligibilityStatus?.isCodBlocked
+                            ? colors.danger
+                            : colors.success,
+                        },
+                      ]}
+                    >
+                      {buyerDashboard?.codEligibilityStatus?.isCodBlocked
+                        ? t('profile.codSuspended', 'COD معلق')
+                        : t('profile.codAvailable', 'COD متاح')}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={[styles.faqAnswer, { textAlign: isRTL ? 'right' : 'left' }]}>
+                  {buyerDashboard?.codEligibilityStatus?.isCodBlocked
+                    ? t('profile.codBlockedDesc', 'الدفع عند الاستلام موقوف مؤقتاً لحسابك. تواصل مع الدعم للمساعدة.')
+                    : t('profile.codEnabledDesc', 'يمكنك الدفع نقداً عند استلام طلباتك من مندوب التوصيل.')}
+                </Text>
+              </View>
+
+              {/* Buyer Wallet (Only when walletEnabled flag is true) */}
+              {walletEnabled && (
+                <TouchableOpacity
+                  accessible={true}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setPaymentModalVisible(false);
+                    setShowWalletModal(true);
+                  }}
+                  style={styles.faqCard}
+                  activeOpacity={0.8}
+                >
+                  <View style={[styles.faqHeader, { flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between' }]}>
+                    <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
+                      <MaterialCommunityIcons name="wallet-outline" size={20} color={colors.gold} />
+                      <Text style={styles.faqQuestion}>{t('profile.buyerWalletTitle', 'محفظة المشتري')}</Text>
+                    </View>
+                    <Text style={{ fontSize: 13, fontWeight: '800', color: colors.goldText }}>
+                      {formatCurrency(walletData?.balance || 0)}
+                    </Text>
+                  </View>
+                  <Text style={[styles.faqAnswer, { textAlign: isRTL ? 'right' : 'left' }]}>
+                    {t('profile.buyerWalletNotice', 'يتم إيداع مبالغ المرتجعات في محفظتك تلقائياً.')}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
-const styles = createThemedStyles(() => ({
+const styles = createThemedStyles((c, isDark) => ({
   root: {
     flex: 1,
   },
   scrollContent: {
     paddingBottom: 36,
+  },
+  topHeaderBar: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingBottom: 12,
+  },
+  topHeaderTitle: {
+    fontSize: 26,
+    fontWeight: '900',
+    color: c.textPrimary,
+    letterSpacing: -0.2,
+  },
+  topHeaderActions: {
+    alignItems: 'center',
+    gap: 10,
+  },
+  topIconBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: c.cardBg,
+    borderWidth: 1,
+    borderColor: c.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+    ...Platform.select({
+      ios: {
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: isDark ? 0.2 : 0.05,
+        shadowRadius: 6,
+      },
+      android: {
+        elevation: 2,
+      },
+      default: {},
+    }),
+  },
+  notifDot: {
+    position: 'absolute',
+    top: 9,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: c.accent,
+    borderWidth: 1.5,
+    borderColor: c.cardBg,
+  },
+  notifDotRtl: {
+    right: 9,
+  },
+  notifDotLtr: {
+    right: 9,
+  },
+  quickTwinRow: {
+    marginHorizontal: 16,
+    marginBottom: 8,
+    gap: 12,
+  },
+  quickTwinCard: {
+    flex: 1,
+    alignItems: 'center',
+    backgroundColor: c.cardBg,
+    borderRadius: 20,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: c.border,
+    gap: 10,
+    ...Platform.select({
+      ios: {
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: isDark ? 0.22 : 0.05,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 2,
+      },
+      default: {},
+    }),
+  },
+  quickTwinIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: c.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickTwinLabel: {
+    flex: 1,
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: c.textPrimary,
+  },
+  codStatusPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  codStatusPillText: {
+    fontSize: 11,
+    fontWeight: '800',
   },
   centerLoading: {
     flex: 1,

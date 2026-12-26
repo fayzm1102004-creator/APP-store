@@ -1,67 +1,54 @@
-import tw from '../../theme/tw';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
   FlatList,
+  ScrollView,
   TouchableOpacity,
   TextInput,
+  Switch,
   Alert,
-  ActivityIndicator,
   RefreshControl,
-  StyleSheet,
   Platform,
-  Modal,
+  StatusBar,
+  I18nManager,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { Image } from 'expo-image';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useIsFocused } from '@react-navigation/native';
-import { getMyProducts, deleteProduct } from '../../api/productsApi';
-import { getSellerReviews, replyToReview } from '../../api/reviewsApi';
-import ProductCard from '../../components/ProductCard';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getMyProducts, deleteProduct, quickUpdateProductStock } from '../../api/productsApi';
+import { formatCurrency } from '../../utils/currency';
+import { getImageUrl } from '../../utils/imageUrl';
 import { colors, createThemedStyles } from '../../theme/colors';
-import { shadows } from '../../theme/shadows';
-import AnimatedPressable from '../../components/common/AnimatedPressable';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../context/ThemeContext';
 import StoreLoader from '../../components/common/StoreLoader';
-import { themeHex } from '../../theme/colors';
-
-const cardShadow = shadows.cardElevated;
 
 export default function MyProductsScreen({ navigation }) {
-  useTheme();
+  const { isDark } = useTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const isRTL = i18n.language?.startsWith('ar');
+  const rowDirection = isRTL !== I18nManager.isRTL ? 'row-reverse' : 'row';
+  const startAlign = isRTL !== I18nManager.isRTL ? 'flex-end' : 'flex-start';
   const isFocused = useIsFocused();
   const floatingNavClearance = 64 + Math.max(insets.bottom, Platform.OS === 'android' ? 14 : 10) + 16;
 
-  const [activeTab, setActiveTab] = useState('products'); // 'products' | 'reviews'
   const [products, setProducts] = useState([]);
-  const [reviews, setReviews] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeFilter, setActiveFilter] = useState('all'); // 'all' | 'active' | 'lowStock' | 'outOfStock'
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [togglingId, setTogglingId] = useState(null);
 
-  // Seller Reply Modal State
-  const [replyModalVisible, setReplyModalVisible] = useState(false);
-  const [selectedReview, setSelectedReview] = useState(null);
-  const [replyText, setReplyText] = useState('');
-  const [submittingReply, setSubmittingReply] = useState(false);
-
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (isPull = false) => {
     try {
-      const [prodRes, revRes] = await Promise.all([
-        getMyProducts(),
-        getSellerReviews(1, 50).catch(() => ({ data: [] })),
-      ]);
-
-      setProducts(Array.isArray(prodRes?.data) ? prodRes.data : []);
-      setReviews(Array.isArray(revRes?.data) ? revRes.data : []);
+      if (isPull) setRefreshing(true);
+      const res = await getMyProducts();
+      setProducts(Array.isArray(res?.data) ? res.data : []);
     } catch (error) {
-      console.error('Failed to load seller products/reviews', error);
+      console.error('Failed to load seller products', error);
       Alert.alert(t('common.error'), t('common.error'));
     } finally {
       setLoading(false);
@@ -69,16 +56,47 @@ export default function MyProductsScreen({ navigation }) {
     }
   }, [t]);
 
-  const handleRefresh = useCallback(() => {
-    setRefreshing(true);
-    fetchData();
-  }, [fetchData]);
-
   useEffect(() => {
     if (isFocused) {
-      Promise.resolve().then(() => fetchData());
+      Promise.resolve().then(() => fetchData(false));
     }
   }, [isFocused, fetchData]);
+
+  const lowStockCount = useMemo(
+    () => products.filter((p) => Number(p.stock) > 0 && Number(p.stock) <= 5).length,
+    [products]
+  );
+
+  const filteredProducts = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return products.filter((p) => {
+      const stock = Number(p.stock) || 0;
+      if (activeFilter === 'active' && stock <= 0) return false;
+      if (activeFilter === 'lowStock' && !(stock > 0 && stock <= 5)) return false;
+      if (activeFilter === 'outOfStock' && stock > 0) return false;
+      if (!q) return true;
+      const name = String(p.name || p.nameAr || p.nameEn || '').toLowerCase();
+      const sku = String(p.sku || '').toLowerCase();
+      const cat = String(p.categoryKey || '').toLowerCase();
+      return name.includes(q) || sku.includes(q) || cat.includes(q);
+    });
+  }, [products, activeFilter, searchQuery]);
+
+  const handleToggleStock = async (product, nextActive) => {
+    if (togglingId) return;
+    try {
+      setTogglingId(product.id);
+      const nextStock = nextActive ? Math.max(1, Number(product.stock) || 10) : 0;
+      await quickUpdateProductStock(product.id, { stock: nextStock });
+      setProducts((prev) =>
+        prev.map((p) => (p.id === product.id ? { ...p, stock: nextStock } : p))
+      );
+    } catch {
+      Alert.alert(t('common.error'), t('common.error'));
+    } finally {
+      setTogglingId(null);
+    }
+  };
 
   const handleDelete = (id) => {
     Alert.alert(t('common.delete'), t('common.areYouSure'), [
@@ -89,7 +107,7 @@ export default function MyProductsScreen({ navigation }) {
         onPress: async () => {
           try {
             await deleteProduct(id);
-            fetchData();
+            fetchData(true);
           } catch {
             Alert.alert(t('common.error'), t('common.error'));
           }
@@ -98,481 +116,466 @@ export default function MyProductsScreen({ navigation }) {
     ]);
   };
 
-  const openReplyModal = (review) => {
-    setSelectedReview(review);
-    setReplyText('');
-    setReplyModalVisible(true);
-  };
+  const renderProductRow = ({ item }) => {
+    const stock = Number(item.stock) || 0;
+    const isActive = stock > 0;
+    const isLow = stock > 0 && stock <= 5;
+    const rawImg =
+      (Array.isArray(item.imageUrls) && item.imageUrls[0]) || item.imageUrl || item.thumbnail || null;
+    const imageUrl = rawImg ? getImageUrl(rawImg) : null;
+    const name = isRTL ? item.nameAr || item.name : item.nameEn || item.name;
 
-  const handleSendReply = async () => {
-    if (!selectedReview || !replyText.trim()) {
-      Alert.alert(t('common.error'), t('common.fillAllFields'));
-      return;
-    }
-
-    try {
-      setSubmittingReply(true);
-      await replyToReview(selectedReview.id, replyText.trim());
-      Alert.alert(t('common.completed'), t('seller.replySentSuccess'));
-      setReplyModalVisible(false);
-      setSelectedReview(null);
-      setReplyText('');
-      handleRefresh();
-    } catch (err) {
-      Alert.alert(
-        t('common.error'),
-        err?.response?.data?.error || t('common.error')
-      );
-    } finally {
-      setSubmittingReply(false);
-    }
-  };
-
-  const filteredProducts = products.filter((p) => {
-    if (!searchQuery.trim()) return true;
-    const nameMatch = p.name?.toLowerCase().includes(searchQuery.toLowerCase());
-    const catMatch = p.categoryKey?.toLowerCase().includes(searchQuery.toLowerCase());
-    return nameMatch || catMatch;
-  });
-
-  const outOfStockCount = products.filter((p) => typeof p.stock === 'number' && p.stock <= 0).length;
-
-  if (loading && !refreshing) {
     return (
-      <View style={[tw`flex-1 justify-center items-center`, { backgroundColor: colors.screenBg }]}>
-        <StoreLoader />
+      <View style={[styles.productCard, { flexDirection: rowDirection }]}>
+        {/* Product Thumbnail */}
+        <TouchableOpacity
+          accessible={true}
+          accessibilityRole="button"
+          activeOpacity={0.85}
+          onPress={() => navigation.navigate('AddEditProduct', { product: item })}
+          style={styles.thumbBox}
+        >
+          {imageUrl ? (
+            <Image
+              source={{ uri: imageUrl }}
+              style={styles.thumbImage}
+              contentFit="contain"
+              cachePolicy="memory-disk"
+            />
+          ) : (
+            <MaterialCommunityIcons name="package-variant" size={28} color={colors.textMuted} />
+          )}
+        </TouchableOpacity>
+
+        {/* Product Info */}
+        <View style={[styles.infoCol, { alignItems: startAlign }]}>
+          <Text numberOfLines={1} style={styles.productName}>
+            {name}
+          </Text>
+          <Text style={styles.productPrice}>{formatCurrency(item.price || 0)}</Text>
+
+          {/* Stock Badge Pill */}
+          <View
+            style={[
+              styles.stockPill,
+              !isActive
+                ? styles.stockPillOut
+                : isLow
+                  ? styles.stockPillLow
+                  : styles.stockPillGood,
+            ]}
+          >
+            <Text
+              style={[
+                styles.stockPillText,
+                !isActive
+                  ? styles.stockPillTextOut
+                  : isLow
+                    ? styles.stockPillTextLow
+                    : styles.stockPillTextGood,
+              ]}
+            >
+              {!isActive
+                ? t('sellerProducts.outOfStock', 'نفد المخزون')
+                : isLow
+                  ? t('sellerProducts.lowStockOnly', { count: stock })
+                  : t('sellerProducts.inStockCount', { count: stock })}
+            </Text>
+          </View>
+        </View>
+
+        {/* Controls Column: Toggle Switch + Edit Pencil */}
+        <View style={styles.controlsCol}>
+          <Switch
+            value={isActive}
+            disabled={togglingId === item.id}
+            onValueChange={(val) => handleToggleStock(item, val)}
+            trackColor={{ false: colors.subtleBorder, true: colors.primaryCta }}
+            thumbColor="#F6F4EF"
+          />
+
+          <TouchableOpacity
+            accessible={true}
+            accessibilityRole="button"
+            accessibilityLabel={t('common.edit')}
+            onPress={() => navigation.navigate('AddEditProduct', { product: item })}
+            onLongPress={() => handleDelete(item.id)}
+            style={styles.editIconBtn}
+            activeOpacity={0.75}
+          >
+            <MaterialCommunityIcons name="pencil-outline" size={17} color={colors.textSecondary} />
+          </TouchableOpacity>
+        </View>
       </View>
     );
-  }
-
-  const renderTopTabs = () => (
-    <View style={[tw`flex-row mb-3 p-1 rounded-xl border`, { backgroundColor: colors.cardBg, borderColor: colors.border }]}>
-      <TouchableOpacity accessible={true} accessibilityRole="button"
-        onPress={() => setActiveTab('products')}
-        style={[
-          tw`flex-1 py-2 rounded-lg items-center flex-row justify-center`,
-          { backgroundColor: activeTab === 'products' ? colors.primary : 'transparent' },
-        ]}
-      >
-        <MaterialCommunityIcons
-          name="package-variant"
-          size={16}
-          color={activeTab === 'products' ? colors.white : colors.textSecondary}
-        />
-        <Text
-          style={[
-            tw`text-xs font-bold ml-1.5`,
-            { color: activeTab === 'products' ? colors.white : colors.textSecondary },
-          ]}
-        >
-          {t('seller.myProducts')} ({products.length})
-        </Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity accessible={true} accessibilityRole="button"
-        onPress={() => setActiveTab('reviews')}
-        style={[
-          tw`flex-1 py-2 rounded-lg items-center flex-row justify-center`,
-          { backgroundColor: activeTab === 'reviews' ? colors.primary : 'transparent' },
-        ]}
-      >
-        <MaterialCommunityIcons
-          name="star-outline"
-          size={16}
-          color={activeTab === 'reviews' ? colors.white : colors.textSecondary}
-        />
-        <Text
-          style={[
-            tw`text-xs font-bold ml-1.5`,
-            { color: activeTab === 'reviews' ? colors.white : colors.textSecondary },
-          ]}
-        >
-          {t('seller.customerReviewsTab')} ({reviews.length})
-        </Text>
-      </TouchableOpacity>
-    </View>
-  );
-
-  const renderHeader = () => (
-    <View style={tw`mb-2`}>
-      {renderTopTabs()}
-
-      {activeTab === 'products' && (
-        <>
-          <View style={tw`flex-row items-center justify-between mb-3`}>
-            <View style={tw`flex-row items-center`}>
-              <View style={styles.metricBadge}>
-                <Text style={styles.metricBadgeText}>
-                  {products.length} {t('seller.myProducts')}
-                </Text>
-              </View>
-              {outOfStockCount > 0 && (
-                <View style={[styles.metricBadge, { backgroundColor: themeHex('#FEE2E2'), marginLeft: 6 }]}>
-                  <Text style={[styles.metricBadgeText, { color: colors.discount }]}>
-                    {outOfStockCount} {t('product.outOfStock')}
-                  </Text>
-                </View>
-              )}
-            </View>
-
-            <AnimatedPressable
-              accessible={true}
-              accessibilityRole="button"
-              onPress={() => navigation.navigate('AddEditProduct')}
-              scaleTo={0.94}
-              style={styles.addButtonWrap}
-            >
-              <LinearGradient
-                colors={[colors.primary, colors.primaryHover]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.addButton}
-              >
-                <MaterialCommunityIcons name="plus" size={18} color={colors.white} />
-                <Text style={styles.addButtonText}>{t('seller.addProduct')}</Text>
-              </LinearGradient>
-            </AnimatedPressable>
-          </View>
-
-          {products.length > 0 && (
-            <View
-              style={[
-                tw`flex-row items-center rounded-xl px-3 h-11 border mb-2`,
-                { backgroundColor: colors.cardBg, borderColor: colors.border },
-              ]}
-            >
-              <MaterialCommunityIcons name="magnify" size={20} color={colors.textSecondary} />
-              <TextInput
-                style={[tw`flex-1 ml-2 text-sm`, { color: colors.textPrimary }]}
-                placeholder={t('common.searchPlaceholder')}
-                placeholderTextColor={colors.textSecondary}
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-              />
-              {searchQuery.length > 0 && (
-                <TouchableOpacity accessible={true} accessibilityRole="button" onPress={() => setSearchQuery('')} style={tw`p-1`}>
-                  <MaterialCommunityIcons name="close-circle" size={16} color={colors.textSecondary} />
-                </TouchableOpacity>
-              )}
-            </View>
-          )}
-        </>
-      )}
-    </View>
-  );
-
-  const renderReviewItem = ({ item: rev }) => (
-    <View
-      style={[
-        tw`p-4 rounded-2xl mb-3 border`,
-        cardShadow,
-        { backgroundColor: colors.cardBg, borderColor: colors.border },
-      ]}
-    >
-      <View style={tw`flex-row items-center justify-between mb-1`}>
-        <Text
-          numberOfLines={1}
-          style={[tw`text-xs font-bold flex-1 mr-2`, { color: colors.primary }]}
-        >
-          {rev.productName}
-        </Text>
-        <View style={tw`flex-row`}>
-          {[1, 2, 3, 4, 5].map((s) => (
-            <MaterialCommunityIcons
-              key={`sr-${rev.id}-${s}`}
-              name={s <= rev.rating ? 'star' : 'star-outline'}
-              size={14}
-              color={colors.star}
-            />
-          ))}
-        </View>
-      </View>
-
-      <Text style={[tw`text-xs font-bold mb-1`, { color: colors.textPrimary }]}>
-        {rev.reviewerName || rev.buyerName || t('product.verifiedBuyer')}
-      </Text>
-
-      {rev.comment ? (
-        <Text style={[tw`text-xs mb-2`, { color: colors.textSecondary }]}>
-          {rev.comment}
-        </Text>
-      ) : null}
-
-      {rev.sellerReply ? (
-        <View
-          style={[
-            tw`p-2.5 rounded-xl border-l-4 mt-1`,
-            { backgroundColor: colors.screenBg, borderLeftColor: colors.accent },
-          ]}
-        >
-          <View style={tw`flex-row items-center justify-between mb-1`}>
-            <Text style={[tw`text-[11px] font-bold`, { color: colors.accent }]}>
-              {t('product.sellerReplyLabel')}
-            </Text>
-            <View style={[tw`px-2 py-0.5 rounded-full`, { backgroundColor: themeHex('#DCFCE7') }]}>
-              <Text style={[tw`text-[10px] font-bold`, { color: themeHex('#166534') }]}>
-                {t('seller.repliedBadge')}
-              </Text>
-            </View>
-          </View>
-          <Text style={[tw`text-xs`, { color: colors.textPrimary }]}>
-            {rev.sellerReply}
-          </Text>
-        </View>
-      ) : (
-        <TouchableOpacity accessible={true} accessibilityRole="button"
-          onPress={() => openReplyModal(rev)}
-          style={[
-            tw`self-start px-3 py-1.5 rounded-lg border flex-row items-center mt-1`,
-            { borderColor: colors.primaryBorder, backgroundColor: colors.primarySoft },
-          ]}
-        >
-          <MaterialCommunityIcons name="reply-outline" size={15} color={colors.primary} />
-          <Text style={[tw`text-xs font-bold ml-1`, { color: colors.primary }]}>
-            {t('seller.replyToReviewBtn')}
-          </Text>
-        </TouchableOpacity>
-      )}
-    </View>
-  );
+  };
 
   return (
-    <View style={[tw`flex-1`, { backgroundColor: colors.screenBg }]}>
-      {activeTab === 'products' ? (
-        <FlatList
-          key="seller-products-grid"
-          data={filteredProducts}
-          numColumns={2}
-        initialNumToRender={8}
-        maxToRenderPerBatch={8}
-        windowSize={5}
-        removeClippedSubviews={Platform.OS === 'android'}
-          keyExtractor={(item) => item.id.toString()}
-          contentContainerStyle={[styles.listContent, { paddingBottom: floatingNavClearance }]}
-          columnWrapperStyle={tw`justify-between`}
-          ListHeaderComponent={renderHeader}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={handleRefresh}
-              colors={[colors.primary]}
-            />
-          }
-          renderItem={({ item }) => (
-            <ProductCard
-              product={item}
-              isSeller={true}
-              onEdit={() => navigation.navigate('AddEditProduct', { product: item })}
-              onDelete={() => handleDelete(item.id)}
-            />
-          )}
-          ListEmptyComponent={() => (
-            <View style={tw`items-center justify-center mt-14 px-4`}>
-              <View style={styles.emptyIconCircle}>
-                <MaterialCommunityIcons name="package-variant-closed" size={48} color={colors.accent} />
-              </View>
-              <Text style={[tw`text-center font-bold text-lg mt-3`, { color: colors.textPrimary }]}>
-                {t('seller.noProducts')}
-              </Text>
-              <Text style={[tw`text-center text-sm mt-1 mb-5 max-w-xs`, { color: colors.textSecondary }]}>
-                {t('seller.welcome')}
-              </Text>
-              <TouchableOpacity accessible={true} accessibilityRole="button"
-                activeOpacity={0.85}
-                onPress={() => navigation.navigate('AddEditProduct')}
-                style={styles.emptyButtonWrap}
-              >
-                <LinearGradient
-                  colors={[colors.primary, colors.primaryHover]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.emptyButton}
-                >
-                  <MaterialCommunityIcons name="plus" size={20} color={colors.white} />
-                  <Text style={styles.emptyButtonText}>{t('seller.addProduct')}</Text>
-                </LinearGradient>
-              </TouchableOpacity>
-            </View>
-          )}
+    <View style={styles.root}>
+      <StatusBar
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={colors.screenBg}
+      />
+
+      {/* ─── 0. Top Integrated Header ("منتجاتي" + Count + "+ منتج جديد") ─── */}
+      <View
+        style={[
+          styles.topHeaderBar,
+          {
+            paddingTop: Math.max(insets.top, Platform.OS === 'android' ? 14 : 12) + 6,
+            flexDirection: rowDirection,
+          },
+        ]}
+      >
+        <View style={[styles.headerStart, { flexDirection: rowDirection }]}>
+          <Text style={styles.headerTitle}>{t('seller.myProducts', 'منتجاتي')}</Text>
+          <View style={styles.countPill}>
+            <Text style={styles.countPillText}>{products.length}</Text>
+          </View>
+        </View>
+
+        <TouchableOpacity
+          accessible={true}
+          accessibilityRole="button"
+          activeOpacity={0.85}
+          onPress={() => navigation.navigate('AddEditProduct')}
+          style={[styles.newProductBtn, { flexDirection: rowDirection }]}
+        >
+          <MaterialCommunityIcons name="plus" size={17} color="#F6F4EF" />
+          <Text style={styles.newProductBtnText}>
+            {t('sellerProducts.newProductBtn', 'منتج جديد')}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* ─── 1. Search Bar ─── */}
+      <View style={[styles.searchBar, { flexDirection: rowDirection }]}>
+        <MaterialCommunityIcons name="magnify" size={20} color={colors.textPrimary} />
+        <TextInput
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          placeholder={t('sellerProducts.searchPlaceholder', 'ابحث باسم المنتج أو كود SKU...')}
+          placeholderTextColor={colors.textMuted}
+          style={[styles.searchInput, { textAlign: isRTL ? 'right' : 'left' }]}
+          returnKeyType="search"
         />
+        <MaterialCommunityIcons name="tune-variant" size={19} color={colors.textSecondary} />
+      </View>
+
+      {/* ─── 2. Horizontal Filter Pills ─── */}
+      <View style={styles.filtersWrap}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={[styles.filtersRow, { flexDirection: rowDirection }]}
+        >
+          {[
+            {
+              key: 'all',
+              label: t('sellerProducts.filterAll', { count: products.length }),
+              tone: 'default',
+            },
+            {
+              key: 'active',
+              label: t('sellerProducts.filterActive', 'نشط'),
+              tone: 'default',
+            },
+            {
+              key: 'lowStock',
+              label: t('sellerProducts.filterLowStock', { count: lowStockCount }),
+              tone: 'accent',
+            },
+            {
+              key: 'outOfStock',
+              label: t('sellerProducts.filterOutOfStock', 'نفد المخزون'),
+              tone: 'default',
+            },
+          ].map((pill) => {
+            const isSelected = activeFilter === pill.key;
+            const isAccent = pill.tone === 'accent';
+            return (
+              <TouchableOpacity
+                key={pill.key}
+                accessible={true}
+                accessibilityRole="button"
+                activeOpacity={0.8}
+                onPress={() => setActiveFilter(pill.key)}
+                style={[
+                  styles.filterPill,
+                  isAccent && !isSelected && styles.filterPillAccentSoft,
+                  isSelected && (isAccent ? styles.filterPillAccentActive : styles.filterPillActive),
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.filterPillText,
+                    isAccent && !isSelected && styles.filterPillTextAccentSoft,
+                    isSelected && styles.filterPillTextActive,
+                  ]}
+                >
+                  {pill.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+      {/* ─── 3. Products List ─── */}
+      {loading && !refreshing ? (
+        <View style={styles.loadingWrap}>
+          <StoreLoader />
+        </View>
       ) : (
         <FlatList
-          key="seller-reviews-list"
-          data={reviews}
-        initialNumToRender={8}
-        maxToRenderPerBatch={8}
-        windowSize={5}
-        removeClippedSubviews={Platform.OS === 'android'}
-          keyExtractor={(item) => `srev-${item.id}`}
-          contentContainerStyle={[styles.listContent, { paddingBottom: floatingNavClearance }]}
-          ListHeaderComponent={renderHeader}
+          data={filteredProducts}
+          keyExtractor={(item) => `sp-${item.id}`}
+          renderItem={renderProductRow}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: floatingNavClearance },
+          ]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              onRefresh={handleRefresh}
+              onRefresh={() => fetchData(true)}
               colors={[colors.primary]}
             />
           }
-          renderItem={renderReviewItem}
           ListEmptyComponent={() => (
-            <View style={tw`items-center justify-center mt-14 px-4`}>
-              <MaterialCommunityIcons name="comment-check-outline" size={44} color={colors.textSecondary} />
-              <Text style={[tw`text-center text-sm mt-3`, { color: colors.textSecondary }]}>
-                {t('seller.noCustomerReviews')}
+            <View style={styles.emptyBox}>
+              <MaterialCommunityIcons
+                name="package-variant-closed"
+                size={42}
+                color={colors.primary}
+              />
+              <Text style={styles.emptyText}>
+                {t('sellerProducts.noProductsMatch', 'لا توجد منتجات مطابقة لهذا الفلتر')}
               </Text>
             </View>
           )}
         />
       )}
-
-      {/* Seller Reply Modal */}
-      <Modal
-        visible={replyModalVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setReplyModalVisible(false)}
-      >
-        <View style={tw`flex-1 justify-end bg-black/50`}>
-          <View style={[tw`p-5 rounded-t-3xl`, { backgroundColor: colors.cardBg }]}>
-            <View style={tw`flex-row items-center justify-between mb-3`}>
-              <Text style={[tw`text-base font-bold`, { color: colors.textPrimary }]}>
-                {t('seller.replyToReviewBtn')}
-              </Text>
-              <TouchableOpacity accessible={true} accessibilityRole="button" onPress={() => setReplyModalVisible(false)}>
-                <MaterialCommunityIcons name="close" size={22} color={colors.textSecondary} />
-              </TouchableOpacity>
-            </View>
-
-            {selectedReview ? (
-              <View style={[tw`p-3 rounded-xl mb-3`, { backgroundColor: colors.screenBg }]}>
-                <Text style={[tw`text-xs font-bold mb-1`, { color: colors.textPrimary }]}>
-                  {selectedReview.reviewerName || selectedReview.buyerName} • {selectedReview.rating}★
-                </Text>
-                <Text style={[tw`text-xs`, { color: colors.textSecondary }]}>
-                  {selectedReview.comment}
-                </Text>
-              </View>
-            ) : null}
-
-            <View style={tw`flex-row justify-between mb-1`}>
-              <Text style={[tw`text-xs font-semibold`, { color: colors.textSecondary }]}>
-                {t('product.sellerReplyLabel')}
-              </Text>
-              <Text style={[tw`text-[11px]`, { color: colors.textSecondary }]}>
-                {replyText.length}/500
-              </Text>
-            </View>
-
-            <TextInput
-              style={[
-                tw`p-3 rounded-xl border text-sm mb-4`,
-                {
-                  borderColor: colors.border,
-                  backgroundColor: colors.screenBg,
-                  color: colors.textPrimary,
-                  minHeight: 90,
-                  textAlignVertical: 'top',
-                  textAlign: isRTL ? 'right' : 'left',
-                },
-              ]}
-              placeholder={t('seller.replyPlaceholder')}
-              placeholderTextColor={colors.textSecondary}
-              multiline
-              maxLength={500}
-              value={replyText}
-              onChangeText={setReplyText}
-            />
-
-            <TouchableOpacity accessible={true} accessibilityRole="button"
-              onPress={handleSendReply}
-              disabled={submittingReply || !replyText.trim()}
-              style={[
-                tw`py-3.5 rounded-xl items-center justify-center flex-row`,
-                {
-                  backgroundColor: colors.primary,
-                  opacity: submittingReply || !replyText.trim() ? 0.6 : 1,
-                },
-              ]}
-            >
-              {submittingReply ? (
-                <ActivityIndicator color={colors.white} size="small" />
-              ) : (
-                <Text style={[tw`font-bold text-sm`, { color: colors.white }]}>
-                  {t('seller.sendReplyBtn')}
-                </Text>
-              )}
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 }
 
-const styles = createThemedStyles(() => ({
-  listContent: {
-    padding: 10,
-    paddingBottom: 30,
+const styles = createThemedStyles((c, isDark) => ({
+  root: {
+    flex: 1,
+    backgroundColor: c.screenBg,
   },
-  metricBadge: {
-    backgroundColor: colors.primarySoft,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  metricBadgeText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  addButtonWrap: {
-    borderRadius: 14,
-    overflow: 'hidden',
-    borderBottomWidth: 3,
-    borderBottomColor: '#0C2924',
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.28)',
-    ...shadows.tactilePrimary,
-  },
-  addButton: {
-    flexDirection: 'row',
+  topHeaderBar: {
     alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+  },
+  headerStart: {
+    alignItems: 'center',
+    gap: 10,
+  },
+  headerTitle: {
+    fontSize: 23,
+    fontWeight: '900',
+    color: c.textPrimary,
+  },
+  countPill: {
+    minWidth: 32,
+    height: 24,
+    borderRadius: 12,
+    paddingHorizontal: 9,
+    backgroundColor: c.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  countPillText: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: c.primary,
+  },
+  newProductBtn: {
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: c.primaryCta,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 999,
+  },
+  newProductBtnText: {
+    color: '#F6F4EF',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  searchBar: {
+    alignItems: 'center',
+    backgroundColor: c.cardBg,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: c.border,
+    height: 48,
+    marginHorizontal: 16,
+    marginBottom: 12,
+    paddingHorizontal: 14,
+    gap: 10,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 13.5,
+    color: c.textPrimary,
+  },
+  filtersWrap: {
+    marginBottom: 12,
+  },
+  filtersRow: {
+    paddingHorizontal: 16,
+    gap: 8,
+    alignItems: 'center',
+  },
+  filterPill: {
+    backgroundColor: c.cardBg,
+    borderWidth: 1,
+    borderColor: c.border,
     paddingHorizontal: 14,
     paddingVertical: 8,
+    borderRadius: 999,
   },
-  addButtonText: {
-    color: colors.white,
+  filterPillActive: {
+    backgroundColor: c.primaryCta,
+    borderColor: c.primaryCta,
+  },
+  filterPillAccentSoft: {
+    backgroundColor: c.accentSoft,
+    borderColor: c.accentBorder,
+  },
+  filterPillAccentActive: {
+    backgroundColor: c.accent,
+    borderColor: c.accent,
+  },
+  filterPillText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: isDark ? c.textSecondary : c.textPrimary,
+  },
+  filterPillTextAccentSoft: {
+    color: c.accentText,
     fontWeight: '800',
-    fontSize: 13,
-    marginLeft: 4,
   },
-  emptyIconCircle: {
-    width: 80,
-    height: 80,
-    borderRadius: 24,
-    backgroundColor: colors.accentSoft,
+  filterPillTextActive: {
+    color: '#F6F4EF',
+    fontWeight: '800',
+  },
+  loadingWrap: {
+    flex: 1,
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
+  },
+  listContent: {
+    paddingHorizontal: 16,
+    gap: 12,
+  },
+  productCard: {
+    backgroundColor: c.cardBg,
+    borderRadius: 20,
+    padding: 12,
     borderWidth: 1,
-    borderColor: colors.accentBorder,
-  },
-  emptyButtonWrap: {
-    borderRadius: 14,
-    overflow: 'hidden',
-    ...cardShadow,
-  },
-  emptyButton: {
-    flexDirection: 'row',
+    borderColor: c.border,
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
+    gap: 12,
+    ...Platform.select({
+      ios: {
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: isDark ? 0.2 : 0.04,
+        shadowRadius: 6,
+      },
+      android: { elevation: 1.5 },
+      default: {},
+    }),
   },
-  emptyButtonText: {
-    color: colors.white,
+  thumbBox: {
+    width: 78,
+    height: 78,
+    borderRadius: 15,
+    backgroundColor: c.softSurface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 8,
+    overflow: 'hidden',
+  },
+  thumbImage: {
+    width: '100%',
+    height: '100%',
+    opacity: isDark ? 0.95 : 1,
+  },
+  infoCol: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  productName: {
+    fontSize: 14.5,
     fontWeight: '800',
+    color: c.textPrimary,
+    marginBottom: 3,
+  },
+  productPrice: {
     fontSize: 15,
-    marginLeft: 6,
+    fontWeight: '900',
+    color: isDark ? c.primary : c.textPrimary,
+    marginBottom: 6,
+  },
+  stockPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  stockPillGood: {
+    backgroundColor: c.primarySoft,
+  },
+  stockPillLow: {
+    backgroundColor: c.accentSoft,
+  },
+  stockPillOut: {
+    backgroundColor: c.softSurface,
+  },
+  stockPillText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
+  stockPillTextGood: {
+    color: c.primary,
+  },
+  stockPillTextLow: {
+    color: c.accentText,
+  },
+  stockPillTextOut: {
+    color: c.textSecondary,
+  },
+  controlsCol: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  editIconBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: isDark ? c.inputBg : c.screenBg,
+    borderWidth: 1,
+    borderColor: c.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyBox: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 56,
+    gap: 10,
+  },
+  emptyText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: c.textSecondary,
   },
 }));

@@ -12,7 +12,8 @@
 
 export const lightColors = {
   // Brand & Action Palette
-  primary: '#113932',           // Deep Forest Green: Add to Cart, logo, banner, active icon
+  primary: '#113932',           // Deep Forest Green: icons, prices, active state
+  primaryCta: '#113932',        // Deep Forest Green: primary CTA buttons
   primaryHover: '#0C2924',      // Darker Forest Green for active/pressed states
   primarySoft: '#DCE7E3',       // Calm Sage tint for search, image backgrounds, selected filters
   primaryBorder: '#B6CEC6',     // Soft sage border for active chips & banners
@@ -38,9 +39,12 @@ export const lightColors = {
 
   // Surfaces & Backgrounds
   screenBg: '#F6F4EF',          // Warm Ivory canvas background
-  cardBg: '#FFFFFF',            // Pure White card, header, and bottom tab surface
+  cardBg: '#FFFFFF',            // Pure White card surface
+  elevatedBg: '#FFFFFF',        // Bottom nav, bottom sheets, floating action dock
   promoBg: '#113932',           // Deep Forest Green for promotional banners
+  promoBorder: '#113932',       // Promo banner border
   softSurface: '#DCE7E3',       // Calm Sage for search bar, product image frames & filters
+  subtleBorder: '#E4E1D8',      // Soft border for floating cards & active tabs
   brandBg: '#F6F4EF',           // Alias for screenBg
   brandCard: '#FFFFFF',         // Alias for cardBg
 
@@ -102,64 +106,68 @@ export const lightColors = {
 };
 
 export const darkColors = {
-  // Brand & Action Palette (Dark Mode - WCAG AA contrast)
-  primary: '#34A08A',           // Vibrant Emerald: Clear contrast on dark surfaces (>= 5.2:1 on #1C211F)
-  primaryHover: '#2A8875',      // Darker emerald on press
-  primarySoft: 'rgba(52, 160, 138, 0.18)', // Clean translucent emerald tint for active pills & badges
-  primaryBorder: 'rgba(52, 160, 138, 0.38)',
+  // Brand & Action Palette (Forest-Charcoal Dark Mode)
+  primary: '#48A996',           // Primary for prominent prices, active icons & verification marks
+  primaryCta: '#236B5C',        // Primary CTA button fill (clear contrast with #F6F4EF text)
+  primaryHover: '#2B806E',      // Primary CTA hover/pressed state
+  primarySoft: '#1B2D29',       // Active tab fill, "in stock" pills & icon circles
+  primaryBorder: '#2E3A36',
 
   // Secondary & Dark Contrast
   secondary: '#113932',
   secondaryHover: '#0C2924',
-  secondaryLight: '#1C211F',
-  secondaryBorder: '#2E3834',
+  secondaryLight: '#1A1F1D',
+  secondaryBorder: '#2A332F',
 
-  // High-Conversion CTA & Terracotta Accents (Dark Mode)
-  accent: '#E36F4B',            // Warm Terracotta: Buy Now & featured badges
-  accentHover: '#EC8260',
-  accentSoft: 'rgba(227, 111, 75, 0.18)',
-  accentBorder: 'rgba(227, 111, 75, 0.38)',
-  accentText: '#F49678',
-  accentContrast: '#FFFFFF',
-  gold: '#E5AE3E',
+  // High-Conversion CTA & Night Terracotta Accents
+  accent: '#E56B47',            // Night Terracotta: Buy Now, discount badges & highlight links
+  accentHover: '#ED7E5D',
+  accentSoft: '#321F1A',        // Soft dark terracotta fill for discount & smart search pills
+  accentBorder: '#4A2E26',
+  accentText: '#F28C6E',        // High-contrast warm terracotta text on dark surfaces
+  accentContrast: '#F6F4EF',
+  gold: '#EAB348',              // Rating stars & warnings
   goldHover: '#D99B26',
-  goldSoft: 'rgba(229, 174, 62, 0.18)',
-  goldBorder: 'rgba(229, 174, 62, 0.38)',
-  goldText: '#F5CA72',
+  goldSoft: 'rgba(234, 179, 72, 0.16)',
+  goldBorder: 'rgba(234, 179, 72, 0.36)',
+  goldText: '#F4C96B',
 
-  // Surfaces & Backgrounds (Dark Mode - Clear 3-tier elevation hierarchy)
-  screenBg: '#121514',          // Deep Charcoal canvas
-  cardBg: '#1C211F',            // Elevated Charcoal for cards & bottom navigation bar
-  promoBg: '#113932',           // Deep Forest Green for promo banners & featured cards
-  softSurface: '#252C29',       // Charcoal Gray for search bar, inputs & inactive chips
-  brandBg: '#121514',
-  brandCard: '#1C211F',
+  // Surfaces & Backgrounds (Forest-Charcoal 3-tier elevation hierarchy)
+  screenBg: '#111413',          // Canvas background for all screens & status bar
+  cardBg: '#1A1F1D',            // Surface for all cards
+  elevatedBg: '#202724',        // Floating Bottom Nav, Bottom Sheets & Floating Action Dock
+  promoBg: '#113932',           // Brand Deep for promotional banners & live chat cards
+  promoBorder: '#1F544A',       // Brand Deep banner border
+  softSurface: '#232C29',       // Subtle fill replacing sage #DCE7E3 (product frames, chips, search)
+  subtleBorder: '#2E3A36',      // Subtle border for floating product cards & active segmented tab
+  brandBg: '#111413',
+  brandCard: '#1A1F1D',
 
   // Neutral & Dividers (Dark Mode)
-  neutral: '#252C29',
-  neutralDark: '#343E3A',
-  neutralText: '#B0B9B5',
-  border: '#2E3834',            // Crisp green-tinted charcoal border
+  neutral: '#232C29',
+  neutralDark: '#2E3A36',
+  neutralText: '#A6B0AC',
+  border: '#2A332F',            // 1px hairline border for cards, buttons & dividers
 
   // Typography (Dark Mode)
-  textPrimary: '#F4F2ED',       // Warm Ivory for titles & prices
-  textSecondary: '#B0B9B5',     // Light Sage Gray for details & merchant names
-  textMuted: '#818B87',         // Muted gray for placeholders & old prices
-  textDark: '#F4F2ED',
-  text: '#F4F2ED',
-  textName: '#F4F2ED',
-  oldPrice: '#818B87',
+  textPrimary: '#F6F4EF',       // Primary titles & values
+  textSecondary: '#A6B0AC',     // Secondary details & merchant names
+  textMuted: '#6E7874',         // Placeholders & struck-through old prices
+  textDark: '#F6F4EF',
+  text: '#F6F4EF',
+  textName: '#F6F4EF',
+  oldPrice: '#6E7874',
 
   // Semantic Badges & Statuses (Dark Mode)
-  discount: '#E36F4B',
-  discountSoft: 'rgba(227, 111, 75, 0.18)',
-  star: '#E5AE3E',
-  newBadge: '#34B38A',
-  newBadgeSoft: 'rgba(52, 179, 138, 0.18)',
-  success: '#34B38A',
-  successSoft: 'rgba(52, 179, 138, 0.18)',
-  warning: '#E5AE3E',
-  warningSoft: 'rgba(229, 174, 62, 0.18)',
+  discount: '#E56B47',
+  discountSoft: '#321F1A',
+  star: '#EAB348',
+  newBadge: '#48A996',
+  newBadgeSoft: '#1B2D29',
+  success: '#48A996',
+  successSoft: '#1B2D29',
+  warning: '#EAB348',
+  warningSoft: 'rgba(234, 179, 72, 0.16)',
   danger: '#F06565',
   error: '#F06565',
   dangerSoft: 'rgba(240, 101, 101, 0.18)',
@@ -167,17 +175,17 @@ export const darkColors = {
   infoSoft: 'rgba(86, 168, 199, 0.18)',
 
   // UI States & Helpers (Dark Mode)
-  white: '#FFFFFF',
-  black: '#121514',
-  onPrimary: '#FFFFFF',
-  inputBg: '#252C29',
+  white: '#F6F4EF',
+  black: '#111413',
+  onPrimary: '#F6F4EF',
+  inputBg: '#141918',           // Auth & form inputs dark surface
   shadow: '#000000',
-  placeholderBg: '#252C29',
-  skeletonBg: '#252C29',
-  favoriteButtonBg: 'rgba(28, 33, 31, 0.92)',
-  counterOverlayBg: 'rgba(18, 21, 20, 0.85)',
-  disabledBg: '#252C29',
-  disabledText: '#818B87',
+  placeholderBg: '#232C29',
+  skeletonBg: '#232C29',
+  favoriteButtonBg: 'rgba(26, 31, 29, 0.92)',
+  counterOverlayBg: 'rgba(17, 20, 19, 0.85)',
+  disabledBg: '#232C29',
+  disabledText: '#6E7874',
 
   // Semantic Icon & Category Tints (Dark Mode)
   blue: '#60A5FA',

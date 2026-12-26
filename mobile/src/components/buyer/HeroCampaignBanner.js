@@ -3,82 +3,70 @@ import {
   View,
   Text,
   Dimensions,
-  StyleSheet,
   FlatList,
+  TouchableOpacity,
   Platform,
-  I18nManager,
 } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
 import { getActiveCampaigns } from '../../api/campaignsApi';
-import AnimatedPressable from '../common/AnimatedPressable';
-import PremiumButton from '../common/PremiumButton';
 import { colors, createThemedStyles } from '../../theme/colors';
-import { shadows } from '../../theme/shadows';
+import { useTheme } from '../../context/ThemeContext';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-// Aspect ratio between 1.15 and 1.25 for luxury fashion editorial presence
-const BANNER_HEIGHT = Math.min(Math.round(SCREEN_WIDTH * 1.18), 460);
+const CARD_HORIZONTAL_MARGIN = 16;
+const SLIDE_WIDTH = SCREEN_WIDTH;
+const CARD_WIDTH = SCREEN_WIDTH - CARD_HORIZONTAL_MARGIN * 2;
 
-// Curated default editorial campaigns (Zara & H&M style) as resilient instant fallback
 const FALLBACK_CAMPAIGNS = [
   {
     id: 1,
-    titleAr: 'مجموعة الموسم الجديد',
-    titleEn: 'NEW SEASON COLLECTION',
-    subtitleAr: 'تصاميم راقية وخامات مختارة بعناية تعكس تميزك وتلبي طموحك',
-    subtitleEn: 'Refined silhouettes and modern craftsmanship for every moment',
-    ctaAr: 'اكتشف التشكيلة',
-    ctaEn: 'EXPLORE COLLECTION',
-    badgeAr: 'الموسم الجديد',
-    badgeEn: 'NEW ARRIVALS',
-    imageUrlMobile: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=900&auto=format&fit=crop&q=85',
+    titleAr: 'أناقة هادئة\nوبساطة عصرية',
+    titleEn: 'Quiet Luxury &\nModern Simplicity',
+    ctaAr: 'تسوق الآن',
+    ctaEn: 'Shop Now',
+    badgeAr: 'تشكيلة حصرية',
+    badgeEn: 'Exclusive Edit',
+    imageUrlMobile:
+      'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=700&auto=format&fit=crop&q=85',
     targetUrl: 'category:clothing',
     priority: 1,
-    textAlignment: 'center',
-    overlayOpacity: 0.35,
   },
   {
     id: 2,
-    titleAr: 'أناقة هادئة وبساطة عصرية',
-    titleEn: 'THE QUIET LUXURY EDIT',
-    subtitleAr: 'قصات كلاسيكية راقية تمنحك إطلالة متجددة طوال اليوم',
-    subtitleEn: 'Timeless tailoring and effortless neutral aesthetics',
-    ctaAr: 'تسوق الإطلالة',
-    ctaEn: 'SHOP THE EDIT',
-    badgeAr: 'تشكيلة حصرية',
-    badgeEn: 'EXCLUSIVE',
-    imageUrlMobile: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=900&auto=format&fit=crop&q=85',
+    titleAr: 'مجموعة الموسم\nالجديد المختارة',
+    titleEn: 'New Season\nCurated Picks',
+    ctaAr: 'تسوق الآن',
+    ctaEn: 'Explore Now',
+    badgeAr: 'وصل حديثاً',
+    badgeEn: 'New Arrivals',
+    imageUrlMobile:
+      'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=700&auto=format&fit=crop&q=85',
     targetUrl: 'category:clothing',
     priority: 2,
-    textAlignment: 'center',
-    overlayOpacity: 0.30,
   },
   {
     id: 3,
-    titleAr: 'أزياء الشارع العصرية',
-    titleEn: 'URBAN STREETWEAR CAPSULE',
-    subtitleAr: 'أحدث تصاميم السنيكرز والملابس الرياضية اليومية بأفضل الأسعار',
-    subtitleEn: 'Bold contemporary streetwear and essential statement pieces',
+    titleAr: 'عروض حصرية\nعلى الأزياء والأحذية',
+    titleEn: 'Exclusive Deals\nFashion & Sneakers',
     ctaAr: 'تصفح العروض',
-    ctaEn: 'VIEW CAPSULE',
+    ctaEn: 'View Deals',
     badgeAr: 'الأكثر طلباً',
-    badgeEn: 'TRENDING',
-    imageUrlMobile: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=900&auto=format&fit=crop&q=85',
-    targetUrl: 'category:shoes',
+    badgeEn: 'Trending',
+    imageUrlMobile:
+      'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=700&auto=format&fit=crop&q=85',
+    targetUrl: 'deals',
     priority: 3,
-    textAlignment: 'center',
-    overlayOpacity: 0.35,
   },
 ];
 
 export default function HeroCampaignBanner({ onNavigateTarget }) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
+  useTheme();
   const navigation = useNavigation();
-  const isRTL = i18n.language === 'ar';
+  const isRTL = i18n.language?.startsWith('ar');
 
   const [campaigns, setCampaigns] = useState(FALLBACK_CAMPAIGNS);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -96,7 +84,7 @@ export default function HeroCampaignBanner({ onNavigateTarget }) {
           setCampaigns(res.data);
         }
       })
-      .catch((_err) => {
+      .catch(() => {
         // Retain fallback campaigns silently on error
       });
 
@@ -124,7 +112,7 @@ export default function HeroCampaignBanner({ onNavigateTarget }) {
               index: nextIndex,
               animated: true,
             });
-          } catch (_e) {
+          } catch {
             // Safe fallback
           }
         }
@@ -142,7 +130,7 @@ export default function HeroCampaignBanner({ onNavigateTarget }) {
   const handleScroll = useCallback(
     (e) => {
       const offsetX = e.nativeEvent.contentOffset.x;
-      const index = Math.round(offsetX / SCREEN_WIDTH);
+      const index = Math.round(offsetX / SLIDE_WIDTH);
       if (index >= 0 && index < campaigns.length && index !== activeIndex) {
         setActiveIndex(index);
       }
@@ -169,102 +157,74 @@ export default function HeroCampaignBanner({ onNavigateTarget }) {
 
   const renderItem = ({ item }) => {
     const title = isRTL ? item.titleAr : item.titleEn;
-    const subtitle = isRTL ? item.subtitleAr : item.subtitleEn;
     const cta = isRTL ? item.ctaAr : item.ctaEn;
     const badge = isRTL ? item.badgeAr : item.badgeEn;
-    const opacity = typeof item.overlayOpacity === 'number' ? item.overlayOpacity : 0.35;
 
     return (
-      <View style={styles.slideContainer}>
-        {/* Campaign Editorial Cover Photography */}
-        <Image
-          source={{ uri: item.imageUrlMobile }}
-          style={styles.bannerImage}
-          contentFit="cover"
-          transition={300}
-          cachePolicy="memory-disk"
-        />
-
-        {/* Ambient Tint Overlay */}
-        <View
-          style={[
-            styles.tintOverlay,
-            { backgroundColor: `rgba(15, 18, 22, ${opacity})` },
-          ]}
-        />
-
-        {/* Top Vignette Gradient for Identity Contrast */}
-        <LinearGradient
-          colors={['rgba(15, 18, 22, 0.45)', 'transparent']}
-          style={styles.topGradient}
-          pointerEvents="none"
-        />
-
-        {/* Bottom Editorial Content Gradient */}
-        <LinearGradient
-          colors={['transparent', 'rgba(15, 18, 22, 0.88)', '#0F1216']}
-          locations={[0.15, 0.65, 1.0]}
-          style={styles.bottomGradient}
-          pointerEvents="none"
-        />
-
-        {/* Editorial Text & CTA Content Layer */}
-        <View style={styles.contentOverlay}>
-          {/* Subtle Fashion Identifier / Badge */}
-          {badge ? (
+      <View style={styles.slideOuter}>
+        <TouchableOpacity
+          accessible={true}
+          accessibilityRole="button"
+          activeOpacity={0.92}
+          onPress={() => handleActionPress(item)}
+          style={[styles.bannerCard, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+        >
+          {/* Text & CTA Column (Start) */}
+          <View
+            style={[
+              styles.contentCol,
+              {
+                alignItems: isRTL ? 'flex-end' : 'flex-start',
+                paddingStart: isRTL ? 12 : 0,
+                paddingEnd: isRTL ? 0 : 12,
+              },
+            ]}
+          >
+            {/* Subtle Translucent Badge Pill */}
             <View style={styles.badgePill}>
-              <MaterialCommunityIcons name="creation" size={12} color={colors.accent} />
-              <Text style={styles.badgeText}>{badge}</Text>
-            </View>
-          ) : (
-            <View style={styles.badgePill}>
-              <Text style={styles.badgeFlag}>🇪🇬</Text>
-              <Text style={styles.badgeText}>
-                {isRTL ? 'سوق مصر • تشكيلة راقية' : 'EGYPT SHOP • EDITORIAL'}
+              <Text style={styles.badgeText} numberOfLines={1}>
+                {badge || (isRTL ? 'تشكيلة حصرية' : 'Exclusive')}
               </Text>
             </View>
-          )}
 
-          {/* Campaign Headline */}
-          <Text
-            style={[
-              styles.campaignTitle,
-              { textAlign: isRTL ? 'center' : 'center' },
-            ]}
-            numberOfLines={2}
-          >
-            {title}
-          </Text>
-
-          {/* Campaign Subtitle */}
-          {subtitle ? (
+            {/* Bold Editorial Headline */}
             <Text
-              style={[
-                styles.campaignSubtitle,
-                { textAlign: isRTL ? 'center' : 'center' },
-              ]}
+              style={[styles.campaignTitle, { textAlign: isRTL ? 'right' : 'left' }]}
               numberOfLines={2}
             >
-              {subtitle}
+              {title}
             </Text>
-          ) : null}
 
-          {/* 3D-Inspired Luxury CTA Button */}
-          <View style={styles.ctaRow}>
-            <PremiumButton
-              title={cta || (isRTL ? 'اكتشف التشكيلة' : 'EXPLORE COLLECTION')}
-              variant="accent"
-              size="md"
-              depth3D={true}
+            {/* Matte Terracotta Pill CTA */}
+            <TouchableOpacity
+              accessible={true}
+              accessibilityRole="button"
+              activeOpacity={0.85}
               onPress={() => handleActionPress(item)}
-              style={styles.ctaButton}
-              textStyle={styles.ctaButtonText}
-              icon={isRTL ? 'arrow-left' : 'arrow-right'}
-              iconPosition="end"
-              iconSize={16}
+              style={[styles.ctaButton, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+            >
+              <Text style={styles.ctaButtonText} numberOfLines={1}>
+                {cta || t('home.shopNow', 'تسوق الآن')}
+              </Text>
+              <MaterialCommunityIcons
+                name={isRTL ? 'arrow-left' : 'arrow-right'}
+                size={15}
+                color="#FFFFFF"
+              />
+            </TouchableOpacity>
+          </View>
+
+          {/* Framed Editorial Image (End) */}
+          <View style={styles.imageFrame}>
+            <Image
+              source={{ uri: item.imageUrlMobile }}
+              style={styles.bannerImage}
+              contentFit="cover"
+              transition={250}
+              cachePolicy="memory-disk"
             />
           </View>
-        </View>
+        </TouchableOpacity>
       </View>
     );
   };
@@ -291,9 +251,14 @@ export default function HeroCampaignBanner({ onNavigateTarget }) {
         initialNumToRender={1}
         maxToRenderPerBatch={2}
         windowSize={3}
+        getItemLayout={(_data, index) => ({
+          length: SLIDE_WIDTH,
+          offset: SLIDE_WIDTH * index,
+          index,
+        })}
       />
 
-      {/* Sleek Minimalist Luxury Pagination Indicator */}
+      {/* Minimalist Pagination Dots Below Card */}
       {campaigns.length > 1 && (
         <View style={styles.paginationRow} pointerEvents="none">
           {campaigns.map((c, idx) => {
@@ -302,8 +267,8 @@ export default function HeroCampaignBanner({ onNavigateTarget }) {
               <View
                 key={`dot-${c.id}`}
                 style={[
-                  styles.paginationBar,
-                  isCurrent ? styles.paginationBarActive : styles.paginationBarInactive,
+                  styles.paginationDot,
+                  isCurrent ? styles.paginationDotActive : styles.paginationDotInactive,
                 ]}
               />
             );
@@ -314,133 +279,104 @@ export default function HeroCampaignBanner({ onNavigateTarget }) {
   );
 }
 
-const styles = createThemedStyles(() => ({
+const styles = createThemedStyles((c, isDark) => ({
   wrapper: {
-    width: SCREEN_WIDTH,
-    height: BANNER_HEIGHT,
-    position: 'relative',
-    backgroundColor: '#212523',
-    overflow: 'hidden',
+    width: SLIDE_WIDTH,
+    marginTop: 6,
+    marginBottom: 8,
   },
-  slideContainer: {
-    width: SCREEN_WIDTH,
-    height: BANNER_HEIGHT,
-    position: 'relative',
-    justifyContent: 'flex-end',
+  slideOuter: {
+    width: SLIDE_WIDTH,
+    paddingHorizontal: CARD_HORIZONTAL_MARGIN,
   },
-  bannerImage: {
-    ...StyleSheet.absoluteFillObject,
-    width: SCREEN_WIDTH,
-    height: BANNER_HEIGHT,
-  },
-  tintOverlay: {
-    ...StyleSheet.absoluteFillObject,
-  },
-  topGradient: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 90,
-  },
-  bottomGradient: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: BANNER_HEIGHT * 0.72,
-  },
-  contentOverlay: {
-    paddingHorizontal: 20,
-    paddingBottom: 36,
+  bannerCard: {
+    width: CARD_WIDTH,
+    minHeight: 168,
+    backgroundColor: c.promoBg,
+    borderRadius: 24,
+    padding: 16,
     alignItems: 'center',
-    justifyContent: 'flex-end',
+    justifyContent: 'space-between',
+    borderWidth: isDark ? 1 : 0,
+    borderColor: c.promoBorder,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#113932',
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: isDark ? 0.35 : 0.16,
+        shadowRadius: 14,
+      },
+      android: {
+        elevation: 4,
+      },
+      default: {},
+    }),
   },
-
-  // Subtle Pill Identifier
+  contentCol: {
+    flex: 1,
+    justifyContent: 'space-between',
+  },
   badgePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.25)',
-    paddingHorizontal: 12,
+    backgroundColor: 'rgba(246, 244, 239, 0.12)',
+    paddingHorizontal: 11,
     paddingVertical: 4,
-    borderRadius: 20,
+    borderRadius: 999,
     marginBottom: 10,
   },
-  badgeFlag: {
-    fontSize: 12,
-  },
   badgeText: {
-    color: colors.white,
+    color: '#F6F4EF',
     fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
+    fontWeight: '700',
   },
-
-  // Editorial Typography
   campaignTitle: {
-    color: colors.white,
-    fontSize: 24,
+    color: '#F6F4EF',
+    fontSize: 20,
     fontWeight: '900',
-    lineHeight: 30,
-    letterSpacing: 0.3,
-    marginBottom: 6,
-    textShadowColor: 'rgba(0, 0, 0, 0.6)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 6,
-  },
-  campaignSubtitle: {
-    color: 'rgba(250, 248, 245, 0.88)',
-    fontSize: 13,
-    fontWeight: '500',
-    lineHeight: 18,
-    maxWidth: SCREEN_WIDTH - 60,
+    lineHeight: 27,
     marginBottom: 14,
-    textShadowColor: 'rgba(0, 0, 0, 0.5)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
-  },
-
-  ctaRow: {
-    marginTop: 4,
   },
   ctaButton: {
-    paddingHorizontal: 22,
-    height: 44,
-    borderRadius: 22,
+    backgroundColor: c.accent,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
   },
   ctaButtonText: {
-    fontSize: 13,
-    fontWeight: '900',
-    letterSpacing: 0.5,
+    color: '#FFFFFF',
+    fontSize: 12.5,
+    fontWeight: '800',
   },
-
-  // Minimalist Luxury Pagination
+  imageFrame: {
+    width: 124,
+    height: 136,
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  bannerImage: {
+    width: '100%',
+    height: '100%',
+  },
   paginationRow: {
-    position: 'absolute',
-    bottom: 12,
-    left: 0,
-    right: 0,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    zIndex: 10,
+    marginTop: 10,
   },
-  paginationBar: {
-    height: 3.5,
-    borderRadius: 2,
+  paginationDot: {
+    height: 6,
+    borderRadius: 3,
   },
-  paginationBarActive: {
+  paginationDotActive: {
     width: 22,
-    backgroundColor: colors.accent, // Gold highlight for active slide
+    backgroundColor: c.accent,
   },
-  paginationBarInactive: {
+  paginationDotInactive: {
     width: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.35)',
+    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.22)' : '#D5D2C9',
   },
 }));

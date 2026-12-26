@@ -1,5 +1,4 @@
-import tw from '../../theme/tw';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -11,7 +10,11 @@ import {
   ScrollView,
   Platform,
   KeyboardAvoidingView,
+  Modal,
+  StyleSheet,
+  I18nManager,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import * as ImagePicker from 'expo-image-picker';
@@ -25,34 +28,96 @@ import { colors } from '../../theme/colors';
 import { shadows } from '../../theme/shadows';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../../context/ThemeContext';
 
-const MAX_IMAGES = 8;
+const MAX_IMAGES = 6;
 const MAX_IMAGE_DIMENSION = 1600;
 const JPEG_COMPRESS_QUALITY = 0.8;
+const DRAFT_STORAGE_KEY = '@egyshop_seller_product_draft_v1';
+
+const PRESET_COLORS = [
+  { key: 'ivory', ar: 'عاجي', en: 'Ivory', hex: '#F3EFE7', border: '#D7D2C8' },
+  { key: 'forest', ar: 'أخضر غامق', en: 'Forest Green', hex: '#113932', border: '#113932' },
+  { key: 'charcoal', ar: 'أسود', en: 'Black', hex: '#1F2422', border: '#1F2422' },
+  { key: 'terracotta', ar: 'تيراكوتا', en: 'Terracotta', hex: '#C85A38', border: '#C85A38' },
+  { key: 'camel', ar: 'جملي', en: 'Camel', hex: '#9E7349', border: '#9E7349' },
+];
+
+const DEFAULT_SIZES = ['40', '41', '42', '43'];
 
 export default function AddEditProductScreen({ route, navigation }) {
-  useTheme();
+  const { isDark } = useTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
   const isRTL = i18n.language?.startsWith('ar');
+  const rowDirection = isRTL !== I18nManager.isRTL ? 'row-reverse' : 'row';
+  const textAlign = isRTL ? 'right' : 'left';
+  const currency = isRTL ? 'ج.م' : 'EGP';
+
   const editingProduct = route.params?.product;
   const isMountedRef = useRef(true);
-  const safeBottom = Math.max(insets.bottom, 16) + 36;
+
+  // Price mapping:
+  // If editingProduct has oldPrice > price: basePrice = oldPrice, discountPrice = price
+  // Else: basePrice = price, discountPrice = ''
+  const initialHasDiscount =
+    editingProduct?.oldPrice != null &&
+    editingProduct?.price != null &&
+    Number(editingProduct.oldPrice) > Number(editingProduct.price);
 
   const [name, setName] = useState(editingProduct?.name || '');
   const [description, setDescription] = useState(editingProduct?.description || '');
-  const [price, setPrice] = useState(editingProduct?.price?.toString() || '');
-  const [oldPrice, setOldPrice] = useState(
-    editingProduct?.oldPrice != null ? editingProduct.oldPrice.toString() : ''
+  const [basePrice, setBasePrice] = useState(
+    initialHasDiscount
+      ? String(editingProduct.oldPrice)
+      : editingProduct?.price != null
+        ? String(editingProduct.price)
+        : ''
   );
-  const [stock, setStock] = useState(editingProduct?.stock?.toString() || '');
+  const [discountPrice, setDiscountPrice] = useState(
+    initialHasDiscount ? String(editingProduct.price) : ''
+  );
+  const [stock, setStock] = useState(
+    editingProduct?.stock != null ? String(editingProduct.stock) : '1'
+  );
   const [weightGrams, setWeightGrams] = useState(
-    editingProduct?.weightGrams != null ? editingProduct.weightGrams.toString() : ''
+    editingProduct?.weightGrams != null ? String(editingProduct.weightGrams) : '500'
   );
 
-  // Product Variants State
+  // Quick Colors & Sizes selection
+  const [selectedColors, setSelectedColors] = useState(() => {
+    if (!Array.isArray(editingProduct?.variants)) return [];
+    const unique = new Set();
+    editingProduct.variants.forEach((v) => {
+      if (v.color) unique.add(v.color);
+    });
+    return Array.from(unique);
+  });
+  const [customColors, setCustomColors] = useState([]);
+
+  const [availableSizes, setAvailableSizes] = useState(() => {
+    const base = [...DEFAULT_SIZES];
+    if (Array.isArray(editingProduct?.variants)) {
+      editingProduct.variants.forEach((v) => {
+        if (v.size && !base.includes(v.size)) base.push(v.size);
+      });
+    }
+    return base;
+  });
+  const [selectedSizes, setSelectedSizes] = useState(() => {
+    if (!Array.isArray(editingProduct?.variants)) return [];
+    const unique = new Set();
+    editingProduct.variants.forEach((v) => {
+      if (v.size) unique.add(v.size);
+    });
+    return Array.from(unique);
+  });
+
+  // Custom color/size modals
+  const [customInputModal, setCustomInputModal] = useState(null); // 'color' | 'size' | null
+  const [customInputValue, setCustomInputValue] = useState('');
+
+  // Advanced Product Variants State (preserved for power sellers)
   const [variants, setVariants] = useState(
     Array.isArray(editingProduct?.variants) ? editingProduct.variants : []
   );
@@ -61,52 +126,20 @@ export default function AddEditProductScreen({ route, navigation }) {
   const [newVariantPrice, setNewVariantPrice] = useState('');
   const [newVariantStock, setNewVariantStock] = useState('');
   const [newVariantSku, setNewVariantSku] = useState('');
-  const [showAddVariant, setShowAddVariant] = useState(false);
+  const [showAdvancedVariants, setShowAdvancedVariants] = useState(false);
 
-  const handleAddVariant = () => {
-    if (!newVariantSize.trim() && !newVariantColor.trim()) {
-      Alert.alert(t('seller.variantAlertTitle'), t('seller.variantReqAlert'));
-      return;
-    }
-    const st = parseInt(newVariantStock, 10);
-    if (isNaN(st) || st < 0) {
-      Alert.alert(t('seller.variantAlertTitle'), t('seller.variantStockAlert'));
-      return;
-    }
-    const pr = newVariantPrice.trim() ? parseFloat(newVariantPrice) : null;
-    if (pr !== null && (isNaN(pr) || pr <= 0)) {
-      Alert.alert(t('seller.variantAlertTitle'), t('seller.variantPriceAlert'));
-      return;
-    }
-
-    const newV = {
-      sku: newVariantSku.trim() || null,
-      size: newVariantSize.trim() || null,
-      color: newVariantColor.trim() || null,
-      priceOverride: pr,
-      stock: st,
-    };
-
-    setVariants((prev) => [...prev, newV]);
-    setNewVariantSize('');
-    setNewVariantColor('');
-    setNewVariantPrice('');
-    setNewVariantStock('');
-    setNewVariantSku('');
-    setShowAddVariant(false);
-  };
-
-  const handleRemoveVariant = (index) => {
-    setVariants((prev) => prev.filter((_, idx) => idx !== index));
-  };
-
+  // Category selector
   const [categories, setCategories] = useState([]);
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [selectedCategoryKey, setSelectedCategoryKey] = useState(
     editingProduct?.categoryKey || null
   );
+  const [categoryModalVisible, setCategoryModalVisible] = useState(false);
 
-  // Ordered product images state (up to 8 images)
+  // Preview modal
+  const [previewVisible, setPreviewVisible] = useState(false);
+
+  // Ordered product images state (up to MAX_IMAGES)
   const [images, setImages] = useState(() => {
     const initialUrls = Array.isArray(editingProduct?.imageUrls)
       ? editingProduct.imageUrls.slice(0, MAX_IMAGES)
@@ -116,7 +149,7 @@ export default function AddEditProductScreen({ route, navigation }) {
       localUri: url,
       remoteUrl: url,
       asset: null,
-      status: 'uploaded', // 'uploading' | 'uploaded' | 'error'
+      status: 'uploaded',
       progress: 100,
       errorMsg: null,
     }));
@@ -127,34 +160,77 @@ export default function AddEditProductScreen({ route, navigation }) {
 
   const anyUploading = images.some((img) => img.status === 'uploading');
 
+  // Auto-calculated discount %
+  const discountPercent = useMemo(() => {
+    const baseNum = parseFloat(basePrice);
+    const discNum = parseFloat(discountPrice);
+    if (!isNaN(baseNum) && !isNaN(discNum) && baseNum > 0 && discNum > 0 && discNum < baseNum) {
+      return Math.round(((baseNum - discNum) / baseNum) * 100);
+    }
+    return 0;
+  }, [basePrice, discountPrice]);
+
+  // Restore draft when adding a new product
+  useEffect(() => {
+    if (editingProduct) return;
+    let active = true;
+    AsyncStorage.getItem(DRAFT_STORAGE_KEY)
+      .then((raw) => {
+        if (!active || !raw) return;
+        const draft = JSON.parse(raw);
+        if (draft.name) setName(draft.name);
+        if (draft.description) setDescription(draft.description);
+        if (draft.basePrice) setBasePrice(draft.basePrice);
+        if (draft.discountPrice) setDiscountPrice(draft.discountPrice);
+        if (draft.stock) setStock(draft.stock);
+        if (draft.weightGrams) setWeightGrams(draft.weightGrams);
+        if (draft.selectedCategoryKey) setSelectedCategoryKey(draft.selectedCategoryKey);
+        if (Array.isArray(draft.selectedColors)) setSelectedColors(draft.selectedColors);
+        if (Array.isArray(draft.selectedSizes)) setSelectedSizes(draft.selectedSizes);
+        if (Array.isArray(draft.variants)) setVariants(draft.variants);
+        if (Array.isArray(draft.imageUrls) && draft.imageUrls.length > 0) {
+          setImages(
+            draft.imageUrls.slice(0, MAX_IMAGES).map((url, idx) => ({
+              id: `draft_${idx}_${Date.now()}`,
+              localUri: url,
+              remoteUrl: url,
+              asset: null,
+              status: 'uploaded',
+              progress: 100,
+              errorMsg: null,
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [editingProduct]);
+
   useEffect(() => {
     isMountedRef.current = true;
 
-    // Check seller dispatch profile
     const verifySellerProfile = async () => {
       try {
         const res = await getMySellerProfile();
         if (isMountedRef.current) {
           if (!res?.data?.dispatchCity) {
-            Alert.alert(
-              t('seller.dispatchAlertTitle'),
-              t('seller.dispatchAlertMsg'),
-              [
-                {
-                  text: t('common.cancel'),
-                  style: 'cancel',
-                  onPress: () => {
-                    if (navigation.canGoBack()) {
-                      navigation.goBack();
-                    }
-                  },
+            Alert.alert(t('seller.dispatchAlertTitle'), t('seller.dispatchAlertMsg'), [
+              {
+                text: t('common.cancel'),
+                style: 'cancel',
+                onPress: () => {
+                  if (navigation.canGoBack()) {
+                    navigation.goBack();
+                  }
                 },
-                {
-                  text: t('seller.goToProfile'),
-                  onPress: () => navigation.navigate('SellerRoot', { screen: 'Profile' }),
-                },
-              ]
-            );
+              },
+              {
+                text: t('seller.goToProfile'),
+                onPress: () => navigation.navigate('SellerRoot', { screen: 'Profile' }),
+              },
+            ]);
           }
           setDispatchCityChecked(true);
         }
@@ -196,11 +272,31 @@ export default function AddEditProductScreen({ route, navigation }) {
     };
   }, [editingProduct, t, navigation]);
 
+  const handleSaveDraft = async () => {
+    try {
+      const payload = {
+        name,
+        description,
+        basePrice,
+        discountPrice,
+        stock,
+        weightGrams,
+        selectedCategoryKey,
+        selectedColors,
+        selectedSizes,
+        variants,
+        imageUrls: images.map((img) => img.remoteUrl).filter(Boolean),
+      };
+      await AsyncStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(payload));
+      Alert.alert(t('common.success'), t('addProductForm.draftSaved'));
+    } catch {
+      Alert.alert(t('common.error'), t('common.error'));
+    }
+  };
+
   const updateImageItem = (id, patch) => {
     if (!isMountedRef.current) return;
-    setImages((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, ...patch } : item))
-    );
+    setImages((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
   };
 
   const resizeAndCompressImage = async (asset) => {
@@ -216,14 +312,10 @@ export default function AddEditProductScreen({ route, navigation }) {
       }
     }
 
-    const manipulated = await manipulateAsync(
-      asset.uri,
-      actions,
-      {
-        compress: JPEG_COMPRESS_QUALITY,
-        format: SaveFormat.JPEG,
-      }
-    );
+    const manipulated = await manipulateAsync(asset.uri, actions, {
+      compress: JPEG_COMPRESS_QUALITY,
+      format: SaveFormat.JPEG,
+    });
     return manipulated.uri;
   };
 
@@ -328,9 +420,7 @@ export default function AddEditProductScreen({ route, navigation }) {
 
   const handleRetryUpload = (id) => {
     const target = images.find((img) => img.id === id);
-    if (target) {
-      processAndUploadItem(target);
-    }
+    if (target) processAndUploadItem(target);
   };
 
   const handleRemoveImage = (id) => {
@@ -347,26 +437,85 @@ export default function AddEditProductScreen({ route, navigation }) {
     });
   };
 
-  const handleMoveImage = (index, direction) => {
-    const targetIndex = index + direction;
-    if (targetIndex < 0 || targetIndex >= images.length) return;
-    setImages((prev) => {
-      const next = [...prev];
-      const temp = next[index];
-      next[index] = next[targetIndex];
-      next[targetIndex] = temp;
-      return next;
-    });
+  const toggleColor = (colorLabel) => {
+    setSelectedColors((prev) =>
+      prev.includes(colorLabel) ? prev.filter((c) => c !== colorLabel) : [...prev, colorLabel]
+    );
+  };
+
+  const toggleSize = (sz) => {
+    setSelectedSizes((prev) => (prev.includes(sz) ? prev.filter((s) => s !== sz) : [...prev, sz]));
+  };
+
+  const handleConfirmCustomInput = () => {
+    const val = customInputValue.trim();
+    if (!val) {
+      setCustomInputModal(null);
+      return;
+    }
+    if (customInputModal === 'color') {
+      if (!customColors.includes(val)) setCustomColors((prev) => [...prev, val]);
+      if (!selectedColors.includes(val)) setSelectedColors((prev) => [...prev, val]);
+    } else if (customInputModal === 'size') {
+      if (!availableSizes.includes(val)) setAvailableSizes((prev) => [...prev, val]);
+      if (!selectedSizes.includes(val)) setSelectedSizes((prev) => [...prev, val]);
+    }
+    setCustomInputValue('');
+    setCustomInputModal(null);
+  };
+
+  const handleAddVariant = () => {
+    if (!newVariantSize.trim() && !newVariantColor.trim()) {
+      Alert.alert(t('seller.variantAlertTitle'), t('seller.variantReqAlert'));
+      return;
+    }
+    const st = parseInt(newVariantStock, 10);
+    if (isNaN(st) || st < 0) {
+      Alert.alert(t('seller.variantAlertTitle'), t('seller.variantStockAlert'));
+      return;
+    }
+    const pr = newVariantPrice.trim() ? parseFloat(newVariantPrice) : null;
+    if (pr !== null && (isNaN(pr) || pr <= 0)) {
+      Alert.alert(t('seller.variantAlertTitle'), t('seller.variantPriceAlert'));
+      return;
+    }
+
+    setVariants((prev) => [
+      ...prev,
+      {
+        sku: newVariantSku.trim() || null,
+        size: newVariantSize.trim() || null,
+        color: newVariantColor.trim() || null,
+        priceOverride: pr,
+        stock: st,
+      },
+    ]);
+    setNewVariantSize('');
+    setNewVariantColor('');
+    setNewVariantPrice('');
+    setNewVariantStock('');
+    setNewVariantSku('');
+  };
+
+  const handleRemoveVariant = (index) => {
+    setVariants((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const adjustStock = (delta) => {
+    const current = parseInt(stock, 10) || 0;
+    const next = Math.max(0, current + delta);
+    setStock(String(next));
   };
 
   const handleSave = async () => {
-    if (!name.trim() || !description.trim() || !price || !stock || !weightGrams.trim()) {
+    if (!name.trim() || !basePrice.trim() || !stock.trim()) {
       Alert.alert(t('common.error'), t('common.fillAllFields'));
       return;
     }
 
-    const parsedWeight = parseInt(weightGrams, 10);
-    if (isNaN(parsedWeight) || parsedWeight <= 0) {
+    const effectiveDescription = description.trim() || name.trim();
+    const parsedWeight = parseInt(weightGrams, 10) || 500;
+    if (parsedWeight <= 0) {
       Alert.alert(t('common.error'), t('seller.weightAlert'));
       return;
     }
@@ -387,38 +536,73 @@ export default function AddEditProductScreen({ route, navigation }) {
       return;
     }
 
-    const parsedPrice = parseFloat(price);
-    const parsedOldPrice = oldPrice.trim() ? parseFloat(oldPrice) : null;
+    const parsedBase = parseFloat(basePrice);
+    const parsedDisc = discountPrice.trim() ? parseFloat(discountPrice) : null;
+    if (isNaN(parsedBase) || parsedBase <= 0) {
+      Alert.alert(t('common.error'), t('common.fillAllFields'));
+      return;
+    }
+
+    const hasValidDiscount = parsedDisc !== null && !isNaN(parsedDisc) && parsedDisc > 0 && parsedDisc < parsedBase;
+    const finalPrice = hasValidDiscount ? parsedDisc : parsedBase;
+    const finalOldPrice = hasValidDiscount ? parsedBase : null;
+    const parsedStock = Math.max(0, parseInt(stock, 10) || 0);
+
     const orderedImageUrls = images
       .map((img) => img.remoteUrl)
       .filter(Boolean)
       .slice(0, MAX_IMAGES);
 
+    // Build variants: use explicit advanced variants if present, otherwise synthesize from quick colors/sizes
+    let finalVariants = null;
+    if (variants.length > 0) {
+      finalVariants = variants.map((v) => ({
+        sku: v.sku || null,
+        size: v.size || null,
+        color: v.color || null,
+        priceOverride: v.priceOverride || null,
+        stock: v.stock || 0,
+        imageUrl: v.imageUrl || null,
+      }));
+    } else if (selectedColors.length > 0 || selectedSizes.length > 0) {
+      const combos = [];
+      const cols = selectedColors.length > 0 ? selectedColors : [null];
+      const szs = selectedSizes.length > 0 ? selectedSizes : [null];
+      const perComboStock = Math.max(1, Math.floor(parsedStock / (cols.length * szs.length)));
+      cols.forEach((c) => {
+        szs.forEach((s) => {
+          combos.push({
+            sku: null,
+            size: s,
+            color: c,
+            priceOverride: null,
+            stock: perComboStock,
+            imageUrl: null,
+          });
+        });
+      });
+      finalVariants = combos;
+    }
+
     setLoading(true);
     try {
       const data = {
         name: name.trim(),
-        description: description.trim(),
-        price: parsedPrice,
-        oldPrice: parsedOldPrice,
-        stock: parseInt(stock, 10),
+        description: effectiveDescription,
+        price: finalPrice,
+        oldPrice: finalOldPrice,
+        stock: parsedStock,
         weightGrams: parsedWeight,
         imageUrls: orderedImageUrls,
         categoryId: selectedCategory.id,
-        variants: variants.length > 0 ? variants.map((v) => ({
-          sku: v.sku || null,
-          size: v.size || null,
-          color: v.color || null,
-          priceOverride: v.priceOverride || null,
-          stock: v.stock || 0,
-          imageUrl: v.imageUrl || null,
-        })) : null,
+        variants: finalVariants,
       };
 
       if (editingProduct) {
         await updateProduct(editingProduct.id, data);
       } else {
         await createProduct(data);
+        await AsyncStorage.removeItem(DRAFT_STORAGE_KEY).catch(() => {});
       }
       navigation.goBack();
     } catch (err) {
@@ -432,690 +616,1417 @@ export default function AddEditProductScreen({ route, navigation }) {
     }
   };
 
+  // Design tokens (Light + Forest-Charcoal Dark)
+  const canvasBg = colors.screenBg;
+  const cardBg = colors.cardBg;
+  const inputBg = isDark ? colors.inputBg : '#F5F3EE';
+  const subtleTileBg = isDark ? colors.placeholderBg : '#E3ECE8';
+  const primaryCtaBg = isDark ? colors.primaryCta : '#113932';
+  const primaryInk = isDark ? colors.primaryLight : '#113932';
+  const softPrimaryBg = isDark ? colors.primarySoft : '#DCE7E3';
+  const accentColor = isDark ? '#E56B47' : '#C85A38';
+  const accentSoftBg = isDark ? colors.accentSoft : '#FBECE7';
+  const accentSoftInk = isDark ? '#F28C6E' : '#C85A38';
+  const dockBg = isDark ? colors.elevatedBg : '#FFFFFF';
+
+  const selectedCategoryObj = categories.find((c) => c.key === selectedCategoryKey);
+  const selectedCategoryLabel = selectedCategoryObj
+    ? t(`categories.${selectedCategoryObj.key}`, { defaultValue: selectedCategoryObj.key })
+    : t('seller.selectCategory');
+
+  const previewPrice = discountPercent > 0 ? discountPrice : basePrice;
+  const previewMainImage = images[0]
+    ? getImageUrl(images[0].remoteUrl || images[0].localUri) || images[0].localUri
+    : null;
+
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.cardBg }}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={{ flex: 1, backgroundColor: canvasBg }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+      {/* Integrated Header */}
+      <View
+        style={[
+          styles.header,
+          {
+            paddingTop: Math.max(insets.top, 12) + 8,
+            flexDirection: rowDirection,
+            backgroundColor: canvasBg,
+          },
+        ]}
+      >
+        <TouchableOpacity
+          accessible={true}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.back')}
+          onPress={() => navigation.goBack()}
+          style={[
+            styles.backBtn,
+            {
+              backgroundColor: cardBg,
+              borderColor: colors.border,
+            },
+            shadows.soft,
+          ]}
+        >
+          <MaterialCommunityIcons
+            name={isRTL ? 'arrow-right' : 'arrow-left'}
+            size={20}
+            color={colors.textPrimary}
+          />
+        </TouchableOpacity>
+
+        <Text
+          numberOfLines={1}
+          style={[styles.headerTitle, { color: colors.textPrimary }]}
+        >
+          {editingProduct ? t('seller.editProduct') : t('seller.addProduct')}
+        </Text>
+
+        {!editingProduct ? (
+          <TouchableOpacity
+            accessible={true}
+            accessibilityRole="button"
+            onPress={handleSaveDraft}
+            style={styles.draftBtn}
+          >
+            <Text style={[styles.draftBtnText, { color: colors.textSecondary }]}>
+              {t('addProductForm.saveDraft')}
+            </Text>
+          </TouchableOpacity>
+        ) : (
+          <View style={{ width: 64 }} />
+        )}
+      </View>
+
       <ScrollView
-        style={[tw`flex-1`, { backgroundColor: colors.cardBg }]}
-        contentContainerStyle={{ padding: 20, paddingBottom: safeBottom }}
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingTop: 6,
+          paddingBottom: Math.max(insets.bottom, 16) + 104,
+          gap: 14,
+        }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-      <Text style={[tw`text-2xl font-bold mb-4`, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
-        {editingProduct ? t('common.edit') : t('seller.addProduct')}
-      </Text>
-
-      {/* Multi-Image Grid Section (up to 8 images) */}
-      <View
-        style={[
-          tw`rounded-2xl p-3.5 mb-4 border`,
-          { backgroundColor: colors.screenBg, borderColor: colors.border },
-        ]}
-      >
-        <View style={tw`flex-row items-center justify-between mb-1`}>
-          <View style={tw`flex-row items-center`}>
-            <MaterialCommunityIcons
-              name="image-multiple-outline"
-              size={20}
-              color={colors.primary}
-              style={{ marginRight: 6 }}
-            />
-            <Text style={[tw`text-sm font-bold`, { color: colors.textPrimary }]}>
-              {t('seller.productImagesTitle')}
-            </Text>
-          </View>
-          <View
-            style={[
-              tw`px-2.5 py-0.5 rounded-full`,
-              { backgroundColor: images.length >= MAX_IMAGES ? colors.accent : colors.primary },
-            ]}
-          >
-            <Text style={[tw`text-xs font-bold`, { color: colors.white }]}>
-              {t('seller.imagesCounter', { count: images.length, max: MAX_IMAGES })}
-            </Text>
-          </View>
-        </View>
-
-        <Text
+        {/* CARD 1: Product Images */}
+        <View
           style={[
-            tw`text-xs mb-3`,
-            { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' },
+            styles.card,
+            { backgroundColor: cardBg, borderColor: colors.border },
+            !isDark && shadows.soft,
           ]}
         >
-          {t('seller.productImagesHint')}
-        </Text>
+          <View style={[styles.cardHeaderRow, { flexDirection: rowDirection }]}>
+            <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+              {t('addProductForm.imagesTitle')}
+            </Text>
+            <Text style={[styles.imageCounterText, { color: colors.textSecondary }]}>
+              {images.length} / {MAX_IMAGES}
+            </Text>
+          </View>
 
-        <View style={tw`flex-row flex-wrap justify-between`}>
-          {images.map((item, idx) => {
-            const isMain = idx === 0;
-            const previewUri = getImageUrl(item.remoteUrl || item.localUri) || item.localUri;
-
-            return (
-              <View
-                key={item.id}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{
+              flexDirection: rowDirection,
+              gap: 10,
+              paddingVertical: 2,
+            }}
+          >
+            {/* Dashed Add Photo Tile */}
+            {images.length < MAX_IMAGES && (
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                onPress={pickImages}
                 style={[
-                  tw`rounded-xl overflow-hidden border mb-3`,
+                  styles.addPhotoTile,
                   {
-                    width: '48.5%',
-                    backgroundColor: colors.cardBg,
-                    borderColor: isMain ? colors.accent : colors.border,
-                    borderWidth: isMain ? 2 : 1,
-                  },
-                ]}
-              >
-                {/* Image Preview Box */}
-                <View style={tw`w-full h-32 relative bg-gray-100`}>
-                  <Image
-                    source={{ uri: previewUri }}
-                    style={tw`w-full h-full`}
-                    resizeMode="cover"
-                  />
-
-                  {/* Top Badges: Main or Index + Remove button */}
-                  <View style={tw`absolute top-1.5 left-1.5 right-1.5 flex-row items-center justify-between`}>
-                    {isMain ? (
-                      <View
-                        style={[
-                          tw`px-2 py-0.5 rounded-md flex-row items-center`,
-                          { backgroundColor: colors.accent },
-                        ]}
-                      >
-                        <MaterialCommunityIcons name="star" size={12} color={colors.white} />
-                        <Text style={[tw`text-[10px] font-bold ml-1`, { color: colors.white }]}>
-                          {t('seller.mainImageBadge')}
-                        </Text>
-                      </View>
-                    ) : (
-                      <View
-                        style={[
-                          tw`px-2 py-0.5 rounded-md`,
-                          { backgroundColor: 'rgba(15,23,42,0.7)' },
-                        ]}
-                      >
-                        <Text style={[tw`text-[10px] font-bold`, { color: colors.white }]}>
-                          #{idx + 1}
-                        </Text>
-                      </View>
-                    )}
-
-                    <TouchableOpacity accessible={true} accessibilityRole="button"
-                      onPress={() => handleRemoveImage(item.id)}
-                      style={[
-                        tw`w-6 h-6 rounded-full items-center justify-center`,
-                        { backgroundColor: 'rgba(220,38,38,0.9)' },
-                      ]}
-                      accessibilityLabel={t('seller.removeImage')}
-                    >
-                      <MaterialCommunityIcons name="close" size={14} color={colors.white} />
-                    </TouchableOpacity>
-                  </View>
-
-                  {/* Uploading Progress Overlay */}
-                  {item.status === 'uploading' && (
-                    <View style={tw`absolute inset-0 bg-black/55 justify-center items-center px-3`}>
-                      <ActivityIndicator size="small" color={colors.white} />
-                      <Text style={[tw`text-xs font-bold mt-1`, { color: colors.white }]}>
-                        {item.progress}%
-                      </Text>
-                      <View style={tw`w-full h-1.5 bg-white/30 rounded-full mt-1.5 overflow-hidden`}>
-                        <View
-                          style={[
-                            tw`h-full rounded-full`,
-                            {
-                              width: `${item.progress}%`,
-                              backgroundColor: colors.accent,
-                            },
-                          ]}
-                        />
-                      </View>
-                    </View>
-                  )}
-
-                  {/* Failed Upload Overlay with Retry */}
-                  {item.status === 'error' && (
-                    <View style={tw`absolute inset-0 bg-red-900/80 justify-center items-center px-2`}>
-                      <MaterialCommunityIcons name="alert-circle-outline" size={22} color={colors.white} />
-                      <Text
-                        numberOfLines={2}
-                        style={[tw`text-[10px] text-center mt-0.5 mb-1.5`, { color: colors.white }]}
-                      >
-                        {item.errorMsg || t('seller.uploadImageFailed')}
-                      </Text>
-                      <TouchableOpacity accessible={true} accessibilityRole="button"
-                        onPress={() => handleRetryUpload(item.id)}
-                        style={[
-                          tw`px-2.5 py-1 rounded-full flex-row items-center`,
-                          { backgroundColor: colors.white },
-                        ]}
-                      >
-                        <MaterialCommunityIcons name="refresh" size={13} color={colors.danger} />
-                        <Text style={[tw`text-[11px] font-bold ml-1`, { color: colors.danger }]}>
-                          {t('seller.retryUpload')}
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  )}
-                </View>
-
-                {/* Controls Bar: Make Main, Move Up, Move Down */}
-                <View
-                  style={[
-                    tw`flex-row items-center justify-between px-2 py-1.5 border-t`,
-                    { borderColor: colors.border, backgroundColor: colors.cardBg },
-                  ]}
-                >
-                  {!isMain ? (
-                    <TouchableOpacity accessible={true} accessibilityRole="button"
-                      onPress={() => handleMakeMain(idx)}
-                      style={[
-                        tw`px-2 py-1 rounded-md flex-row items-center`,
-                        { backgroundColor: colors.placeholderBg },
-                      ]}
-                    >
-                      <MaterialCommunityIcons name="star-outline" size={13} color={colors.primary} />
-                      <Text style={[tw`text-[10px] font-bold ml-1`, { color: colors.primary }]}>
-                        {t('seller.makeMainImage')}
-                      </Text>
-                    </TouchableOpacity>
-                  ) : (
-                    <View style={tw`px-1 py-1 flex-row items-center`}>
-                      <MaterialCommunityIcons name="check-decagram" size={13} color={colors.accent} />
-                      <Text style={[tw`text-[10px] font-bold ml-1`, { color: colors.accent }]}>
-                        {t('seller.mainImageBadge')}
-                      </Text>
-                    </View>
-                  )}
-
-                  <View style={tw`flex-row items-center`}>
-                    <TouchableOpacity accessible={true} accessibilityRole="button"
-                      onPress={() => handleMoveImage(idx, -1)}
-                      disabled={idx === 0}
-                      style={[
-                        tw`p-1 rounded mr-1`,
-                        { opacity: idx === 0 ? 0.3 : 1, backgroundColor: colors.placeholderBg },
-                      ]}
-                      accessibilityLabel={t('seller.moveImageUp')}
-                    >
-                      <MaterialCommunityIcons name="arrow-up" size={14} color={colors.textPrimary} />
-                    </TouchableOpacity>
-
-                    <TouchableOpacity accessible={true} accessibilityRole="button"
-                      onPress={() => handleMoveImage(idx, 1)}
-                      disabled={idx === images.length - 1}
-                      style={[
-                        tw`p-1 rounded`,
-                        {
-                          opacity: idx === images.length - 1 ? 0.3 : 1,
-                          backgroundColor: colors.placeholderBg,
-                        },
-                      ]}
-                      accessibilityLabel={t('seller.moveImageDown')}
-                    >
-                      <MaterialCommunityIcons name="arrow-down" size={14} color={colors.textPrimary} />
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              </View>
-            );
-          })}
-
-          {/* Add Images Tile (shown when < 8 images) */}
-          {images.length < MAX_IMAGES && (
-            <TouchableOpacity accessible={true} accessibilityRole="button"
-              onPress={pickImages}
-              style={[
-                tw`rounded-xl items-center justify-center border mb-2`,
-                {
-                  width: images.length === 0 ? '100%' : '48.5%',
-                  height: images.length === 0 ? 150 : 162,
-                  backgroundColor: colors.placeholderBg,
-                  borderColor: colors.border,
-                  borderStyle: 'dashed',
-                },
-              ]}
-            >
-              <MaterialCommunityIcons name="camera-plus-outline" size={30} color={colors.primary} />
-              <Text style={[tw`text-xs font-bold mt-2`, { color: colors.primary }]}>
-                {t('seller.addImagesBtn')}
-              </Text>
-              <Text style={[tw`text-[11px] mt-0.5`, { color: colors.textSecondary }]}>
-                {t('seller.imagesCounter', { count: images.length, max: MAX_IMAGES })}
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
-
-      {/* Category Selector */}
-      <Text style={[tw`text-sm font-semibold mb-2`, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
-        {t('seller.category')}
-      </Text>
-      {loadingCategories ? (
-        <View style={{ paddingVertical: 12, marginBottom: 16, alignItems: 'center' }}>
-          <ActivityIndicator size="small" color={colors.primary} />
-        </View>
-      ) : (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ marginBottom: 16 }}
-          contentContainerStyle={{ paddingVertical: 4 }}
-        >
-          {categories.map((cat) => {
-            const isSelected = selectedCategoryKey === cat.key;
-            return (
-              <TouchableOpacity accessible={true} accessibilityRole="button"
-                key={cat.key}
-                onPress={() => setSelectedCategoryKey(cat.key)}
-                style={[
-                  tw`flex-row items-center rounded-full border mr-2`,
-                  {
-                    paddingHorizontal: 14,
-                    paddingVertical: 8,
-                    backgroundColor: isSelected ? colors.primary : colors.screenBg,
-                    borderColor: isSelected ? colors.primary : colors.border,
+                    backgroundColor: isDark ? '#1B2D29' : subtleTileBg,
+                    borderColor: isDark ? '#2F6E60' : '#B9CEC7',
                   },
                 ]}
               >
                 <MaterialCommunityIcons
-                  name={getCategoryIconName(cat.key)}
-                  size={18}
-                  color={isSelected ? colors.white : colors.textPrimary}
+                  name="camera-plus-outline"
+                  size={26}
+                  color={primaryInk}
                 />
-                <Text
-                  style={[
-                    tw`font-medium text-sm ml-1.5`,
-                    { color: isSelected ? colors.white : colors.textPrimary },
-                  ]}
-                >
-                  {t(`categories.${cat.key}`, { defaultValue: cat.key })}
+                <Text style={[styles.addPhotoLabel, { color: primaryInk }]}>
+                  {t('addProductForm.addPhoto')}
                 </Text>
               </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      )}
+            )}
 
-      {/* Product Name */}
-      <Text style={[tw`text-xs font-semibold mb-1`, { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
-        {t('seller.productName')} *
-      </Text>
-      <TextInput
-        style={[
-          tw`w-full h-12 border rounded-xl px-4 mb-3`,
-          { borderColor: colors.border, color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
-        ]}
-        placeholder={t('seller.productName')}
-        placeholderTextColor={colors.textSecondary}
-        value={name}
-        onChangeText={setName}
-      />
+            {/* Uploaded Image Tiles */}
+            {images.map((item, idx) => {
+              const isMain = idx === 0;
+              const previewUri = getImageUrl(item.remoteUrl || item.localUri) || item.localUri;
 
-      {/* Product Description */}
-      <Text style={[tw`text-xs font-semibold mb-1`, { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
-        {t('seller.description')} *
-      </Text>
-      <TextInput
-        style={[
-          tw`w-full h-24 border rounded-xl px-4 py-3 mb-3`,
-          { borderColor: colors.border, color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
-        ]}
-        placeholder={t('seller.description')}
-        placeholderTextColor={colors.textSecondary}
-        multiline
-        value={description}
-        onChangeText={setDescription}
-      />
+              return (
+                <TouchableOpacity
+                  key={item.id}
+                  activeOpacity={0.88}
+                  onPress={() => !isMain && handleMakeMain(idx)}
+                  style={[
+                    styles.photoTile,
+                    {
+                      backgroundColor: subtleTileBg,
+                      borderColor: isMain ? primaryCtaBg : colors.border,
+                    },
+                  ]}
+                >
+                  <Image
+                    source={{ uri: previewUri }}
+                    style={[styles.photoImg, isDark && { opacity: 0.95 }]}
+                    resizeMode="cover"
+                  />
 
-      {/* Price & Old Price */}
-      <View style={tw`flex-row justify-between mb-3`}>
-        <View style={tw`flex-1 mr-1.5`}>
-          <Text style={[tw`text-xs font-semibold mb-1`, { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
-            {t('seller.priceCurrency', { currency: isRTL ? 'ج.م' : 'EGP' })}
+                  {/* Main Badge on first image */}
+                  {isMain && (
+                    <View
+                      style={[
+                        styles.mainBadge,
+                        {
+                          backgroundColor: primaryCtaBg,
+                          [isRTL ? 'right' : 'left']: 6,
+                        },
+                      ]}
+                    >
+                      <Text style={styles.mainBadgeText}>
+                        {t('addProductForm.mainBadge')}
+                      </Text>
+                    </View>
+                  )}
+
+                  {/* Remove X button */}
+                  <TouchableOpacity
+                    accessible={true}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('seller.removeImage')}
+                    onPress={() => handleRemoveImage(item.id)}
+                    style={[
+                      styles.removePhotoBtn,
+                      {
+                        backgroundColor: cardBg,
+                        [isRTL ? 'left' : 'right']: 6,
+                      },
+                    ]}
+                  >
+                    <MaterialCommunityIcons
+                      name="close"
+                      size={13}
+                      color={colors.textPrimary}
+                    />
+                  </TouchableOpacity>
+
+                  {/* Uploading overlay */}
+                  {item.status === 'uploading' && (
+                    <View style={styles.uploadOverlay}>
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                      <Text style={styles.uploadPctText}>{item.progress}%</Text>
+                    </View>
+                  )}
+
+                  {/* Error overlay */}
+                  {item.status === 'error' && (
+                    <TouchableOpacity
+                      onPress={() => handleRetryUpload(item.id)}
+                      style={[styles.uploadOverlay, { backgroundColor: 'rgba(185,28,28,0.85)' }]}
+                    >
+                      <MaterialCommunityIcons name="refresh" size={20} color="#FFFFFF" />
+                      <Text style={styles.uploadPctText}>{t('seller.retryUpload')}</Text>
+                    </TouchableOpacity>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
+
+        {/* CARD 2: Name, Category, Price & Discount, Description */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: cardBg, borderColor: colors.border },
+            !isDark && shadows.soft,
+          ]}
+        >
+          {/* Product Name */}
+          <Text style={[styles.fieldLabel, { color: colors.textPrimary, textAlign }]}>
+            {t('seller.productName')}
           </Text>
           <TextInput
             style={[
-              tw`w-full h-12 border rounded-xl px-4`,
-              { borderColor: colors.border, color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
-            ]}
-            placeholder="0.00"
-            placeholderTextColor={colors.textSecondary}
-            keyboardType="numeric"
-            value={price}
-            onChangeText={setPrice}
-          />
-        </View>
-
-        <View style={tw`flex-1 ml-1.5`}>
-          <Text style={[tw`text-xs font-semibold mb-1`, { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
-            {t('seller.oldPriceCurrency', { currency: isRTL ? 'ج.م' : 'EGP' })}
-          </Text>
-          <TextInput
-            style={[
-              tw`w-full h-12 border rounded-xl px-4`,
-              { borderColor: colors.border, color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
-            ]}
-            placeholder="0.00"
-            placeholderTextColor={colors.textSecondary}
-            keyboardType="numeric"
-            value={oldPrice}
-            onChangeText={setOldPrice}
-          />
-        </View>
-      </View>
-
-      {/* Stock & Weight */}
-      <View style={tw`flex-row justify-between mb-5`}>
-        <View style={tw`flex-1 mr-1.5`}>
-          <Text style={[tw`text-xs font-semibold mb-1`, { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
-            {t('seller.stockUnit')}
-          </Text>
-          <TextInput
-            style={[
-              tw`w-full h-12 border rounded-xl px-4`,
-              { borderColor: colors.border, color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
-            ]}
-            placeholder={t('seller.stockPlaceholder')}
-            placeholderTextColor={colors.textSecondary}
-            keyboardType="numeric"
-            value={stock}
-            onChangeText={setStock}
-          />
-        </View>
-
-        <View style={tw`flex-1 ml-1.5`}>
-          <Text style={[tw`text-xs font-semibold mb-1`, { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
-            {t('seller.weightUnit')}
-          </Text>
-          <TextInput
-            style={[
-              tw`w-full h-12 border rounded-xl px-4`,
-              { borderColor: colors.border, color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
-            ]}
-            placeholder={t('seller.weightGramsPlaceholder')}
-            placeholderTextColor={colors.textSecondary}
-            keyboardType="numeric"
-            value={weightGrams}
-            onChangeText={setWeightGrams}
-          />
-        </View>
-      </View>
-
-      {/* Product Variants (Size, Color, Specs) Section */}
-      <View
-        style={[
-          tw`rounded-2xl p-4 mb-5 border`,
-          { backgroundColor: colors.screenBg, borderColor: colors.border },
-        ]}
-      >
-        <View style={tw`flex-row items-center justify-between mb-3`}>
-          <View style={tw`flex-row items-center flex-1 mr-2`}>
-            <MaterialCommunityIcons
-              name="layers-outline"
-              size={20}
-              color={colors.accent}
-              style={{ marginRight: 6 }}
-            />
-            <Text
-              style={[
-                tw`font-bold text-sm`,
-                { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
-              ]}
-            >
-              {t('seller.variantTitle')}
-            </Text>
-          </View>
-          <TouchableOpacity accessible={true} accessibilityRole="button"
-            onPress={() => setShowAddVariant(!showAddVariant)}
-            style={[
-              tw`px-3 py-1.5 rounded-full flex-row items-center border`,
+              styles.inputBox,
               {
-                backgroundColor: showAddVariant ? colors.cardBg : colors.accent,
-                borderColor: colors.accent,
+                backgroundColor: inputBg,
+                borderColor: colors.border,
+                color: colors.textPrimary,
+                textAlign,
+              },
+            ]}
+            placeholder={t('seller.productName')}
+            placeholderTextColor={colors.textMuted}
+            value={name}
+            onChangeText={setName}
+          />
+
+          {/* Category Dropdown */}
+          <Text style={[styles.fieldLabel, { color: colors.textPrimary, textAlign, marginTop: 12 }]}>
+            {t('seller.category')}
+          </Text>
+          <TouchableOpacity
+            accessible={true}
+            accessibilityRole="button"
+            onPress={() => setCategoryModalVisible(true)}
+            style={[
+              styles.dropdownBtn,
+              {
+                flexDirection: rowDirection,
+                backgroundColor: inputBg,
+                borderColor: colors.border,
               },
             ]}
           >
+            {loadingCategories ? (
+              <ActivityIndicator size="small" color={primaryInk} />
+            ) : (
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.dropdownText,
+                  {
+                    color: selectedCategoryObj ? colors.textPrimary : colors.textMuted,
+                    textAlign,
+                  },
+                ]}
+              >
+                {selectedCategoryLabel}
+              </Text>
+            )}
             <MaterialCommunityIcons
-              name={showAddVariant ? 'close' : 'plus'}
-              size={14}
-              color={showAddVariant ? colors.accent : colors.white}
-              style={{ marginRight: 4 }}
+              name="chevron-down"
+              size={20}
+              color={colors.textSecondary}
             />
-            <Text
-              style={[
-                tw`text-xs font-bold`,
-                { color: showAddVariant ? colors.accent : colors.white },
-              ]}
-            >
-              {showAddVariant ? t('seller.cancelAddVariant') : t('seller.addVariant')}
-            </Text>
           </TouchableOpacity>
+
+          {/* Price & After-Discount 2-column row */}
+          <View style={[styles.twoColRow, { flexDirection: rowDirection, marginTop: 12 }]}>
+            {/* Original / Base Price */}
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.fieldLabel, { color: colors.textPrimary, textAlign }]}>
+                {t('seller.price')}
+              </Text>
+              <TextInput
+                style={[
+                  styles.inputBox,
+                  {
+                    backgroundColor: inputBg,
+                    borderColor: colors.border,
+                    color: colors.textPrimary,
+                    textAlign,
+                    fontWeight: '700',
+                  },
+                ]}
+                placeholder="1,700"
+                placeholderTextColor={colors.textMuted}
+                keyboardType="numeric"
+                value={basePrice}
+                onChangeText={setBasePrice}
+              />
+            </View>
+
+            {/* After Discount Price + Live Discount Badge */}
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.fieldLabel, { color: colors.textPrimary, textAlign }]}>
+                {t('addProductForm.afterDiscount')}
+              </Text>
+              <View
+                style={[
+                  styles.discountInputWrap,
+                  {
+                    flexDirection: rowDirection,
+                    backgroundColor: inputBg,
+                    borderColor: colors.border,
+                  },
+                ]}
+              >
+                <TextInput
+                  style={[
+                    styles.discountInputInner,
+                    { color: colors.textPrimary, textAlign },
+                  ]}
+                  placeholder="1,450"
+                  placeholderTextColor={colors.textMuted}
+                  keyboardType="numeric"
+                  value={discountPrice}
+                  onChangeText={setDiscountPrice}
+                />
+                {discountPercent > 0 && (
+                  <View style={[styles.discountPill, { backgroundColor: accentSoftBg }]}>
+                    <Text style={[styles.discountPillText, { color: accentSoftInk }]}>
+                      {t('addProductForm.discountPercent', { percent: discountPercent })}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            </View>
+          </View>
+
+          {/* Description & Weight (required by backend) */}
+          <View style={[styles.sectionDivider, { backgroundColor: colors.border }]} />
+          <Text style={[styles.fieldLabel, { color: colors.textPrimary, textAlign }]}>
+            {t('seller.description')}
+          </Text>
+          <TextInput
+            style={[
+              styles.textAreaBox,
+              {
+                backgroundColor: inputBg,
+                borderColor: colors.border,
+                color: colors.textPrimary,
+                textAlign,
+              },
+            ]}
+            placeholder={t('seller.description')}
+            placeholderTextColor={colors.textMuted}
+            multiline
+            textAlignVertical="top"
+            value={description}
+            onChangeText={setDescription}
+          />
+
+          <View style={[styles.weightRow, { flexDirection: rowDirection }]}>
+            <Text style={[styles.fieldLabel, { color: colors.textSecondary, marginBottom: 0 }]}>
+              {t('seller.weightUnit')}
+            </Text>
+            <TextInput
+              style={[
+                styles.weightInput,
+                {
+                  backgroundColor: inputBg,
+                  borderColor: colors.border,
+                  color: colors.textPrimary,
+                },
+              ]}
+              placeholder="500"
+              placeholderTextColor={colors.textMuted}
+              keyboardType="numeric"
+              value={weightGrams}
+              onChangeText={setWeightGrams}
+            />
+          </View>
         </View>
 
-        <Text style={[tw`text-xs mb-3`, { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
-          {t('seller.variantSubtitle')}
-        </Text>
+        {/* CARD 3: Colors, Sizes & Available Quantity */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: cardBg, borderColor: colors.border },
+            !isDark && shadows.soft,
+          ]}
+        >
+          {/* Colors Row */}
+          <View style={[styles.optionRow, { flexDirection: rowDirection }]}>
+            <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+              {t('addProductForm.colorsLabel')}
+            </Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{
+                flexDirection: rowDirection,
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              {PRESET_COLORS.map((c) => {
+                const label = isRTL ? c.ar : c.en;
+                const active = selectedColors.includes(label);
+                return (
+                  <TouchableOpacity
+                    key={c.key}
+                    onPress={() => toggleColor(label)}
+                    accessibilityLabel={label}
+                    style={[
+                      styles.colorOuterRing,
+                      {
+                        borderColor: active ? primaryInk : 'transparent',
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.colorCircle,
+                        {
+                          backgroundColor: c.hex,
+                          borderColor: c.border,
+                        },
+                      ]}
+                    />
+                  </TouchableOpacity>
+                );
+              })}
 
-        {/* Existing Variants List */}
-        {variants.length > 0 ? (
-          <View style={tw`mb-3`}>
-            {variants.map((v, idx) => {
-              const summaryParts = [];
-              if (v.size) summaryParts.push(`${t('seller.sizePrefix')} ${v.size}`);
-              if (v.color) summaryParts.push(`${t('seller.colorPrefix')} ${v.color}`);
-              if (v.sku) summaryParts.push(`SKU: ${v.sku}`);
-              const summary = summaryParts.join(' | ') || `${t('seller.optionDefault')} #${idx + 1}`;
-              const priceDisplay = v.priceOverride
-                ? `${v.priceOverride} ${isRTL ? 'ج.م' : 'EGP'}`
-                : t('seller.sameBasePrice');
+              {customColors.map((col) => {
+                const active = selectedColors.includes(col);
+                return (
+                  <TouchableOpacity
+                    key={col}
+                    onPress={() => toggleColor(col)}
+                    style={[
+                      styles.sizePill,
+                      {
+                        backgroundColor: active ? primaryCtaBg : inputBg,
+                        borderColor: active ? primaryCtaBg : colors.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.sizePillText,
+                        { color: active ? '#FFFFFF' : colors.textPrimary },
+                      ]}
+                    >
+                      {col}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
 
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                accessibilityLabel={t('addProductForm.addCustomColor')}
+                onPress={() => {
+                  setCustomInputValue('');
+                  setCustomInputModal('color');
+                }}
+                style={[
+                  styles.circlePlusBtn,
+                  { backgroundColor: inputBg, borderColor: colors.border },
+                ]}
+              >
+                <MaterialCommunityIcons name="plus" size={16} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+
+          {/* Sizes Section */}
+          <Text style={[styles.fieldLabel, { color: colors.textSecondary, textAlign, marginTop: 14 }]}>
+            {t('addProductForm.sizesLabel')}
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{
+              flexDirection: rowDirection,
+              alignItems: 'center',
+              gap: 8,
+              paddingVertical: 2,
+            }}
+          >
+            {availableSizes.map((sz) => {
+              const active = selectedSizes.includes(sz);
               return (
-                <View
-                  key={idx}
+                <TouchableOpacity
+                  key={sz}
+                  onPress={() => toggleSize(sz)}
                   style={[
-                    tw`flex-row items-center justify-between p-3 rounded-xl mb-2 border`,
-                    { backgroundColor: colors.cardBg, borderColor: colors.border },
+                    styles.sizePill,
+                    {
+                      backgroundColor: active ? primaryCtaBg : isDark ? inputBg : cardBg,
+                      borderColor: active ? primaryCtaBg : colors.border,
+                    },
                   ]}
                 >
-                  <View style={tw`flex-1 mr-2`}>
-                    <Text style={[tw`font-bold text-sm`, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
-                      {summary}
-                    </Text>
-                    <View style={tw`flex-row items-center mt-1`}>
-                      <Text style={[tw`text-xs font-semibold mr-3`, { color: colors.accent }]}>
-                        {priceDisplay}
+                  <Text
+                    style={[
+                      styles.sizePillText,
+                      { color: active ? '#FFFFFF' : colors.textPrimary },
+                    ]}
+                  >
+                    {sz}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+
+            <TouchableOpacity
+              accessible={true}
+              accessibilityRole="button"
+              accessibilityLabel={t('addProductForm.addCustomSize')}
+              onPress={() => {
+                setCustomInputValue('');
+                setCustomInputModal('size');
+              }}
+              style={[
+                styles.circlePlusBtn,
+                { backgroundColor: inputBg, borderColor: colors.border },
+              ]}
+            >
+              <MaterialCommunityIcons name="plus" size={16} color={colors.textSecondary} />
+            </TouchableOpacity>
+          </ScrollView>
+
+          {/* Divider */}
+          <View style={[styles.sectionDivider, { backgroundColor: colors.border }]} />
+
+          {/* Available Quantity Stepper */}
+          <View style={[styles.qtyRow, { flexDirection: rowDirection }]}>
+            <Text style={[styles.cardTitle, { color: colors.textPrimary }]}>
+              {t('addProductForm.availableQty')}
+            </Text>
+
+            <View
+              style={[
+                styles.stepperPill,
+                {
+                  flexDirection: rowDirection,
+                  backgroundColor: inputBg,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                onPress={() => adjustStock(1)}
+                style={styles.stepperBtn}
+              >
+                <MaterialCommunityIcons name="plus" size={17} color={primaryInk} />
+              </TouchableOpacity>
+
+              <TextInput
+                style={[styles.stepperInput, { color: colors.textPrimary }]}
+                keyboardType="numeric"
+                value={stock}
+                onChangeText={setStock}
+                textAlign="center"
+              />
+
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                onPress={() => adjustStock(-1)}
+                style={styles.stepperBtn}
+              >
+                <MaterialCommunityIcons name="minus" size={17} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Optional Advanced Variants Accordion */}
+          <TouchableOpacity
+            onPress={() => setShowAdvancedVariants((prev) => !prev)}
+            style={[
+              styles.advancedToggle,
+              { flexDirection: rowDirection, borderTopColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.advancedToggleText, { color: primaryInk }]}>
+              {t('addProductForm.advancedVariants')}
+              {variants.length > 0 ? ` (${variants.length})` : ''}
+            </Text>
+            <MaterialCommunityIcons
+              name={showAdvancedVariants ? 'chevron-up' : 'chevron-down'}
+              size={18}
+              color={primaryInk}
+            />
+          </TouchableOpacity>
+
+          {showAdvancedVariants && (
+            <View style={{ marginTop: 10 }}>
+              {variants.map((v, idx) => {
+                const parts = [];
+                if (v.size) parts.push(`${t('seller.sizePrefix')} ${v.size}`);
+                if (v.color) parts.push(`${t('seller.colorPrefix')} ${v.color}`);
+                if (v.sku) parts.push(`SKU: ${v.sku}`);
+                return (
+                  <View
+                    key={idx}
+                    style={[
+                      styles.variantItem,
+                      {
+                        flexDirection: rowDirection,
+                        backgroundColor: inputBg,
+                        borderColor: colors.border,
+                      },
+                    ]}
+                  >
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.variantItemTitle, { color: colors.textPrimary, textAlign }]}>
+                        {parts.join(' • ') || `${t('seller.optionDefault')} #${idx + 1}`}
                       </Text>
-                      <Text style={[tw`text-xs`, { color: colors.textSecondary }]}>
+                      <Text style={[styles.variantItemSub, { color: colors.textSecondary, textAlign }]}>
+                        {v.priceOverride ? `${v.priceOverride} ${currency}` : t('seller.sameBasePrice')} •{' '}
                         {t('seller.stockPieces', { count: v.stock })}
                       </Text>
                     </View>
+                    <TouchableOpacity onPress={() => handleRemoveVariant(idx)} style={{ padding: 6 }}>
+                      <MaterialCommunityIcons name="trash-can-outline" size={18} color={colors.danger} />
+                    </TouchableOpacity>
                   </View>
-                  <TouchableOpacity accessible={true} accessibilityRole="button"
-                    onPress={() => handleRemoveVariant(idx)}
-                    style={tw`p-2 rounded-full bg-red-50`}
-                  >
-                    <MaterialCommunityIcons name="trash-can-outline" size={18} color={colors.danger} />
-                  </TouchableOpacity>
-                </View>
-              );
-            })}
-          </View>
-        ) : (
-          !showAddVariant && (
-            <Text style={[tw`text-xs italic py-2 text-center`, { color: colors.textSecondary }]}>
-              {t('seller.noVariants')}
-            </Text>
-          )
-        )}
+                );
+              })}
 
-        {/* Add Variant Form */}
-        {showAddVariant && (
-          <View
-            style={[
-              tw`p-3 rounded-xl border mt-1`,
-              { backgroundColor: colors.cardBg, borderColor: colors.border },
-            ]}
-          >
-            <Text style={[tw`font-bold text-xs mb-2`, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
-              {t('seller.newVariantData')}
-            </Text>
-
-            <View style={tw`flex-row justify-between mb-2`}>
-              <View style={tw`flex-1 mr-1`}>
-                <Text style={[tw`text-[11px] font-semibold mb-1`, { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
-                  {t('seller.variantSize')}
-                </Text>
+              <View style={[styles.twoColRow, { flexDirection: rowDirection, marginTop: 6 }]}>
                 <TextInput
-                  style={[
-                    tw`w-full h-10 border rounded-lg px-3 text-xs`,
-                    { borderColor: colors.border, color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
-                  ]}
+                  style={[styles.miniInput, { flex: 1, backgroundColor: inputBg, borderColor: colors.border, color: colors.textPrimary, textAlign }]}
                   placeholder={t('seller.variantSizePlaceholder')}
-                  placeholderTextColor={colors.textSecondary}
+                  placeholderTextColor={colors.textMuted}
                   value={newVariantSize}
                   onChangeText={setNewVariantSize}
                 />
-              </View>
-
-              <View style={tw`flex-1 ml-1`}>
-                <Text style={[tw`text-[11px] font-semibold mb-1`, { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
-                  {t('seller.variantColor')}
-                </Text>
                 <TextInput
-                  style={[
-                    tw`w-full h-10 border rounded-lg px-3 text-xs`,
-                    { borderColor: colors.border, color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
-                  ]}
+                  style={[styles.miniInput, { flex: 1, backgroundColor: inputBg, borderColor: colors.border, color: colors.textPrimary, textAlign }]}
                   placeholder={t('seller.variantColorPlaceholder')}
-                  placeholderTextColor={colors.textSecondary}
+                  placeholderTextColor={colors.textMuted}
                   value={newVariantColor}
                   onChangeText={setNewVariantColor}
                 />
               </View>
-            </View>
-
-            <View style={tw`flex-row justify-between mb-2`}>
-              <View style={tw`flex-1 mr-1`}>
-                <Text style={[tw`text-[11px] font-semibold mb-1`, { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
-                  {t('seller.variantStock')}
-                </Text>
+              <View style={[styles.twoColRow, { flexDirection: rowDirection, marginTop: 8 }]}>
                 <TextInput
-                  style={[
-                    tw`w-full h-10 border rounded-lg px-3 text-xs`,
-                    { borderColor: colors.border, color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
-                  ]}
-                  placeholder="0"
-                  placeholderTextColor={colors.textSecondary}
+                  style={[styles.miniInput, { flex: 1, backgroundColor: inputBg, borderColor: colors.border, color: colors.textPrimary, textAlign }]}
+                  placeholder={t('seller.variantStock')}
+                  placeholderTextColor={colors.textMuted}
                   keyboardType="numeric"
                   value={newVariantStock}
                   onChangeText={setNewVariantStock}
                 />
-              </View>
-
-              <View style={tw`flex-1 ml-1`}>
-                <Text style={[tw`text-[11px] font-semibold mb-1`, { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
-                  {t('seller.variantPrice', { currency: isRTL ? 'ج.م' : 'EGP' })}
-                </Text>
                 <TextInput
-                  style={[
-                    tw`w-full h-10 border rounded-lg px-3 text-xs`,
-                    { borderColor: colors.border, color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
-                  ]}
+                  style={[styles.miniInput, { flex: 1, backgroundColor: inputBg, borderColor: colors.border, color: colors.textPrimary, textAlign }]}
                   placeholder={t('seller.sameBasePrice')}
-                  placeholderTextColor={colors.textSecondary}
+                  placeholderTextColor={colors.textMuted}
                   keyboardType="numeric"
                   value={newVariantPrice}
                   onChangeText={setNewVariantPrice}
                 />
               </View>
+              <View style={[styles.twoColRow, { flexDirection: rowDirection, marginTop: 8, alignItems: 'center' }]}>
+                <TextInput
+                  style={[styles.miniInput, { flex: 1, backgroundColor: inputBg, borderColor: colors.border, color: colors.textPrimary, textAlign }]}
+                  placeholder={t('seller.skuPlaceholder')}
+                  placeholderTextColor={colors.textMuted}
+                  value={newVariantSku}
+                  onChangeText={setNewVariantSku}
+                />
+                <TouchableOpacity
+                  onPress={handleAddVariant}
+                  style={[styles.saveVariantBtn, { backgroundColor: primaryCtaBg }]}
+                >
+                  <Text style={styles.saveVariantBtnText}>{t('seller.saveVariant')}</Text>
+                </TouchableOpacity>
+              </View>
             </View>
+          )}
+        </View>
+      </ScrollView>
 
-            <View style={tw`mb-3`}>
-              <Text style={[tw`text-[11px] font-semibold mb-1`, { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
-                {t('seller.variantSku')}
+      {/* Floating Bottom Action Dock */}
+      <View
+        style={[
+          styles.bottomDock,
+          {
+            flexDirection: rowDirection,
+            backgroundColor: dockBg,
+            borderTopColor: colors.border,
+            paddingBottom: Math.max(insets.bottom, 12),
+          },
+          !isDark && shadows.elevated,
+        ]}
+      >
+        <AnimatedPressable
+          accessible={true}
+          accessibilityRole="button"
+          onPress={handleSave}
+          disabled={loading || anyUploading || loadingCategories}
+          scaleTo={0.97}
+          containerStyle={{ flex: 1 }}
+          style={[
+            styles.publishBtn,
+            {
+              flexDirection: rowDirection,
+              backgroundColor:
+                loading || anyUploading || loadingCategories ? colors.disabledBg : primaryCtaBg,
+            },
+          ]}
+        >
+          {loading ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : (
+            <>
+              <MaterialCommunityIcons name="check-decagram" size={20} color={accentColor} />
+              <Text style={styles.publishBtnText}>
+                {editingProduct
+                  ? t('addProductForm.saveChangesBtn')
+                  : t('addProductForm.publishBtn')}
               </Text>
-              <TextInput
-                style={[
-                  tw`w-full h-10 border rounded-lg px-3 text-xs`,
-                  { borderColor: colors.border, color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' },
-                ]}
-                placeholder={t('seller.skuPlaceholder')}
-                placeholderTextColor={colors.textSecondary}
-                value={newVariantSku}
-                onChangeText={setNewVariantSku}
-              />
-            </View>
+            </>
+          )}
+        </AnimatedPressable>
 
-            <View style={tw`flex-row justify-end`}>
-              <TouchableOpacity accessible={true} accessibilityRole="button"
-                onPress={() => setShowAddVariant(false)}
-                style={[tw`px-3 py-2 rounded-lg border mr-2`, { borderColor: colors.border }]}
-              >
-                <Text style={[tw`text-xs font-semibold`, { color: colors.textSecondary }]}>
-                  {t('seller.cancelAddVariant')}
-                </Text>
+        <TouchableOpacity
+          accessible={true}
+          accessibilityRole="button"
+          onPress={() => setPreviewVisible(true)}
+          style={[styles.previewBtn, { backgroundColor: softPrimaryBg }]}
+        >
+          <Text style={[styles.previewBtnText, { color: primaryInk }]}>
+            {t('addProductForm.previewBtn')}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Category Picker Modal */}
+      <Modal
+        visible={categoryModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setCategoryModalVisible(false)}
+      >
+        <TouchableOpacity
+          activeOpacity={1}
+          onPress={() => setCategoryModalVisible(false)}
+          style={styles.modalBackdrop}
+        >
+          <View
+            style={[
+              styles.sheetContainer,
+              { backgroundColor: dockBg, borderColor: colors.border },
+            ]}
+          >
+            <View style={[styles.sheetHeader, { flexDirection: rowDirection }]}>
+              <Text style={[styles.sheetTitle, { color: colors.textPrimary }]}>
+                {t('seller.selectCategory')}
+              </Text>
+              <TouchableOpacity onPress={() => setCategoryModalVisible(false)}>
+                <MaterialCommunityIcons name="close" size={22} color={colors.textSecondary} />
               </TouchableOpacity>
+            </View>
+            <ScrollView style={{ maxHeight: 360 }} showsVerticalScrollIndicator={false}>
+              {categories.map((cat) => {
+                const isSelected = selectedCategoryKey === cat.key;
+                return (
+                  <TouchableOpacity
+                    key={cat.key}
+                    onPress={() => {
+                      setSelectedCategoryKey(cat.key);
+                      setCategoryModalVisible(false);
+                    }}
+                    style={[
+                      styles.catOptionRow,
+                      {
+                        flexDirection: rowDirection,
+                        backgroundColor: isSelected ? softPrimaryBg : 'transparent',
+                        borderBottomColor: colors.border,
+                      },
+                    ]}
+                  >
+                    <View style={[styles.catOptionLeft, { flexDirection: rowDirection }]}>
+                      <MaterialCommunityIcons
+                        name={getCategoryIconName(cat.key)}
+                        size={20}
+                        color={isSelected ? primaryInk : colors.textSecondary}
+                      />
+                      <Text
+                        style={[
+                          styles.catOptionText,
+                          {
+                            color: isSelected ? primaryInk : colors.textPrimary,
+                            fontWeight: isSelected ? '700' : '500',
+                          },
+                        ]}
+                      >
+                        {t(`categories.${cat.key}`, { defaultValue: cat.key })}
+                      </Text>
+                    </View>
+                    {isSelected && (
+                      <MaterialCommunityIcons name="check-circle" size={20} color={primaryInk} />
+                    )}
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        </TouchableOpacity>
+      </Modal>
 
-              <TouchableOpacity accessible={true} accessibilityRole="button"
-                onPress={handleAddVariant}
-                style={[tw`px-4 py-2 rounded-lg`, { backgroundColor: colors.accent }]}
+      {/* Custom Color / Size Input Modal */}
+      <Modal
+        visible={customInputModal !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCustomInputModal(null)}
+      >
+        <View style={styles.centerModalBackdrop}>
+          <View style={[styles.centerModalCard, { backgroundColor: dockBg, borderColor: colors.border }]}>
+            <Text style={[styles.sheetTitle, { color: colors.textPrimary, textAlign, marginBottom: 12 }]}>
+              {customInputModal === 'color'
+                ? t('addProductForm.addCustomColor')
+                : t('addProductForm.addCustomSize')}
+            </Text>
+            <TextInput
+              style={[
+                styles.inputBox,
+                {
+                  backgroundColor: inputBg,
+                  borderColor: colors.border,
+                  color: colors.textPrimary,
+                  textAlign,
+                },
+              ]}
+              placeholder={
+                customInputModal === 'color'
+                  ? t('addProductForm.customColorPlaceholder')
+                  : t('addProductForm.customSizePlaceholder')
+              }
+              placeholderTextColor={colors.textMuted}
+              value={customInputValue}
+              onChangeText={setCustomInputValue}
+              autoFocus
+            />
+            <View style={[styles.twoColRow, { flexDirection: rowDirection, marginTop: 14 }]}>
+              <TouchableOpacity
+                onPress={handleConfirmCustomInput}
+                style={[styles.modalActionBtn, { flex: 1, backgroundColor: primaryCtaBg }]}
               >
-                <Text style={[tw`text-xs font-bold`, { color: colors.white }]}>
-                  {t('seller.saveVariant')}
+                <Text style={styles.publishBtnText}>{t('common.save')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => setCustomInputModal(null)}
+                style={[
+                  styles.modalActionBtn,
+                  { flex: 1, backgroundColor: inputBg, borderWidth: 1, borderColor: colors.border },
+                ]}
+              >
+                <Text style={[styles.previewBtnText, { color: colors.textPrimary }]}>
+                  {t('common.cancel')}
                 </Text>
               </TouchableOpacity>
             </View>
           </View>
-        )}
-      </View>
+        </View>
+      </Modal>
 
-      <AnimatedPressable
-        accessible={true}
-        accessibilityRole="button"
-        style={[
-          {
-            borderRadius: 16,
-            overflow: 'hidden',
-            marginTop: 10,
-            borderBottomWidth: 3,
-            borderBottomColor: '#0C2924',
-            borderTopWidth: 1,
-            borderTopColor: 'rgba(255, 255, 255, 0.28)',
-          },
-          loading || anyUploading || loadingCategories ? null : shadows.tactilePrimary,
-        ]}
-        onPress={handleSave}
-        disabled={loading || anyUploading || loadingCategories}
-        scaleTo={0.96}
+      {/* Live Product Preview Modal */}
+      <Modal
+        visible={previewVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setPreviewVisible(false)}
       >
-        <LinearGradient
-          colors={
-            loading || anyUploading || loadingCategories
-              ? [colors.disabledBg, colors.disabledBg]
-              : [colors.primary, colors.primaryHover]
-          }
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={[
-            tw`w-full flex-row items-center justify-center`,
-            { minHeight: 52 },
-          ]}
-        >
-          {loading ? (
-            <ActivityIndicator color={colors.white} />
-          ) : (
-            <>
-              <MaterialCommunityIcons name="content-save-outline" size={20} color={colors.white} style={{ marginRight: 6 }} />
-              <Text style={[tw`text-base font-bold`, { color: colors.white }]}>
-                {t('common.save')}
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.sheetContainer, { backgroundColor: dockBg, borderColor: colors.border }]}>
+            <View style={[styles.sheetHeader, { flexDirection: rowDirection }]}>
+              <Text style={[styles.sheetTitle, { color: colors.textPrimary }]}>
+                {t('addProductForm.previewTitle')}
               </Text>
-            </>
-          )}
-        </LinearGradient>
-      </AnimatedPressable>
-    </ScrollView>
+              <TouchableOpacity onPress={() => setPreviewVisible(false)}>
+                <MaterialCommunityIcons name="close" size={22} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <View
+              style={[
+                styles.previewCard,
+                { backgroundColor: cardBg, borderColor: colors.border },
+              ]}
+            >
+              <View style={[styles.previewImgBox, { backgroundColor: subtleTileBg }]}>
+                {previewMainImage ? (
+                  <Image
+                    source={{ uri: previewMainImage }}
+                    style={[styles.photoImg, isDark && { opacity: 0.95 }]}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <MaterialCommunityIcons name="image-outline" size={44} color={colors.textMuted} />
+                )}
+                {discountPercent > 0 && (
+                  <View style={[styles.previewDiscBadge, { backgroundColor: accentColor }]}>
+                    <Text style={styles.mainBadgeText}>
+                      {t('addProductForm.discountPercent', { percent: discountPercent })}
+                    </Text>
+                  </View>
+                )}
+              </View>
+
+              <Text style={[styles.previewCat, { color: primaryInk, textAlign }]}>
+                {selectedCategoryLabel}
+              </Text>
+              <Text style={[styles.previewName, { color: colors.textPrimary, textAlign }]}>
+                {name.trim() || t('seller.productName')}
+              </Text>
+
+              <View style={[styles.previewPriceRow, { flexDirection: rowDirection }]}>
+                <Text style={[styles.previewPrice, { color: primaryInk }]}>
+                  {previewPrice ? `${previewPrice} ${currency}` : `0 ${currency}`}
+                </Text>
+                {discountPercent > 0 && (
+                  <Text style={[styles.previewOldPrice, { color: colors.textMuted }]}>
+                    {basePrice} {currency}
+                  </Text>
+                )}
+              </View>
+
+              {selectedSizes.length > 0 && (
+                <Text style={[styles.previewMeta, { color: colors.textSecondary, textAlign }]}>
+                  {t('addProductForm.sizesLabel')}: {selectedSizes.join(' • ')}
+                </Text>
+              )}
+              {selectedColors.length > 0 && (
+                <Text style={[styles.previewMeta, { color: colors.textSecondary, textAlign }]}>
+                  {t('addProductForm.colorsLabel')}: {selectedColors.join(' • ')}
+                </Text>
+              )}
+            </View>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
+
+const styles = StyleSheet.create({
+  header: {
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    fontSize: 19,
+    fontWeight: '800',
+    flex: 1,
+    textAlign: 'center',
+    marginHorizontal: 8,
+  },
+  draftBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+  },
+  draftBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  card: {
+    borderRadius: 22,
+    borderWidth: 1,
+    padding: 16,
+  },
+  cardHeaderRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  cardTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  imageCounterText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  addPhotoTile: {
+    width: 96,
+    height: 96,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  addPhotoLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  photoTile: {
+    width: 96,
+    height: 96,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  photoImg: {
+    width: '100%',
+    height: '100%',
+  },
+  mainBadge: {
+    position: 'absolute',
+    top: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  mainBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  removePhotoBtn: {
+    position: 'absolute',
+    top: 6,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 2,
+  },
+  uploadOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(17,20,19,0.65)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  uploadPctText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
+    marginTop: 4,
+  },
+  fieldLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: 6,
+  },
+  inputBox: {
+    height: 46,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    fontSize: 14,
+  },
+  textAreaBox: {
+    minHeight: 76,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 13,
+  },
+  dropdownBtn: {
+    height: 46,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  dropdownText: {
+    fontSize: 14,
+    fontWeight: '600',
+    flex: 1,
+  },
+  twoColRow: {
+    gap: 10,
+  },
+  discountInputWrap: {
+    height: 46,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  discountInputInner: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '700',
+    paddingVertical: 0,
+  },
+  discountPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  discountPillText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  sectionDivider: {
+    height: 1,
+    marginVertical: 14,
+    opacity: 0.7,
+  },
+  weightRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 12,
+  },
+  weightInput: {
+    width: 100,
+    height: 38,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    fontSize: 13,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  optionRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  colorOuterRing: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  colorCircle: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1,
+  },
+  circlePlusBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sizePill: {
+    minWidth: 44,
+    height: 34,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sizePillText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  qtyRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  stepperPill: {
+    height: 40,
+    borderRadius: 999,
+    borderWidth: 1,
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  stepperBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepperInput: {
+    minWidth: 42,
+    fontSize: 15,
+    fontWeight: '800',
+    paddingVertical: 0,
+  },
+  advancedToggle: {
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  advancedToggleText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  variantItem: {
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginBottom: 8,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  variantItemTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  variantItemSub: {
+    fontSize: 11,
+    marginTop: 2,
+  },
+  miniInput: {
+    height: 40,
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    fontSize: 12,
+  },
+  saveVariantBtn: {
+    height: 40,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saveVariantBtnText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  bottomDock: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    gap: 10,
+    alignItems: 'center',
+  },
+  publishBtn: {
+    height: 50,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  publishBtnText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  previewBtn: {
+    height: 50,
+    paddingHorizontal: 22,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  previewBtnText: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    justifyContent: 'flex-end',
+  },
+  sheetContainer: {
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    borderWidth: 1,
+    padding: 20,
+    paddingBottom: 28,
+  },
+  sheetHeader: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  sheetTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+  },
+  catOptionRow: {
+    paddingVertical: 13,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderBottomWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  catOptionLeft: {
+    alignItems: 'center',
+    gap: 10,
+  },
+  catOptionText: {
+    fontSize: 14,
+  },
+  centerModalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  centerModalCard: {
+    borderRadius: 22,
+    borderWidth: 1,
+    padding: 18,
+  },
+  modalActionBtn: {
+    height: 44,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  previewCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 14,
+  },
+  previewImgBox: {
+    width: '100%',
+    height: 190,
+    borderRadius: 16,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+    position: 'relative',
+  },
+  previewDiscBadge: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  previewCat: {
+    fontSize: 12,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  previewName: {
+    fontSize: 17,
+    fontWeight: '800',
+    marginBottom: 8,
+  },
+  previewPriceRow: {
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 8,
+  },
+  previewPrice: {
+    fontSize: 18,
+    fontWeight: '900',
+  },
+  previewOldPrice: {
+    fontSize: 14,
+    textDecorationLine: 'line-through',
+  },
+  previewMeta: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+});

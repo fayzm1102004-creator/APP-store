@@ -1,100 +1,133 @@
-
-import tw from '../../theme/tw';
-import React, { useState, useEffect, useCallback, useContext } from 'react';
+import React, { useState, useEffect, useCallback, useContext, useMemo } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import {
   View,
   Text,
   FlatList,
   TouchableOpacity,
+  TextInput,
   RefreshControl,
   ActivityIndicator,
   Platform,
   I18nManager,
   Alert,
+  StatusBar,
 } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getMyOrders, getOrderById, cancelOrder, confirmOrder } from '../../api/ordersApi';
 import { getBuyerReturns } from '../../api/returnsApi';
-import OrderStatusBadge from '../../components/OrderStatusBadge';
 import ReviewModal from '../../components/ReviewModal';
 import ReturnRequestModal from '../../components/buyer/ReturnRequestModal';
 import OrderDetailsModal from '../../components/buyer/OrderDetailsModal';
-import { formatCurrency } from '../../utils/currency';
-import { formatEgyptianPhone } from '../../utils/egyptianPhone';
-import { getReturnStatusLabel } from '../../utils/enumTranslations';
-import { colors } from '../../theme/colors';
-import { useTheme } from '../../context/ThemeContext';
 import StoreLoader from '../../components/common/StoreLoader';
-import { shadows } from '../../theme/shadows';
-import AnimatedPressable from '../../components/common/AnimatedPressable';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { themeHex } from '../../theme/colors';
+import { formatCurrency } from '../../utils/currency';
+import { getImageUrl } from '../../utils/imageUrl';
+import { colors, createThemedStyles } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
 
-const cardShadow = shadows.cardElevated;
-
-const formatDate = (isoString) => {
+const formatOrderDate = (isoString, isRTL) => {
   if (!isoString) return '';
-
   try {
     const d = new Date(isoString);
-
     if (Number.isNaN(d.getTime())) return isoString;
-
-    return d.toLocaleDateString('ar-EG', {
-      year: 'numeric',
+    return d.toLocaleDateString(isRTL ? 'ar-EG' : 'en-EG', {
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
     });
-  } catch (e) {
+  } catch {
     return isoString;
   }
 };
 
 const isWithin14Days = (deliveredAt, orderCreatedAt) => {
   const ref = deliveredAt || orderCreatedAt;
-
   if (!ref) return true;
-
   const diff = Date.now() - new Date(ref).getTime();
-
   return diff <= 14 * 24 * 60 * 60 * 1000;
 };
 
+const mapIncomingFilterToTab = (filterStatus) => {
+  if (!filterStatus || filterStatus === 'All') return 'active';
+  if (filterStatus === 'Delivered' || filterStatus === 'Completed') return 'completed';
+  if (filterStatus === 'Returned' || filterStatus === 'Cancelled') return 'returned';
+  return 'active';
+};
+
+const classifyOrder = (order) => {
+  const ships = Array.isArray(order?.shipments) ? order.shipments : [];
+  const oStatus = (order?.status || '').toLowerCase();
+
+  if (
+    oStatus === 'cancelled' ||
+    oStatus === 'returned' ||
+    (ships.length > 0 && ships.every((s) => s.status === 'Returned' || s.status === 'Cancelled'))
+  ) {
+    return 'returned';
+  }
+
+  if (
+    oStatus === 'delivered' ||
+    oStatus === 'completed' ||
+    (ships.length > 0 && ships.every((s) => s.status === 'Delivered'))
+  ) {
+    return 'completed';
+  }
+
+  return 'active';
+};
+
+const isOrderInTransit = (order) => {
+  const ships = Array.isArray(order?.shipments) ? order.shipments : [];
+  const oStatus = (order?.status || '').toLowerCase();
+  return (
+    oStatus === 'shipped' ||
+    ships.some(
+      (s) =>
+        s.status === 'InTransit' ||
+        s.status === 'HandedToCarrier' ||
+        s.status === 'OutForDelivery' ||
+        s.status === 'ReadyForPickup'
+    )
+  );
+};
+
 export default function MyOrdersScreen({ route, navigation }) {
-  useTheme();
-  const { t } = useTranslation();
+  const { isDark } = useTheme();
+  const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
-  const isRTL = I18nManager.isRTL;
+  const isRTL = i18n.language?.startsWith('ar') || I18nManager.isRTL;
   const { userId } = useContext(AuthContext);
   const floatingNavClearance = 64 + Math.max(insets.bottom, Platform.OS === 'android' ? 14 : 10) + 16;
 
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+
+  const [activeTab, setActiveTab] = useState(() =>
+    mapIncomingFilterToTab(route?.params?.filterStatus)
+  );
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
   const [selectedReviewProduct, setSelectedReviewProduct] = useState(null);
   const [showReviewModal, setShowReviewModal] = useState(false);
-  const [activeFilter, setActiveFilter] = useState(
-    route?.params?.filterStatus || 'All'
-  );
-  const [mainTab, setMainTab] = useState('orders');
-  const [buyerReturns, setBuyerReturns] = useState([]);
-  const [cancellingOrderId, setCancellingOrderId] = useState(null);
-  const [confirmingOrderId, setConfirmingOrderId] = useState(null);
-
-  // 14-Day Return Modal State
   const [returnModalVisible, setReturnModalVisible] = useState(false);
   const [selectedReturnItem, setSelectedReturnItem] = useState(null);
   const [invoiceOrder, setInvoiceOrder] = useState(null);
+  const [cancellingOrderId, setCancellingOrderId] = useState(null);
+  const [confirmingOrderId, setConfirmingOrderId] = useState(null);
 
   useEffect(() => {
     if (route?.params?.filterStatus) {
+      const nextTab = mapIncomingFilterToTab(route.params.filterStatus);
       const id = setTimeout(() => {
-        setActiveFilter(route.params.filterStatus);
+        setActiveTab(nextTab);
       }, 0);
       return () => clearTimeout(id);
     }
@@ -103,15 +136,11 @@ export default function MyOrdersScreen({ route, navigation }) {
   // Focused Order Deep-Linking by orderId
   useEffect(() => {
     const targetOrderId = route?.params?.orderId;
-
     if (!targetOrderId) return;
-
     const numId = parseInt(targetOrderId, 10);
-
     if (!numId) return;
 
     const existing = orders.find((o) => o.id === numId);
-
     if (existing) {
       const id = setTimeout(() => {
         setInvoiceOrder(existing);
@@ -124,107 +153,34 @@ export default function MyOrdersScreen({ route, navigation }) {
             setInvoiceOrder(res.data);
           }
         })
-        .catch((err) => {
-          if (__DEV__) {
-            console.warn('Failed to load focused order by id:', err);
-          }
-        });
+        .catch(() => {});
     }
   }, [route?.params?.orderId, orders, loading]);
-
-  const filteredOrders = orders.filter((order) => {
-    if (activeFilter === 'All') return true;
-
-    const ships = Array.isArray(order.shipments)
-      ? order.shipments
-      : [];
-
-    if (activeFilter === 'Processing') {
-      return (
-        order.status === 'Pending' ||
-        ships.some(
-          (s) =>
-            s.status === 'Created' ||
-            s.status === 'HandedToCarrier'
-        )
-      );
-    }
-
-    if (activeFilter === 'InTransit') {
-      return (
-        ships.some((s) => s.status === 'InTransit') ||
-        order.status === 'Shipped'
-      );
-    }
-
-    if (activeFilter === 'ReadyForPickup') {
-      return ships.some((s) => s.status === 'ReadyForPickup');
-    }
-
-    if (activeFilter === 'Delivered') {
-      return (
-        order.status === 'Delivered' ||
-        (ships.length > 0 &&
-          ships.every((s) => s.status === 'Delivered'))
-      );
-    }
-
-    if (activeFilter === 'Returned') {
-      return (
-        order.status === 'Cancelled' ||
-        ships.some(
-          (s) =>
-            s.status === 'Returned' ||
-            s.status === 'Cancelled'
-        )
-      );
-    }
-
-    return true;
-  });
 
   const fetchOrders = useCallback(
     async (isRefresh = false) => {
       if (!userId) {
+        setOrders([]);
         setLoading(false);
         setRefreshing(false);
-        setOrders([]);
-        setBuyerReturns([]);
         return;
       }
 
       try {
-        if (isRefresh) {
-          setRefreshing(true);
-        } else {
-          setLoading(true);
-        }
+        if (isRefresh) setRefreshing(true);
+        else setLoading(true);
 
-        const [res, returnsRes] = await Promise.all([
+        const [ordersRes] = await Promise.allSettled([
           getMyOrders(),
-          getBuyerReturns().catch((e) => {
-            console.warn('Failed to load buyer returns', e);
-            return { data: [] };
-          }),
+          getBuyerReturns(),
         ]);
 
-        const list = Array.isArray(res?.data)
-          ? res.data
-          : [];
-
-        const sorted = [...list].sort(
-          (a, b) =>
-            new Date(b.createdAt || 0) -
-            new Date(a.createdAt || 0)
-        );
-
-        setOrders(sorted);
-
-        if (Array.isArray(returnsRes?.data)) {
-          setBuyerReturns(returnsRes.data);
+        if (ordersRes.status === 'fulfilled') {
+          const list = Array.isArray(ordersRes.value?.data) ? ordersRes.value.data : [];
+          setOrders(list);
         }
       } catch (err) {
-        console.error('Failed to load buyer orders', err);
+        console.error('Failed to fetch orders', err);
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -236,1204 +192,551 @@ export default function MyOrdersScreen({ route, navigation }) {
   useFocusEffect(
     useCallback(() => {
       fetchOrders(false);
-    }, [fetchOrders, route?.params?.refreshTimestamp])
+    }, [fetchOrders])
   );
 
-  const handlePullToRefresh = async () => {
-    await fetchOrders(true);
-  };
-
-  const handleOpenReturnModal = (item) => {
-    setSelectedReturnItem(item);
-    setReturnModalVisible(true);
-  };
-
-  const handlePromptCancel = (order) => {
+  const handleCancelOrder = (orderId) => {
     Alert.alert(
       t('orders.cancelOrderConfirmTitle'),
       t('orders.cancelOrderConfirmMessage'),
       [
-        {
-          text: t('common.cancel'),
-          style: 'cancel',
-        },
+        { text: t('common.cancel'), style: 'cancel' },
         {
           text: t('orders.cancelOrder'),
           style: 'destructive',
-          onPress: () => executeCancelOrder(order.id),
+          onPress: async () => {
+            try {
+              setCancellingOrderId(orderId);
+              await cancelOrder(orderId);
+              Alert.alert(t('common.success'), t('orders.cancelOrderSuccess'));
+              fetchOrders(true);
+            } catch (err) {
+              Alert.alert(
+                t('common.error'),
+                err?.response?.data?.error || err?.message || t('common.error')
+              );
+            } finally {
+              setCancellingOrderId(null);
+            }
+          },
         },
       ]
     );
   };
 
-  const executeCancelOrder = async (orderId) => {
-    setCancellingOrderId(orderId);
-
-    try {
-      await cancelOrder(orderId);
-
-      Alert.alert(
-        isRTL ? 'تم الإلغاء' : 'Cancelled',
-        t('orders.cancelOrderSuccess')
-      );
-
-      await fetchOrders(false);
-    } catch (err) {
-      const msg =
-        err?.response?.data?.error ||
-        err?.response?.data?.message ||
-        t('common.error');
-
-      Alert.alert(t('common.error'), msg);
-    } finally {
-      setCancellingOrderId(null);
-    }
-  };
-
   const handleConfirmOrder = async (orderId) => {
-    setConfirmingOrderId(orderId);
-
     try {
+      setConfirmingOrderId(orderId);
       await confirmOrder(orderId);
-
-      Alert.alert(
-        isRTL ? 'تم تأكيد الطلب' : 'Order Confirmed',
-        isRTL
-          ? 'تم تأكيد رغبتك في استلام الطلب بنجاح وسيتم تجهيز الشحنة والتواصل معك.'
-          : 'Order confirmed successfully. Your items will be dispatched promptly.'
-      );
-
-      await fetchOrders(false);
+      fetchOrders(true);
     } catch (err) {
       Alert.alert(
         t('common.error'),
-        err?.response?.data?.message || t('common.error')
+        err?.response?.data?.error || err?.message || t('common.error')
       );
     } finally {
       setConfirmingOrderId(null);
     }
   };
 
+  const activeOrdersCount = useMemo(
+    () => orders.filter((o) => classifyOrder(o) === 'active').length,
+    [orders]
+  );
+
+  const filteredOrders = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return orders.filter((order) => {
+      if (classifyOrder(order) !== activeTab) return false;
+      if (!q) return true;
+      const code = String(order.orderNumber || `EGY-${order.id}`).toLowerCase();
+      const items = Array.isArray(order.items) ? order.items : [];
+      const matchesProduct = items.some((it) =>
+        String(it.productName || it.name || '')
+          .toLowerCase()
+          .includes(q)
+      );
+      return code.includes(q) || matchesProduct;
+    });
+  }, [orders, activeTab, searchQuery]);
+
+  // Guest State
   if (!userId) {
     return (
-      <View
-        style={[
-          tw`flex-1 justify-center items-center px-6`,
-          { backgroundColor: colors.screenBg },
-        ]}
-      >
-        <View
-          style={[
-            tw`w-20 h-20 rounded-full items-center justify-center mb-4`,
-            { backgroundColor: colors.primarySoft },
-          ]}
-        >
-          <MaterialCommunityIcons
-            name="clipboard-text-clock-outline"
-            size={40}
-            color={colors.primary}
-          />
-        </View>
-
-        <Text
-          style={[
-            tw`text-lg font-bold text-center mb-2`,
-            { color: colors.textPrimary },
-          ]}
-        >
-          {isRTL
-            ? 'تسجيل الدخول لمتابعة طلباتك'
-            : 'Sign In to View Your Orders'}
-        </Text>
-
-        <Text
-          style={[
-            tw`text-xs text-center mb-6 leading-5`,
-            { color: colors.textSecondary },
-          ]}
-        >
-          {isRTL
-            ? 'سجل الدخول بحسابك لمتابعة شحناتك، معرفة مواعيد التوصيل، وإدارة مرتجعاتك بكل سهولة.'
-            : 'Sign in to track your shipments, view delivery updates, and manage your returns.'}
-        </Text>
-
-        <TouchableOpacity
-          accessible
-          accessibilityRole="button"
-          style={[
-            tw`w-full max-w-xs py-3.5 rounded-xl items-center justify-center mb-3`,
-            { backgroundColor: colors.primary },
-          ]}
-          onPress={() => navigation.navigate('Login')}
-        >
-          <Text style={tw`text-white font-bold text-base`}>
-            {isRTL ? 'تسجيل الدخول' : 'Sign In'}
+      <View style={styles.root}>
+        <StatusBar
+          barStyle={isDark ? 'light-content' : 'dark-content'}
+          backgroundColor={colors.screenBg}
+        />
+        <View style={[styles.guestContainer, { paddingBottom: floatingNavClearance }]}>
+          <View style={styles.guestIconCircle}>
+            <MaterialCommunityIcons name="clipboard-list-outline" size={42} color={colors.primary} />
+          </View>
+          <Text style={styles.guestTitle}>{t('buyer.myOrders')}</Text>
+          <Text style={styles.guestSub}>
+            {isRTL
+              ? 'سجّل الدخول بحسابك لمتابعة طلباتك وشحناتك بكل سهولة.'
+              : 'Sign in to track your orders and shipments effortlessly.'}
           </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          accessible
-          accessibilityRole="button"
-          style={[
-            tw`w-full max-w-xs py-3.5 rounded-xl items-center justify-center border`,
-            {
-              borderColor: colors.border,
-              backgroundColor: colors.cardBg,
-            },
-          ]}
-          onPress={() => navigation.navigate('Register')}
-        >
-          <Text
-            style={[
-              tw`font-bold text-base`,
-              { color: colors.textPrimary },
-            ]}
+          <TouchableOpacity
+            accessible={true}
+            accessibilityRole="button"
+            onPress={() => navigation.navigate('Login')}
+            style={styles.guestSignInBtn}
+            activeOpacity={0.85}
           >
-            {isRTL ? 'إنشاء حساب جديد' : 'Create New Account'}
-          </Text>
-        </TouchableOpacity>
+            <Text style={styles.guestSignInText}>{t('auth.login')}</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     );
   }
 
-  if (loading && !refreshing) {
-    return (
-      <View
-        style={[
-          tw`flex-1 justify-center items-center`,
-          { backgroundColor: colors.screenBg },
-        ]}
-      >
-        <StoreLoader />
-      </View>
-    );
-  }
+  const renderOrderCard = ({ item: order }) => {
+    const itemsList = Array.isArray(order.items) ? order.items : [];
+    const shipmentsList = Array.isArray(order.shipments) ? order.shipments : [];
+    const primaryShipment = shipmentsList[0] || null;
 
-  if (orders.length === 0) {
+    const category = classifyOrder(order);
+    const inTransit = category === 'active' && isOrderInTransit(order);
+    const isCompleted = category === 'completed';
+    const isReturned = category === 'returned';
+
+    const orderCode = order.orderNumber || `EGY-${order.id}`;
+    const totalQty =
+      itemsList.reduce((sum, it) => sum + (Number(it.quantity) || 1), 0) || itemsList.length || 1;
+    const firstItem = itemsList[0] || null;
+    const firstItemName = firstItem?.productName || firstItem?.name || t('buyer.myOrders');
+    const titleSummary =
+      itemsList.length > 1
+        ? `${firstItemName} ${t('orders.plusMoreItems', { count: itemsList.length - 1 })}`
+        : firstItemName;
+
+    const sellerName = primaryShipment?.sellerName || firstItem?.sellerName || null;
+    const subSummary =
+      totalQty > 1
+        ? t('checkout.itemsSummaryCount', { count: totalQty })
+        : [sellerName, t('orders.singleItemLabel', 'قطعة واحدة')].filter(Boolean).join(' • ');
+
+    const canCancel =
+      category === 'active' &&
+      !inTransit &&
+      (shipmentsList.length === 0 ||
+        shipmentsList.every((s) => s.status === 'Created' || s.status === 'Pending'));
+
+    const statusBadge = inTransit
+      ? {
+          text: t('orderTracking.badgeOutForDelivery', 'خارج للتوصيل'),
+          bg: colors.accentSoft,
+          fg: colors.accentText,
+        }
+      : isCompleted
+        ? {
+            text: t('orderTracking.statusDelivered', 'تم التوصيل'),
+            bg: colors.successSoft,
+            fg: colors.success,
+          }
+        : isReturned
+          ? {
+              text:
+                order.status === 'Cancelled'
+                  ? t('orders.orderCancelledBadge', 'ملغي')
+                  : t('profile.statusReturned', 'المرتجعات'),
+              bg: colors.dangerSoft,
+              fg: colors.danger,
+            }
+          : {
+              text: t('profile.statusProcessing', 'قيد التجهيز'),
+              bg: colors.primarySoft,
+              fg: colors.primary,
+            };
+
     return (
-      <View
-        style={[
-          tw`flex-1 items-center justify-center px-6`,
-          { backgroundColor: colors.screenBg },
-        ]}
-      >
-        <View
-          style={[
-            tw`w-20 h-20 rounded-full items-center justify-center mb-4`,
-            { backgroundColor: colors.primarySoft },
-          ]}
-        >
-          <MaterialCommunityIcons
-            name="clipboard-text-outline"
-            size={40}
-            color={colors.primary}
-          />
+      <View style={styles.orderCard}>
+        {/* Top Header Row: Order Number + Status Pill */}
+        <View style={[styles.cardTopRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <View style={{ alignItems: isRTL ? 'flex-end' : 'flex-start', flex: 1 }}>
+            <Text style={styles.orderCodeText}>
+              {t('orders.orderCodePrefix', { code: orderCode })}
+            </Text>
+            <Text style={styles.orderDateText}>{formatOrderDate(order.createdAt, isRTL)}</Text>
+          </View>
+
+          <View style={[styles.statusPill, { backgroundColor: statusBadge.bg }]}>
+            <Text style={[styles.statusPillText, { color: statusBadge.fg }]}>
+              {statusBadge.text}
+            </Text>
+          </View>
         </View>
 
-        <Text
-          style={[
-            tw`text-lg font-bold text-center mb-2`,
-            { color: colors.textPrimary },
-          ]}
-        >
-          {t('orders.emptyTitle')}
-        </Text>
+        <View style={styles.cardDivider} />
 
-        <Text
-          style={[
-            tw`text-xs text-center mb-4`,
-            { color: colors.textSecondary },
-          ]}
-        >
-          {t('orders.emptySubtitle')}
-        </Text>
+        {/* Middle Product Summary Row: Thumbnails + Title/Qty/Price */}
+        <View style={[styles.productRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <View style={[styles.thumbsGroup, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            {itemsList.slice(0, 2).map((it, idx) => {
+              const rawImg = it.productImageUrl || it.imageUrl || null;
+              const uri = rawImg ? getImageUrl(rawImg) : null;
+              return (
+                <View key={`ord-thumb-${it.id || idx}`} style={styles.thumbBox}>
+                  {uri ? (
+                    <Image source={{ uri }} style={styles.thumbImage} contentFit="contain" />
+                  ) : (
+                    <Ionicons name="cube-outline" size={20} color={colors.textMuted} />
+                  )}
+                </View>
+              );
+            })}
+          </View>
 
-        <TouchableOpacity
-          accessible
-          accessibilityRole="button"
-          activeOpacity={0.85}
-          onPress={() => navigation.navigate('Catalog')}
-          style={[
-            tw`px-6 py-3 rounded-xl`,
-            { backgroundColor: colors.primary },
-          ]}
-        >
-          <Text style={tw`font-bold text-white text-base`}>
-            {t('orders.startShopping')}
-          </Text>
-        </TouchableOpacity>
+          <View style={[styles.productInfoCol, isRTL ? styles.infoRtl : styles.infoLtr]}>
+            <Text
+              numberOfLines={1}
+              style={[styles.productTitle, { textAlign: isRTL ? 'right' : 'left' }]}
+            >
+              {titleSummary}
+            </Text>
+            <Text
+              numberOfLines={1}
+              style={[styles.productSub, { textAlign: isRTL ? 'right' : 'left' }]}
+            >
+              {subSummary}
+            </Text>
+            <Text style={[styles.orderPrice, { textAlign: isRTL ? 'right' : 'left' }]}>
+              {formatCurrency(order.totalAmount ?? order.total ?? 0)}
+            </Text>
+          </View>
+        </View>
+
+        {/* Progress Bar & ETA (for active in-transit orders) */}
+        {inTransit && (
+          <View style={styles.progressSection}>
+            <View style={styles.progressTrack}>
+              <View style={styles.progressFill} />
+            </View>
+            <Text style={[styles.etaText, { textAlign: isRTL ? 'right' : 'left' }]}>
+              {t('orderTracking.expectedArrival', {
+                eta: t('orderTracking.expectedToday', 'متوقع خلال 1–2 يوم'),
+              })}
+            </Text>
+          </View>
+        )}
+
+        {/* Bottom Twin Action Buttons */}
+        <View style={[styles.actionsRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          {category === 'active' ? (
+            <>
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                activeOpacity={0.85}
+                onPress={() =>
+                  navigation.navigate('OrderTracking', {
+                    orderId: order.id,
+                    order,
+                  })
+                }
+                style={[
+                  styles.actionBtn,
+                  inTransit ? styles.actionBtnPrimary : styles.actionBtnSoft,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.actionBtnText,
+                    inTransit ? styles.actionBtnTextPrimary : styles.actionBtnTextSoft,
+                  ]}
+                >
+                  {t('orderTracking.trackOrderBtn', 'تتبع الطلب')}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                activeOpacity={0.82}
+                onPress={() => setInvoiceOrder(order)}
+                style={[
+                  styles.actionBtn,
+                  inTransit ? styles.actionBtnSoft : styles.actionBtnOutline,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.actionBtnText,
+                    inTransit ? styles.actionBtnTextSoft : styles.actionBtnTextOutline,
+                  ]}
+                >
+                  {t('orderTracking.detailsLink', 'التفاصيل')}
+                </Text>
+              </TouchableOpacity>
+            </>
+          ) : isCompleted ? (
+            <>
+              {firstItem && (
+                <TouchableOpacity
+                  accessible={true}
+                  accessibilityRole="button"
+                  activeOpacity={0.85}
+                  onPress={() => {
+                    setSelectedReviewProduct({
+                      id: firstItem.productId,
+                      name: firstItemName,
+                    });
+                    setShowReviewModal(true);
+                  }}
+                  style={[styles.actionBtn, styles.actionBtnPrimary]}
+                >
+                  <Text style={[styles.actionBtnText, styles.actionBtnTextPrimary]}>
+                    {t('product.writeReview')}
+                  </Text>
+                </TouchableOpacity>
+              )}
+
+              {firstItem && isWithin14Days(primaryShipment?.deliveredAt, order.createdAt) ? (
+                <TouchableOpacity
+                  accessible={true}
+                  accessibilityRole="button"
+                  activeOpacity={0.82}
+                  onPress={() => {
+                    setSelectedReturnItem({
+                      orderId: order.id,
+                      shipmentId: primaryShipment?.id || null,
+                      productId: firstItem.productId,
+                      productName: firstItemName,
+                    });
+                    setReturnModalVisible(true);
+                  }}
+                  style={[styles.actionBtn, styles.actionBtnSoft]}
+                >
+                  <Text style={[styles.actionBtnText, styles.actionBtnTextSoft]}>
+                    {t('returns.title')}
+                  </Text>
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity
+                  accessible={true}
+                  accessibilityRole="button"
+                  activeOpacity={0.82}
+                  onPress={() => setInvoiceOrder(order)}
+                  style={[styles.actionBtn, styles.actionBtnOutline]}
+                >
+                  <Text style={[styles.actionBtnText, styles.actionBtnTextOutline]}>
+                    {t('orderTracking.detailsLink', 'التفاصيل')}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </>
+          ) : (
+            <TouchableOpacity
+              accessible={true}
+              accessibilityRole="button"
+              activeOpacity={0.82}
+              onPress={() => setInvoiceOrder(order)}
+              style={[styles.actionBtn, styles.actionBtnOutline]}
+            >
+              <Text style={[styles.actionBtnText, styles.actionBtnTextOutline]}>
+                {t('orderTracking.detailsLink', 'التفاصيل')}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* Secondary Inline Actions (Cancel / Buyer Confirm when applicable) */}
+        {(canCancel || (category === 'active' && !order.isBuyerConfirmed)) && (
+          <View style={[styles.secondaryRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            {category === 'active' && !order.isBuyerConfirmed && (
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                disabled={confirmingOrderId === order.id}
+                onPress={() => handleConfirmOrder(order.id)}
+                activeOpacity={0.75}
+              >
+                {confirmingOrderId === order.id ? (
+                  <ActivityIndicator size="small" color={colors.primary} />
+                ) : (
+                  <Text style={styles.confirmInlineText}>{t('orders.confirmOrder')}</Text>
+                )}
+              </TouchableOpacity>
+            )}
+
+            {canCancel && (
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                disabled={cancellingOrderId === order.id}
+                onPress={() => handleCancelOrder(order.id)}
+                activeOpacity={0.75}
+              >
+                {cancellingOrderId === order.id ? (
+                  <ActivityIndicator size="small" color={colors.danger} />
+                ) : (
+                  <Text style={styles.cancelInlineText}>{t('orders.cancelOrder')}</Text>
+                )}
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
       </View>
     );
-  }
-
-  const filterOptions = [
-    { key: 'All', label: isRTL ? 'الكل' : 'All' },
-    { key: 'Processing', label: t('orderStatus.Pending') },
-    { key: 'InTransit', label: t('shipmentStatus.InTransit') },
-    { key: 'ReadyForPickup', label: t('shipmentStatus.ReadyForPickup') },
-    { key: 'Delivered', label: t('shipmentStatus.Delivered') },
-    { key: 'Returned', label: t('shipmentStatus.Returned') },
-  ];
+  };
 
   return (
-    <View style={[tw`flex-1`, { backgroundColor: colors.screenBg }]}>
-      {/* Main Tab Switcher: Orders vs Returns */}
+    <View style={styles.root}>
+      <StatusBar
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={colors.screenBg}
+      />
+
+      {/* ─── 0. Top Integrated Header ("طلباتي" + Count Pill + Search Button) ─── */}
       <View
-        style={tw`flex-row bg-white px-4 pt-3 pb-2 border-b border-gray-200 gap-2`}
+        style={[
+          styles.topHeaderBar,
+          {
+            paddingTop: Math.max(insets.top, Platform.OS === 'android' ? 14 : 12) + 6,
+            flexDirection: isRTL ? 'row-reverse' : 'row',
+          },
+        ]}
       >
-        <TouchableOpacity
-          accessible
-          accessibilityRole="button"
-          onPress={() => setMainTab('orders')}
-          style={[
-            tw`flex-1 py-2 px-3 rounded-xl flex-row items-center justify-center`,
-            mainTab === 'orders'
-              ? { backgroundColor: colors.primary }
-              : {
-                backgroundColor: colors.screenBg,
-                borderWidth: 1,
-                borderColor: colors.border,
-              },
-          ]}
-        >
-          <MaterialCommunityIcons
-            name="package-variant-closed"
-            size={18}
-            color={mainTab === 'orders' ? colors.white : colors.textSecondary}
-            style={isRTL ? tw`ml-1.5` : tw`mr-1.5`}
-          />
-
-          <Text
-            style={[
-              tw`text-xs font-bold`,
-              mainTab === 'orders'
-                ? tw`text-white`
-                : { color: colors.textSecondary },
-            ]}
-          >
-            {isRTL ? 'طلباتي وشحناتي' : 'My Orders'}
-          </Text>
-
-          <View
-            style={[
-              tw`px-1.5 py-0.2 rounded-full ml-1.5`,
-              mainTab === 'orders'
-                ? { backgroundColor: colors.primaryHover }
-                : { backgroundColor: colors.softSurface },
-            ]}
-          >
-            <Text
-              style={[
-                tw`text-[10px] font-black`,
-                mainTab === 'orders'
-                  ? tw`text-white`
-                  : { color: colors.textSecondary },
-              ]}
-            >
-              {orders.length}
+        <View style={[styles.topHeaderStart, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <Text style={styles.topHeaderTitle}>{t('buyer.myOrders', 'طلباتي')}</Text>
+          <View style={styles.countPill}>
+            <Text style={styles.countPillText}>
+              {activeTab === 'active' ? activeOrdersCount : filteredOrders.length}
             </Text>
           </View>
-        </TouchableOpacity>
+        </View>
 
         <TouchableOpacity
-          accessible
+          accessible={true}
           accessibilityRole="button"
-          onPress={() => setMainTab('returns')}
-          style={[
-            tw`flex-1 py-2 px-3 rounded-xl flex-row items-center justify-center`,
-            mainTab === 'returns'
-              ? { backgroundColor: colors.primary }
-              : {
-                backgroundColor: colors.screenBg,
-                borderWidth: 1,
-                borderColor: colors.border,
-              },
-          ]}
+          accessibilityLabel={t('common.search')}
+          onPress={() => {
+            setSearchOpen((prev) => {
+              if (prev) setSearchQuery('');
+              return !prev;
+            });
+          }}
+          style={styles.searchCircleBtn}
+          activeOpacity={0.8}
         >
           <MaterialCommunityIcons
-            name="keyboard-return"
-            size={18}
-            color={mainTab === 'returns' ? colors.white : colors.textSecondary}
-            style={isRTL ? tw`ml-1.5` : tw`mr-1.5`}
+            name={searchOpen ? 'close' : 'magnify'}
+            size={20}
+            color={colors.textPrimary}
           />
-
-          <Text
-            style={[
-              tw`text-xs font-bold`,
-              mainTab === 'returns'
-                ? tw`text-white`
-                : { color: colors.textSecondary },
-            ]}
-          >
-            {isRTL ? 'المرتجعات' : 'My Returns'}
-          </Text>
-
-          <View
-            style={[
-              tw`px-1.5 py-0.2 rounded-full ml-1.5`,
-              mainTab === 'returns'
-                ? { backgroundColor: colors.primary }
-                : { backgroundColor: colors.softSurface },
-            ]}
-          >
-            <Text
-              style={[
-                tw`text-[10px] font-black`,
-                mainTab === 'returns'
-                  ? tw`text-white`
-                  : { color: colors.textSecondary },
-              ]}
-            >
-              {buyerReturns.length}
-            </Text>
-          </View>
         </TouchableOpacity>
       </View>
 
-      {/* Returns Tab */}
-      {mainTab === 'returns' ? (
+      {/* Collapsible Inline Search Bar */}
+      {searchOpen && (
+        <View style={[styles.inlineSearchBar, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <MaterialCommunityIcons name="magnify" size={19} color={colors.textMuted} />
+          <TextInput
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder={t('orders.searchOrdersPlaceholder', 'ابحث برقم الطلب أو اسم المنتج...')}
+            placeholderTextColor={colors.textMuted}
+            style={[styles.inlineSearchInput, { textAlign: isRTL ? 'right' : 'left' }]}
+            autoFocus
+          />
+        </View>
+      )}
+
+      {/* ─── 1. 3-Tab Segmented Switcher (الجارية | المكتملة | المرتجعة) ─── */}
+      <View style={[styles.segmentTrack, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+        {[
+          { key: 'active', label: t('orders.tabActive', 'الجارية') },
+          { key: 'completed', label: t('orders.tabCompleted', 'المكتملة') },
+          { key: 'returned', label: t('orders.tabReturned', 'المرتجعة') },
+        ].map((tab) => {
+          const isSelected = activeTab === tab.key;
+          return (
+            <TouchableOpacity
+              key={tab.key}
+              accessible={true}
+              accessibilityRole="button"
+              activeOpacity={0.8}
+              onPress={() => setActiveTab(tab.key)}
+              style={[styles.segmentBtn, isSelected && styles.segmentBtnActive]}
+            >
+              <Text style={[styles.segmentText, isSelected && styles.segmentTextActive]}>
+                {tab.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {/* ─── 2. Orders List ─── */}
+      {loading && !refreshing ? (
+        <View style={styles.loadingWrap}>
+          <StoreLoader />
+        </View>
+      ) : (
         <FlatList
-          data={buyerReturns}
-          keyExtractor={(ret) => `buyer-return-${ret.id}`}
-          initialNumToRender={8}
-          maxToRenderPerBatch={8}
-          windowSize={5}
-          removeClippedSubviews={Platform.OS === 'android'}
-          contentContainerStyle={{
-            padding: 12,
-            paddingBottom: floatingNavClearance,
-          }}
+          data={filteredOrders}
+          keyExtractor={(item) => `order-${item.id}`}
+          renderItem={renderOrderCard}
           showsVerticalScrollIndicator={false}
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: floatingNavClearance },
+          ]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              onRefresh={handlePullToRefresh}
+              onRefresh={() => fetchOrders(true)}
               colors={[colors.primary]}
             />
           }
-          ListHeaderComponent={
-            <View
-              style={[
-                tw`p-3.5 rounded-2xl mb-3 flex-row items-start border`,
-                {
-                  backgroundColor: colors.goldSoft,
-                  borderColor: colors.goldBorder,
-                },
-              ]}
-            >
-              <MaterialCommunityIcons
-                name="shield-check"
-                size={20}
-                color={colors.gold}
-                style={isRTL ? tw`ml-2 mt-0.5` : tw`mr-2 mt-0.5`}
-              />
-
-              <View style={tw`flex-1`}>
-                <Text style={tw`text-xs font-bold text-slate-900`}>
-                  {isRTL
-                    ? 'حماية المستهلك المصري (القانون 181/2018)'
-                    : 'Egyptian Consumer Protection Law 181/2018'}
-                </Text>
-
-                <Text
-                  style={tw`text-[11px] text-slate-700 mt-0.5 leading-relaxed`}
-                >
-                  {isRTL
-                    ? 'يحق لك استرجاع المنتجات خلال 14 يوماً من الاستلام في حال وجود عيب. يتم قيد المبلغ في محفظتك الإلكترونية تلقائياً فور موافقة التاجر.'
-                    : 'You have a 14-day return window. Refunds are credited to your store wallet upon seller approval.'}
-                </Text>
+          ListEmptyComponent={() => (
+            <View style={styles.emptyBox}>
+              <View style={styles.emptyIconCircle}>
+                <MaterialCommunityIcons
+                  name="clipboard-text-outline"
+                  size={38}
+                  color={colors.primary}
+                />
               </View>
-            </View>
-          }
-          ListEmptyComponent={
-            <View
-              style={[
-                tw`bg-white rounded-2xl p-8 items-center border border-slate-200 mt-2`,
-                cardShadow,
-              ]}
-            >
-              <MaterialCommunityIcons
-                name="keyboard-return"
-                size={48}
-                color={themeHex('#CBD5E1')}
-              />
-
-              <Text
-                style={tw`text-sm font-bold text-slate-700 mt-2 text-center`}
-              >
-                {isRTL
-                  ? 'لا توجد لديك طلبات استرجاع حالية'
-                  : 'No return requests yet'}
+              <Text style={styles.emptyTitle}>
+                {activeTab === 'active'
+                  ? t('orders.emptyActiveTitle', 'لا توجد طلبات جارية حالياً')
+                  : activeTab === 'completed'
+                    ? t('orders.emptyCompletedTitle', 'لا توجد طلبات مكتملة بعد')
+                    : t('orders.emptyReturnedTitle', 'لا توجد طلبات مرتجعة')}
               </Text>
-
-              <Text
-                style={tw`text-xs text-slate-400 mt-1 text-center`}
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                onPress={() => navigation.navigate('Catalog')}
+                style={styles.browseBtn}
+                activeOpacity={0.85}
               >
-                {isRTL
-                  ? 'يمكنك طلب استرجاع أي منتج تم تسليمه خلال 14 يوماً من تبويب طلباتي.'
-                  : 'You can request returns for delivered items within 14 days from My Orders.'}
-              </Text>
+                <Text style={styles.browseBtnText}>{t('cart.browseCatalog')}</Text>
+              </TouchableOpacity>
             </View>
-          }
-          renderItem={({ item: ret }) => {
-            const isPending = ret.status === 'Pending';
-            const isApproved = ret.status === 'Approved';
-
-            const badgeBg = isPending
-              ? colors.warningSoft
-              : isApproved
-                ? colors.successSoft
-                : colors.dangerSoft;
-
-            const badgeText = isPending
-              ? colors.goldText
-              : isApproved
-                ? colors.success
-                : colors.danger;
-
-            return (
-              <View
-                style={[
-                  tw`rounded-2xl p-4 mb-3 border`,
-                  { backgroundColor: colors.cardBg, borderColor: colors.border },
-                  cardShadow,
-                ]}
-              >
-                <View
-                  style={[
-                    tw`flex-row justify-between items-center mb-2.5 pb-2 border-b`,
-                    { borderBottomColor: colors.border },
-                  ]}
-                >
-                  <View style={tw`flex-row items-center`}>
-                    <Text style={tw`text-xs font-black text-slate-900`}>
-                      {isRTL ? `طلب إرجاع #${ret.id}` : `Return #${ret.id}`}
-                    </Text>
-
-                    <Text style={tw`text-slate-400 mx-1.5`}>•</Text>
-
-                    <Text style={tw`text-[11px] text-slate-500`}>
-                      {isRTL ? `طلب #${ret.orderId}` : `Order #${ret.orderId}`}
-                    </Text>
-                  </View>
-
-                  <View
-                    style={[
-                      tw`px-2.5 py-0.5 rounded-full`,
-                      { backgroundColor: badgeBg },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        tw`text-[10px] font-bold`,
-                        { color: badgeText },
-                      ]}
-                    >
-                      {getReturnStatusLabel(ret.status, t)}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={tw`mb-2`}>
-                  <Text style={tw`text-sm font-bold text-slate-900`}>
-                    {ret.productName}
-                  </Text>
-
-                  <Text style={tw`text-xs text-slate-500 mt-0.5`}>
-                    {isRTL ? 'الكمية: ' : 'Qty: '}
-                    {ret.quantity} •{' '}
-                    <Text style={tw`font-black text-emerald-600`}>
-                      {formatCurrency(ret.refundAmount)}
-                    </Text>
-                  </Text>
-                </View>
-
-                <View
-                  style={tw`bg-slate-50 p-2.5 rounded-xl border border-slate-100`}
-                >
-                  <Text style={tw`text-xs text-slate-700`}>
-                    <Text style={tw`font-bold`}>
-                      {isRTL ? 'سبب الإرجاع: ' : 'Reason: '}
-                    </Text>
-                    {ret.reason}
-                  </Text>
-
-                  {ret.sellerNote ? (
-                    <Text
-                      style={[tw`text-xs mt-1 pt-1 border-t`, { color: colors.primary, borderTopColor: colors.border }]}
-                    >
-                      <Text style={tw`font-bold`}>
-                        {isRTL ? 'رد التاجر: ' : 'Seller Note: '}
-                      </Text>
-                      {ret.sellerNote}
-                    </Text>
-                  ) : null}
-                </View>
-              </View>
-            );
-          }}
-        />
-      ) : (
-        <>
-          {/* Status Filter Tabs */}
-          <View
-            style={tw`py-2.5 px-3 bg-white border-b border-gray-100`}
-          >
-            <FlatList
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              data={filterOptions}
-              keyExtractor={(item) => item.key}
-              renderItem={({ item }) => {
-                const isSelected = activeFilter === item.key;
-
-                return (
-                  <TouchableOpacity
-                    accessible
-                    accessibilityRole="button"
-                    onPress={() => setActiveFilter(item.key)}
-                    style={[
-                      tw`px-3.5 py-1.5 rounded-full mr-2 border`,
-                      isSelected
-                        ? {
-                          backgroundColor: colors.primary,
-                          borderColor: colors.primary,
-                        }
-                        : {
-                          backgroundColor: colors.screenBg,
-                          borderColor: colors.border,
-                        },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        tw`text-xs font-bold`,
-                        {
-                          color: isSelected
-                            ? colors.white
-                            : colors.textPrimary,
-                        },
-                      ]}
-                    >
-                      {item.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              }}
-            />
-          </View>
-
-          {/* Orders List */}
-          <FlatList
-            data={filteredOrders}
-            keyExtractor={(item) => `buyer-order-${item.id}`}
-            initialNumToRender={8}
-            maxToRenderPerBatch={8}
-            windowSize={5}
-            removeClippedSubviews={Platform.OS === 'android'}
-            contentContainerStyle={{
-              padding: 12,
-              paddingBottom: floatingNavClearance,
-            }}
-            showsVerticalScrollIndicator={false}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={handlePullToRefresh}
-                colors={[colors.primary]}
-              />
-            }
-            renderItem={({ item }) => {
-              const shipmentsList = Array.isArray(item.shipments)
-                ? item.shipments
-                : [];
-
-              const itemsList = Array.isArray(item.items)
-                ? item.items
-                : [];
-
-              // Define order status variables in renderItem scope.
-              // These variables are available to every section below.
-              const isCancelled = item.status === 'Cancelled';
-
-              const canCancel =
-                !isCancelled &&
-                item.status !== 'Delivered' &&
-                item.status !== 'Completed' &&
-                shipmentsList.length > 0 &&
-                shipmentsList.every(
-                  (s) =>
-                    s.status === 'Created' ||
-                    s.status === 'Pending'
-                );
-
-              const isFocused =
-                route?.params?.orderId &&
-                parseInt(route.params.orderId, 10) === item.id;
-
-              return (
-                <View
-                  style={[
-                    cardShadow,
-                    tw`rounded-2xl p-4 mb-3 border`,
-                    {
-                      backgroundColor: colors.cardBg,
-                      borderColor: isFocused
-                        ? colors.primary
-                        : colors.border,
-                      borderWidth: isFocused ? 2 : 1,
-                    },
-                  ]}
-                >
-                  {/* Header: Order Number + Status */}
-                  <View
-                    style={[
-                      tw`flex-row items-center justify-between pb-2.5 mb-2.5 border-b`,
-                      { borderColor: 'rgba(0,0,0,0.06)' },
-                    ]}
-                  >
-                    <View style={tw`flex-row items-center`}>
-                      <View
-                        style={[
-                          tw`w-8 h-8 rounded-xl items-center justify-center`,
-                          { backgroundColor: 'rgba(200, 16, 46, 0.08)' },
-                        ]}
-                      >
-                        <MaterialCommunityIcons
-                          name="receipt-text-outline"
-                          size={18}
-                          color={colors.primary}
-                        />
-                      </View>
-
-                      <View style={isRTL ? tw`mr-2` : tw`ml-2`}>
-                        <Text
-                          style={[
-                            tw`font-extrabold text-base`,
-                            { color: colors.textPrimary },
-                          ]}
-                        >
-                          {t('orders.orderNumber', { id: item.id })}
-                        </Text>
-                        <Text
-                          style={[
-                            tw`text-[11px]`,
-                            { color: colors.textSecondary },
-                          ]}
-                        >
-                          {formatDate(item.createdAt)}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <OrderStatusBadge status={item.status} />
-                  </View>
-
-                  {/* Summary & Delivery Metadata */}
-                  <View
-                    style={[
-                      tw`flex-row items-center flex-wrap gap-2 mb-2 px-2.5 py-1.5 rounded-xl`,
-                      { backgroundColor: colors.screenBg || '#F8FAFC' },
-                    ]}
-                  >
-                    {/* Item count badge */}
-                    <View style={tw`flex-row items-center`}>
-                      <MaterialCommunityIcons
-                        name="shopping-outline"
-                        size={13}
-                        color={colors.textSecondary}
-                        style={isRTL ? tw`ml-1` : tw`mr-1`}
-                      />
-                      <Text style={[tw`text-[11px] font-semibold`, { color: colors.textSecondary }]}>
-                        {itemsList.length > 0
-                          ? `${itemsList.reduce((sum, it) => sum + (it.quantity || 1), 0)} ${isRTL ? 'منتجات' : 'items'}`
-                          : (isRTL ? 'منتج واحد' : '1 item')}
-                      </Text>
-                    </View>
-
-                    <Text style={[tw`text-[11px]`, { color: colors.border }]}>•</Text>
-
-                    {/* Delivery Destination */}
-                    <View style={tw`flex-row items-center flex-1`}>
-                      <MaterialCommunityIcons
-                        name={item.deliveryMethod === 'Courier' ? 'truck-delivery-outline' : 'map-marker-radius-outline'}
-                        size={13}
-                        color={colors.textSecondary}
-                        style={isRTL ? tw`ml-1` : tw`mr-1`}
-                      />
-                      <Text
-                        numberOfLines={1}
-                        style={[
-                          tw`text-[11px] flex-1`,
-                          {
-                            color: colors.textSecondary,
-                            textAlign: isRTL ? 'right' : 'left',
-                          },
-                        ]}
-                      >
-                        {item.deliveryMethod === 'Courier'
-                          ? `${item.governorate || ''}، ${item.city || ''} (${formatEgyptianPhone(item.recipientPhone)})`
-                          : `${isRTL ? 'فرع بوسطة' : 'Bosta Branch'}: ${item.pickupPointId || item.city}`}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* Per-Seller Shipments Section */}
-                  {shipmentsList.length > 0 ? (
-                    <View style={tw`mt-3 pt-2.5 border-t border-gray-100`}>
-                      <Text
-                        style={[
-                          tw`text-xs font-bold mb-2`,
-                          {
-                            color: colors.primary,
-                            textAlign: isRTL ? 'right' : 'left',
-                          },
-                        ]}
-                      >
-                        {t('orders.shipmentsCount', {
-                          count: shipmentsList.length,
-                        })}
-                        :
-                      </Text>
-
-                      {shipmentsList.map((shipment) => (
-                        <View
-                          key={`order-${item.id}-shipment-${shipment.id}`}
-                          style={[
-                            tw`p-3 rounded-xl border mb-2`,
-                            {
-                              borderColor: colors.border,
-                              backgroundColor: colors.screenBg,
-                            },
-                          ]}
-                        >
-                          <View
-                            style={tw`flex-row items-center justify-between mb-1.5`}
-                          >
-                            <View style={tw`flex-row items-center`}>
-                              <MaterialCommunityIcons
-                                name="package-variant-closed"
-                                size={16}
-                                color={colors.primary}
-                              />
-
-                              <Text
-                                style={[
-                                  tw`font-bold text-xs ${isRTL ? 'mr-1.5' : 'ml-1.5'
-                                    }`,
-                                  { color: colors.textPrimary },
-                                ]}
-                              >
-                                {t('orders.shipment', {
-                                  id: shipment.id,
-                                  seller:
-                                    shipment.sellerName ||
-                                    shipment.sellerId,
-                                })}
-                              </Text>
-                            </View>
-
-                            <OrderStatusBadge status={shipment.status} />
-                          </View>
-
-                          {Boolean(shipment.trackingNumber && shipment.trackingNumber.trim()) && (
-                            <View
-                              style={[
-                                tw`flex-row items-center my-1.5 px-2.5 py-1 rounded-lg border`,
-                                {
-                                  backgroundColor: 'rgba(2, 132, 199, 0.08)',
-                                  borderColor: 'rgba(2, 132, 199, 0.25)',
-                                },
-                              ]}
-                            >
-                              <MaterialCommunityIcons
-                                name="barcode-scan"
-                                size={14}
-                                color={themeHex('#0284C7')}
-                                style={isRTL ? tw`ml-1.5` : tw`mr-1.5`}
-                              />
-                              <Text
-                                style={[
-                                  tw`text-[11px] font-mono font-bold`,
-                                  { color: themeHex('#0369A1') },
-                                ]}
-                              >
-                                {t('orders.tracking', {
-                                  number: shipment.trackingNumber,
-                                })}
-                              </Text>
-                            </View>
-                          )}
-
-                          <Text
-                            style={[
-                              tw`text-[11px] mt-0.5`,
-                              {
-                                color: colors.textSecondary,
-                                textAlign: isRTL ? 'right' : 'left',
-                              },
-                            ]}
-                          >
-                            {t('orders.eta', {
-                              min: shipment.etaMinDays || 1,
-                              max: shipment.etaMaxDays || 3,
-                            })}{' '}
-                            •{' '}
-                            {t('orders.deliveryCost', {
-                              cost: formatCurrency(shipment.deliveryCost),
-                            })}
-                          </Text>
-
-                          {shipment.codAmount > 0 && (
-                            <Text
-                              style={[
-                                tw`text-xs font-bold mt-1`,
-                                {
-                                  color: colors.primary,
-                                  textAlign: isRTL ? 'right' : 'left',
-                                },
-                              ]}
-                            >
-                              {t('orders.codLabel', {
-                                amount: formatCurrency(shipment.codAmount),
-                              })}
-                            </Text>
-                          )}
-
-                          {Boolean(shipment.returnReason && shipment.returnReason.trim()) && (
-                            <View
-                              style={[
-                                tw`mt-1.5 p-1.5 rounded-lg`,
-                                { backgroundColor: colors.dangerSoft },
-                              ]}
-                            >
-                              <Text
-                                style={[
-                                  tw`text-[11px] font-semibold`,
-                                  { color: colors.discount },
-                                ]}
-                              >
-                                {isRTL
-                                  ? 'سبب الإرجاع: '
-                                  : 'Return Reason: '}
-                                {shipment.returnReason === 'RefusedByBuyer'
-                                  ? isRTL
-                                    ? 'تم رفض الاستلام من المشتري'
-                                    : 'Delivery Refused by Buyer'
-                                  : shipment.returnReason}
-                              </Text>
-                            </View>
-                          )}
-
-                          {/* Delivered Shipment Actions */}
-                          {shipment.status === 'Delivered' && (
-                            <View
-                              style={tw`mt-2 pt-2 border-t border-gray-100 flex-row items-center justify-between`}
-                            >
-                              <TouchableOpacity
-                                accessible
-                                accessibilityRole="button"
-                                activeOpacity={0.7}
-                                onPress={() => {
-                                  const firstItem =
-                                    itemsList.find(
-                                      (it) => it.shipmentId === shipment.id
-                                    ) || itemsList[0];
-
-                                  if (firstItem) {
-                                    setSelectedReviewProduct({
-                                      id: firstItem.productId,
-                                      name:
-                                        firstItem.productName ||
-                                        t('nav.catalog'),
-                                    });
-
-                                    setShowReviewModal(true);
-                                  }
-                                }}
-                                style={[
-                                  tw`flex-1 flex-row items-center justify-center py-2 px-2 rounded-lg border ${isRTL ? 'ml-1.5' : 'mr-1.5'
-                                    }`,
-                                  {
-                                    borderColor: colors.gold,
-                                    backgroundColor: colors.goldSoft,
-                                  },
-                                ]}
-                              >
-                                <MaterialCommunityIcons
-                                  name="star"
-                                  size={16}
-                                  color={colors.gold}
-                                  style={isRTL ? tw`ml-1` : tw`mr-1`}
-                                />
-
-                                <Text
-                                  style={[
-                                    tw`text-xs font-bold`,
-                                    { color: colors.gold },
-                                  ]}
-                                >
-                                  {t('product.writeReview')}
-                                </Text>
-                              </TouchableOpacity>
-
-                              {isWithin14Days(
-                                shipment.deliveredAt,
-                                item.createdAt
-                              ) && (
-                                  <TouchableOpacity
-                                    accessible
-                                    accessibilityRole="button"
-                                    activeOpacity={0.7}
-                                    onPress={() => {
-                                      const firstItem =
-                                        itemsList.find(
-                                          (it) =>
-                                            it.shipmentId === shipment.id
-                                        ) || itemsList[0];
-
-                                      if (firstItem) {
-                                        handleOpenReturnModal(firstItem);
-                                      }
-                                    }}
-                                    style={[
-                                      tw`flex-1 flex-row items-center justify-center py-2 px-2 rounded-lg border ${isRTL ? 'mr-1.5' : 'ml-1.5'
-                                        }`,
-                                      {
-                                        borderColor: colors.primary,
-                                        backgroundColor: colors.primarySoft,
-                                      },
-                                    ]}
-                                  >
-                                    <MaterialCommunityIcons
-                                      name="keyboard-return"
-                                      size={16}
-                                      color={colors.primary}
-                                      style={isRTL ? tw`ml-1` : tw`mr-1`}
-                                    />
-
-                                    <Text
-                                      style={[
-                                        tw`text-xs font-bold`,
-                                        { color: colors.primary },
-                                      ]}
-                                    >
-                                      {t('orders.requestReturn')}
-                                    </Text>
-                                  </TouchableOpacity>
-                                )}
-                            </View>
-                          )}
-                        </View>
-                      ))}
-                    </View>
-                  ) : (
-                    /* Fallback if no shipments parsed */
-                    <View
-                      style={[
-                        tw`border-t border-b border-gray-100 py-2.5 my-2`,
-                      ]}
-                    >
-                      {itemsList.map((orderItem, idx) => (
-                        <View
-                          key={`order-it-${orderItem.productId || idx
-                            }-${idx}`}
-                          style={tw`flex-row items-center justify-between py-1`}
-                        >
-                          <Text
-                            numberOfLines={1}
-                            style={[
-                              tw`flex-1 text-sm ${isRTL ? 'ml-2' : 'mr-2'
-                                }`,
-                              { color: colors.textPrimary },
-                            ]}
-                          >
-                            {`${orderItem.productName || t('nav.catalog')
-                              } × ${orderItem.quantity}`}
-                          </Text>
-
-                          <Text
-                            style={[
-                              tw`text-sm font-semibold`,
-                              { color: colors.textPrimary },
-                            ]}
-                          >
-                            {formatCurrency(
-                              (orderItem.unitPrice || 0) *
-                              (orderItem.quantity || 1)
-                            )}
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
-                  )}
-
-                  {/* Total Row & Actions */}
-                  <View
-                    style={[
-                      tw`mt-2 pt-2.5 border-t`,
-                      { borderColor: 'rgba(0,0,0,0.06)' },
-                    ]}
-                  >
-                    {/* Grand Total */}
-                    <View style={tw`flex-row items-center justify-between mb-2.5`}>
-                      <Text
-                        style={[
-                          tw`text-xs font-semibold`,
-                          { color: colors.textSecondary },
-                        ]}
-                      >
-                        {t('checkout.grandTotal')}:
-                      </Text>
-
-                      <Text
-                        style={[
-                          tw`text-base font-black`,
-                          { color: colors.primary },
-                        ]}
-                      >
-                        {formatCurrency(item.totalAmount)}
-                      </Text>
-                    </View>
-
-                    {/* Action Buttons Row */}
-                    <View style={[tw`flex-row items-center justify-end flex-wrap gap-2`]}>
-                      {/* Cancel Order Button */}
-                      {canCancel && (
-                        <TouchableOpacity
-                          accessible
-                          accessibilityRole="button"
-                          onPress={() => handlePromptCancel(item)}
-                          disabled={cancellingOrderId === item.id}
-                          style={[
-                            tw`px-3 py-1.5 rounded-xl border flex-row items-center`,
-                            {
-                              borderColor: themeHex('#FCA5A5'),
-                              backgroundColor: themeHex('#FEF2F2'),
-                            },
-                          ]}
-                        >
-                          {cancellingOrderId === item.id ? (
-                            <ActivityIndicator
-                              size="small"
-                              color={themeHex('#DC2626')}
-                            />
-                          ) : (
-                            <>
-                              <MaterialCommunityIcons
-                                name="close-circle-outline"
-                                size={15}
-                                color={themeHex('#DC2626')}
-                                style={isRTL ? tw`ml-1` : tw`mr-1`}
-                              />
-
-                              <Text
-                                style={tw`text-xs font-bold text-red-600`}
-                              >
-                                {t('orders.cancelOrder')}
-                              </Text>
-                            </>
-                          )}
-                        </TouchableOpacity>
-                      )}
-
-                      {/* Buyer Confirmation Button */}
-                      {!isCancelled &&
-                        (item.isBuyerConfirmed ? (
-                          <View
-                            style={tw`px-2.5 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 flex-row items-center`}
-                          >
-                            <MaterialCommunityIcons
-                              name="check-decagram"
-                              size={15}
-                              color={themeHex('#059669')}
-                              style={isRTL ? tw`ml-1` : tw`mr-1`}
-                            />
-
-                            <Text
-                              style={tw`text-xs font-bold text-emerald-800`}
-                            >
-                              {t('orders.confirmed')}
-                            </Text>
-                          </View>
-                        ) : (
-                          <TouchableOpacity
-                            accessible
-                            accessibilityRole="button"
-                            onPress={() => handleConfirmOrder(item.id)}
-                            disabled={confirmingOrderId === item.id}
-                            style={tw`px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-600 flex-row items-center shadow-xs`}
-                          >
-                            {confirmingOrderId === item.id ? (
-                              <ActivityIndicator
-                                size="small"
-                                color="#FFFFFF"
-                              />
-                            ) : (
-                              <>
-                                <MaterialCommunityIcons
-                                  name="check-circle-outline"
-                                  size={15}
-                                  color="#FFFFFF"
-                                  style={isRTL ? tw`ml-1` : tw`mr-1`}
-                                />
-
-                                <Text
-                                  style={tw`text-xs font-bold text-white`}
-                                >
-                                  {t('orders.confirmOrder')}
-                                </Text>
-                              </>
-                            )}
-                          </TouchableOpacity>
-                        ))}
-
-                      {/* Invoice Button */}
-                      <TouchableOpacity
-                        accessible
-                        accessibilityRole="button"
-                        onPress={() => setInvoiceOrder(item)}
-                        style={tw`px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 flex-row items-center`}
-                      >
-                        <MaterialCommunityIcons
-                          name="receipt-text-outline"
-                          size={15}
-                          color={colors.textDark}
-                          style={isRTL ? tw`ml-1` : tw`mr-1`}
-                        />
-
-                        <Text
-                          style={tw`text-xs font-bold text-slate-700`}
-                        >
-                          {t('invoice.title')}
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                </View>
-              );
-            }}
-          />
-        </>
-      )}
-
-      {/* Review Modal */}
-      {selectedReviewProduct && (
-        <ReviewModal
-          visible={showReviewModal}
-          productId={selectedReviewProduct.id}
-          productName={selectedReviewProduct.name}
-          onClose={() => {
-            setShowReviewModal(false);
-            setSelectedReviewProduct(null);
-          }}
-          onReviewSubmitted={() => {
-            fetchOrders(false);
-          }}
+          )}
         />
       )}
 
-      {/* 14-Day Post-Delivery Return Modal */}
+      {/* Modals */}
+      <ReviewModal
+        visible={showReviewModal}
+        productId={selectedReviewProduct?.id}
+        productName={selectedReviewProduct?.name}
+        onClose={() => {
+          setShowReviewModal(false);
+          setSelectedReviewProduct(null);
+        }}
+        onReviewSubmitted={() => {
+          setShowReviewModal(false);
+          setSelectedReviewProduct(null);
+          fetchOrders(true);
+        }}
+      />
+
       <ReturnRequestModal
         visible={returnModalVisible}
         item={selectedReturnItem}
@@ -1442,11 +745,12 @@ export default function MyOrdersScreen({ route, navigation }) {
           setSelectedReturnItem(null);
         }}
         onSuccess={() => {
-          fetchOrders(false);
+          setReturnModalVisible(false);
+          setSelectedReturnItem(null);
+          fetchOrders(true);
         }}
       />
 
-      {/* Invoice Summary Modal */}
       <OrderDetailsModal
         visible={invoiceOrder !== null}
         order={invoiceOrder}
@@ -1455,3 +759,363 @@ export default function MyOrdersScreen({ route, navigation }) {
     </View>
   );
 }
+
+const styles = createThemedStyles((c, isDark) => ({
+  root: {
+    flex: 1,
+    backgroundColor: c.screenBg,
+  },
+  topHeaderBar: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingBottom: 12,
+  },
+  topHeaderStart: {
+    alignItems: 'center',
+    gap: 10,
+  },
+  topHeaderTitle: {
+    fontSize: 24,
+    fontWeight: '900',
+    color: c.textPrimary,
+  },
+  countPill: {
+    minWidth: 26,
+    height: 24,
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    backgroundColor: c.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  countPillText: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: c.primary,
+  },
+  searchCircleBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: c.cardBg,
+    borderWidth: 1,
+    borderColor: c.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...Platform.select({
+      ios: {
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: isDark ? 0.2 : 0.05,
+        shadowRadius: 5,
+      },
+      android: { elevation: 2 },
+      default: {},
+    }),
+  },
+  inlineSearchBar: {
+    alignItems: 'center',
+    backgroundColor: c.cardBg,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: c.border,
+    marginHorizontal: 16,
+    marginBottom: 12,
+    paddingHorizontal: 12,
+    height: 44,
+    gap: 8,
+  },
+  inlineSearchInput: {
+    flex: 1,
+    fontSize: 13.5,
+    color: c.textPrimary,
+  },
+  segmentTrack: {
+    backgroundColor: isDark ? c.cardBg : c.primarySoft,
+    borderWidth: isDark ? 1 : 0,
+    borderColor: c.border,
+    borderRadius: 999,
+    padding: 4,
+    marginHorizontal: 16,
+    marginBottom: 14,
+  },
+  segmentBtn: {
+    flex: 1,
+    height: 38,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  segmentBtnActive: {
+    backgroundColor: isDark ? c.softSurface : c.cardBg,
+    borderWidth: isDark ? 1 : 0,
+    borderColor: c.subtleBorder,
+    ...Platform.select({
+      ios: {
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: isDark ? 0.25 : 0.06,
+        shadowRadius: 5,
+      },
+      android: { elevation: 2 },
+      default: {},
+    }),
+  },
+  segmentText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: c.textSecondary,
+  },
+  segmentTextActive: {
+    color: isDark ? c.primary : c.textPrimary,
+    fontWeight: '800',
+  },
+  loadingWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  listContent: {
+    paddingHorizontal: 16,
+    gap: 14,
+  },
+  orderCard: {
+    backgroundColor: c.cardBg,
+    borderRadius: 22,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: c.border,
+    ...Platform.select({
+      ios: {
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: isDark ? 0.22 : 0.05,
+        shadowRadius: 8,
+      },
+      android: { elevation: 2 },
+      default: {},
+    }),
+  },
+  cardTopRow: {
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  orderCodeText: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: c.textPrimary,
+  },
+  orderDateText: {
+    fontSize: 12,
+    color: c.textMuted,
+    marginTop: 2,
+  },
+  statusPill: {
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  statusPillText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
+  cardDivider: {
+    height: 1,
+    backgroundColor: c.border,
+    marginVertical: 12,
+    opacity: 0.75,
+  },
+  productRow: {
+    alignItems: 'center',
+  },
+  thumbsGroup: {
+    gap: 8,
+  },
+  thumbBox: {
+    width: 56,
+    height: 56,
+    borderRadius: 14,
+    backgroundColor: c.softSurface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 6,
+    overflow: 'hidden',
+  },
+  thumbImage: {
+    width: '100%',
+    height: '100%',
+  },
+  productInfoCol: {
+    flex: 1,
+  },
+  infoRtl: {
+    marginRight: 12,
+  },
+  infoLtr: {
+    marginLeft: 12,
+  },
+  productTitle: {
+    fontSize: 14.5,
+    fontWeight: '800',
+    color: c.textPrimary,
+  },
+  productSub: {
+    fontSize: 12,
+    color: c.textSecondary,
+    marginTop: 2,
+  },
+  orderPrice: {
+    fontSize: 15.5,
+    fontWeight: '900',
+    color: c.textPrimary,
+    marginTop: 4,
+  },
+  progressSection: {
+    marginTop: 14,
+  },
+  progressTrack: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: isDark ? c.border : c.primarySoft,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    width: '72%',
+    height: '100%',
+    borderRadius: 3,
+    backgroundColor: c.primary,
+  },
+  etaText: {
+    fontSize: 12,
+    color: c.textSecondary,
+    marginTop: 6,
+  },
+  actionsRow: {
+    gap: 10,
+    marginTop: 14,
+  },
+  actionBtn: {
+    flex: 1,
+    height: 42,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  actionBtnPrimary: {
+    backgroundColor: c.primaryCta,
+  },
+  actionBtnSoft: {
+    backgroundColor: c.primarySoft,
+  },
+  actionBtnOutline: {
+    backgroundColor: isDark ? c.inputBg : c.cardBg,
+    borderWidth: 1,
+    borderColor: c.border,
+  },
+  actionBtnText: {
+    fontSize: 13.5,
+    fontWeight: '800',
+  },
+  actionBtnTextPrimary: {
+    color: '#FFFFFF',
+  },
+  actionBtnTextSoft: {
+    color: c.primary,
+  },
+  actionBtnTextOutline: {
+    color: c.textPrimary,
+  },
+  secondaryRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: c.border,
+  },
+  confirmInlineText: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: c.primary,
+  },
+  cancelInlineText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: c.danger,
+  },
+  // Empty & Guest states
+  emptyBox: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 54,
+    paddingHorizontal: 24,
+  },
+  emptyIconCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: c.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: c.textPrimary,
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  browseBtn: {
+    backgroundColor: c.primary,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 14,
+  },
+  browseBtnText: {
+    color: '#FFFFFF',
+    fontSize: 13.5,
+    fontWeight: '800',
+  },
+  guestContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 28,
+  },
+  guestIconCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: c.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  guestTitle: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: c.textPrimary,
+    marginBottom: 6,
+  },
+  guestSub: {
+    fontSize: 13.5,
+    color: c.textSecondary,
+    textAlign: 'center',
+    lineHeight: 20,
+    marginBottom: 20,
+  },
+  guestSignInBtn: {
+    backgroundColor: c.primary,
+    paddingHorizontal: 28,
+    paddingVertical: 13,
+    borderRadius: 999,
+  },
+  guestSignInText: {
+    color: '#FFFFFF',
+    fontSize: 14.5,
+    fontWeight: '800',
+  },
+}));

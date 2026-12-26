@@ -1,99 +1,86 @@
-import tw from '../../theme/tw';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
   FlatList,
+  ScrollView,
   TouchableOpacity,
+  TextInput,
   Alert,
   ActivityIndicator,
   RefreshControl,
-  Platform,
   Modal,
-  ScrollView,
+  Platform,
+  StatusBar,
   I18nManager,
 } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
+import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useIsFocused } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getSellerShipments, updateShipmentStatus } from '../../api/shipmentsApi';
 import { getSellerReturns, resolveReturn } from '../../api/returnsApi';
-import OrderStatusBadge from '../../components/OrderStatusBadge';
 import { formatCurrency } from '../../utils/currency';
-import { colors } from '../../theme/colors';
-import { shadows } from '../../theme/shadows';
-import AnimatedPressable from '../../components/common/AnimatedPressable';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { getImageUrl } from '../../utils/imageUrl';
+import { colors, createThemedStyles } from '../../theme/colors';
 import { useTheme } from '../../context/ThemeContext';
 import StoreLoader from '../../components/common/StoreLoader';
-import { themeHex } from '../../theme/colors';
 
-const cardShadow = shadows.cardElevated;
-
-const formatDate = (isoString, isRTL) => {
+const formatShortDate = (isoString, isRTL) => {
   if (!isoString) return '';
   try {
     const d = new Date(isoString);
     if (Number.isNaN(d.getTime())) return isoString;
-    return d.toLocaleDateString(isRTL ? 'ar-EG' : 'en-US', {
-      year: 'numeric',
+    return d.toLocaleDateString(isRTL ? 'ar-EG' : 'en-EG', {
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
     });
-  } catch (e) {
+  } catch {
     return isoString;
   }
 };
 
-export default function SellerOrdersScreen({ route }) {
-  useTheme();
+export default function SellerOrdersScreen() {
+  const { isDark } = useTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
-  const isFocused = useIsFocused();
   const isRTL = i18n.language?.startsWith('ar');
+  const rowDirection = isRTL !== I18nManager.isRTL ? 'row-reverse' : 'row';
+  const startAlign = isRTL !== I18nManager.isRTL ? 'flex-end' : 'flex-start';
+  const isFocused = useIsFocused();
   const floatingNavClearance = 64 + Math.max(insets.bottom, Platform.OS === 'android' ? 14 : 10) + 16;
 
   const [shipments, setShipments] = useState([]);
   const [returnsList, setReturnsList] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [waybillShipment, setWaybillShipment] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [activeFilter, setActiveFilter] = useState('Created'); // 'Created' | 'InTransit' | 'Delivered' | 'ReturnRequests'
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [updatingId, setUpdatingId] = useState(null);
   const [resolvingReturnId, setResolvingReturnId] = useState(null);
-  const [activeFilter, setActiveFilter] = useState(route?.params?.initialFilter || 'All');
-
-  useEffect(() => {
-    if (route?.params?.initialFilter) {
-      const id = setTimeout(() => {
-        setActiveFilter(route.params.initialFilter);
-      }, 0);
-      return () => clearTimeout(id);
-    }
-  }, [route?.params?.initialFilter]);
+  const [selectedShipment, setSelectedShipment] = useState(null);
 
   const fetchShipments = useCallback(async (isPull = false) => {
     try {
       if (isPull) setRefreshing(true);
-      else setLoading(true);
-
       const [shipRes, retRes] = await Promise.allSettled([
         getSellerShipments(),
         getSellerReturns(),
       ]);
 
       if (shipRes.status === 'fulfilled') {
-        const list = Array.isArray(shipRes.value?.data) ? shipRes.value.data : [];
-        setShipments(list);
+        setShipments(Array.isArray(shipRes.value?.data) ? shipRes.value.data : []);
       }
       if (retRes.status === 'fulfilled') {
-        const rList = Array.isArray(retRes.value?.data) ? retRes.value.data : [];
-        setReturnsList(rList);
+        setReturnsList(Array.isArray(retRes.value?.data) ? retRes.value.data : []);
       }
     } catch (error) {
-      console.error('Failed to fetch seller shipments/returns', error);
-      Alert.alert(t('common.error'), t('seller.loadOrdersError'));
+      console.error('Failed to load seller shipments', error);
+      Alert.alert(t('common.error'), t('common.error'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -102,40 +89,98 @@ export default function SellerOrdersScreen({ route }) {
 
   useEffect(() => {
     if (isFocused) {
-      const id = setTimeout(() => {
-        fetchShipments();
-      }, 0);
-      return () => clearTimeout(id);
+      Promise.resolve().then(() => fetchShipments(false));
     }
   }, [isFocused, fetchShipments]);
 
-  const handleResolveReturn = async (returnId, status) => {
+  const counts = useMemo(() => {
+    const created = shipments.filter((s) => s.status === 'Created' || s.status === 'Pending').length;
+    const inTransit = shipments.filter(
+      (s) =>
+        s.status === 'HandedToCarrier' ||
+        s.status === 'InTransit' ||
+        s.status === 'ReadyForPickup'
+    ).length;
+    const pendingReturns = returnsList.filter((r) => r.status === 'Pending').length;
+    return { created, inTransit, pendingReturns };
+  }, [shipments, returnsList]);
+
+  const filteredShipments = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return shipments.filter((item) => {
+      if (activeFilter === 'Created') {
+        if (item.status !== 'Created' && item.status !== 'Pending') return false;
+      } else if (activeFilter === 'InTransit') {
+        if (
+          item.status !== 'InTransit' &&
+          item.status !== 'HandedToCarrier' &&
+          item.status !== 'ReadyForPickup'
+        ) {
+          return false;
+        }
+      } else if (activeFilter === 'Delivered') {
+        if (item.status !== 'Delivered') return false;
+      }
+
+      if (!q) return true;
+      const code = String(item.orderId || item.id || '').toLowerCase();
+      const recipient = String(item.recipientFirstName || '').toLowerCase();
+      const itemMatch = (item.items || []).some((it) =>
+        String(it.productName || '').toLowerCase().includes(q)
+      );
+      return code.includes(q) || recipient.includes(q) || itemMatch;
+    });
+  }, [shipments, activeFilter, searchQuery]);
+
+  const handleHandedToCarrier = (shipmentId) => {
+    Alert.alert(t('seller.confirmHandedTitle'), t('seller.confirmHandedMsg'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('sellerDashboard.acceptAndPrepare', 'قبول وتجهيز'),
+        onPress: async () => {
+          try {
+            setUpdatingId(shipmentId);
+            await updateShipmentStatus(shipmentId, 'HandedToCarrier');
+            Alert.alert(t('common.save'), t('seller.handedToCarrierSuccess'));
+            await fetchShipments(true);
+          } catch (err) {
+            Alert.alert(
+              t('common.error'),
+              err?.response?.data?.error || t('common.error')
+            );
+          } finally {
+            setUpdatingId(null);
+          }
+        },
+      },
+    ]);
+  };
+
+  const handleResolveReturn = (returnId, status) => {
     const isApprove = status === 'Approved';
     Alert.alert(
       isApprove ? t('seller.approveReturnTitle') : t('seller.rejectReturnTitle'),
-      isApprove
-        ? t('seller.approveReturnMessage')
-        : t('seller.rejectReturnMessage'),
+      isApprove ? t('seller.approveReturnMsg') : t('seller.rejectReturnMsg'),
       [
         { text: t('common.cancel'), style: 'cancel' },
         {
-          text: isApprove ? t('seller.approveReturnConfirm') : t('seller.rejectReturnConfirm'),
+          text: isApprove ? t('common.approved') : t('common.rejected'),
           style: isApprove ? 'default' : 'destructive',
           onPress: async () => {
             try {
               setResolvingReturnId(returnId);
               await resolveReturn(returnId, {
                 status,
-                sellerNote: isApprove ? t('seller.sellerNoteApproved') : t('seller.sellerNoteRejected'),
+                sellerNote: isApprove
+                  ? t('seller.sellerNoteApproved')
+                  : t('seller.sellerNoteRejected'),
               });
-              Alert.alert(
-                t('common.save'),
-                isApprove ? t('seller.approveReturnSuccess') : t('seller.rejectReturnSuccess')
-              );
-              fetchShipments(false);
+              await fetchShipments(true);
             } catch (err) {
-              const msg = err?.response?.data?.error || err?.response?.data?.message || t('common.error');
-              Alert.alert(t('common.error'), msg);
+              Alert.alert(
+                t('common.error'),
+                err?.response?.data?.error || t('common.error')
+              );
             } finally {
               setResolvingReturnId(null);
             }
@@ -145,301 +190,202 @@ export default function SellerOrdersScreen({ route }) {
     );
   };
 
-  const filteredShipments = shipments.filter((item) => {
-    if (activeFilter === 'All') return true;
-    if (activeFilter === 'Created') return item.status === 'Created';
-    if (activeFilter === 'InTransit') return item.status === 'InTransit' || item.status === 'HandedToCarrier';
-    if (activeFilter === 'Delivered') return item.status === 'Delivered';
-    if (activeFilter === 'Returned') return item.status === 'Returned' || item.status === 'Cancelled';
-    return item.status === activeFilter;
-  });
-
-  const handleHandedToCarrier = async (shipmentId) => {
-    Alert.alert(
-      t('seller.confirmHandedTitle'),
-      t('seller.confirmHandedMessage'),
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('seller.confirmHandedConfirm'),
-          onPress: async () => {
-            try {
-              setUpdatingId(shipmentId);
-              await updateShipmentStatus(shipmentId, 'HandedToCarrier');
-              Alert.alert(t('common.save'), t('seller.handedToCarrierSuccess'));
-              await fetchShipments();
-            } catch (err) {
-              const msg = err?.response?.data?.error || err?.message || t('common.error');
-              Alert.alert(t('common.error'), msg);
-            } finally {
-              setUpdatingId(null);
-            }
-          },
-        },
-      ]
-    );
-  };
-
-  const renderItem = ({ item }) => {
-    const isHandedActionAvailable = item.status === 'Created';
+  const renderShipmentCard = ({ item }) => {
+    const isCreated = item.status === 'Created' || item.status === 'Pending';
+    const isDelivered = item.status === 'Delivered';
     const itemsList = Array.isArray(item.items) ? item.items : [];
+    const firstItem = itemsList[0] || null;
+    const rawImg = firstItem?.productImageUrl || firstItem?.imageUrl || null;
+    const imageUrl = rawImg ? getImageUrl(rawImg) : null;
+    const orderCode = item.orderId ? `EGY-${item.orderId}` : `${item.id}`;
+    const metaLine = [
+      item.recipientFirstName || null,
+      item.recipientCity || item.recipientGovernorate || null,
+    ]
+      .filter(Boolean)
+      .join(' • ');
 
     return (
-      <View
-        style={[
-          cardShadow,
-          tw`rounded-2xl p-4 mb-3 border`,
-          { backgroundColor: colors.cardBg, borderColor: 'rgba(236, 233, 230, 0.95)' },
-        ]}
-      >
-        {/* Header: Shipment # and Status */}
-        <View style={tw`flex-row justify-between items-center mb-2`}>
-          <View style={tw`flex-row items-center`}>
-            <MaterialCommunityIcons name="package-variant-closed" size={20} color={colors.primary} />
-            <Text style={[tw`font-bold text-base ${isRTL ? 'mr-1.5' : 'ml-1.5'}`, { color: colors.textPrimary }]}>
-              {t('seller.shipmentTitle', { id: item.id, orderId: item.orderId })}
+      <View style={styles.orderCard}>
+        {/* Top Row: Order # & Status Badge */}
+        <View style={[styles.cardTopRow, { flexDirection: rowDirection }]}>
+          <View style={{ alignItems: startAlign, flex: 1 }}>
+            <Text style={styles.orderCode}>
+              {t('orders.orderCodePrefix', { code: orderCode })}
             </Text>
+            <Text style={styles.orderDate}>{formatShortDate(item.createdAt, isRTL)}</Text>
           </View>
-          <OrderStatusBadge status={item.status} />
-        </View>
 
-        {/* Tracking & Date */}
-        {item.trackingNumber ? (
-          <Text style={[tw`text-xs font-mono mb-1`, { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
-            {t('orders.tracking', { number: item.trackingNumber })}
-          </Text>
-        ) : null}
-
-        <Text style={[tw`text-[11px] mb-2`, { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
-          {t('seller.shipmentDate', { date: formatDate(item.createdAt, isRTL) })}
-        </Text>
-
-        {/* Privacy-compliant Buyer details: first name + city only */}
-        <View style={[tw`p-2.5 rounded-xl mb-2.5`, { backgroundColor: colors.screenBg }]}>
-          <Text style={[tw`text-xs font-semibold`, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
-            {t('seller.buyerCustomer', {
-              name: item.recipientFirstName || (isRTL ? 'مشتري' : 'Buyer'),
-              city: item.recipientCity || (isRTL ? 'مصر' : 'Egypt'),
-            })}
-          </Text>
-          <Text style={[tw`text-[11px] mt-0.5`, { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
-            {t('seller.deliveryDetails', {
-              method: item.deliveryMethod === 'Courier' ? t('seller.methodCourier') : t('seller.methodPickup'),
-              min: item.etaMinDays || 1,
-              max: item.etaMaxDays || 3,
-            })}
-          </Text>
-        </View>
-
-        {/* Products in this shipment */}
-        <View style={tw`mb-2`}>
-          {itemsList.map((prod, idx) => (
-            <View key={`ship-prod-${prod.productId || idx}`} style={tw`flex-row justify-between py-0.5`}>
-              <Text numberOfLines={1} style={[tw`text-xs flex-1 ${isRTL ? 'ml-2' : 'mr-2'}`, { color: colors.textPrimary }]}>
-                {prod.productName} × {prod.quantity}
-              </Text>
-              <Text style={[tw`text-xs font-semibold`, { color: colors.textPrimary }]}>
-                {formatCurrency((prod.unitPrice || 0) * (prod.quantity || 1))}
-              </Text>
-            </View>
-          ))}
-        </View>
-
-        {/* Financials: Items Subtotal & COD Amount */}
-        <View style={tw`pt-2 border-t border-gray-100 flex-row justify-between items-center`}>
-          <View>
-            <Text style={[tw`text-[11px]`, { color: colors.textSecondary }]}>
-              {t('seller.itemsSubtotal', { amount: formatCurrency(item.itemsSubtotal) })}
-            </Text>
-            <Text style={[tw`text-xs font-bold`, { color: colors.primary }]}>
-              {t('seller.requiredCod', { amount: formatCurrency(item.codAmount) })}
-            </Text>
-          </View>
-          <Text style={[tw`text-xs`, { color: colors.textSecondary }]}>
-            {t('seller.shippingFee', { amount: formatCurrency(item.deliveryCost) })}
-          </Text>
-        </View>
-
-        {/* Waybill Button */}
-        <AnimatedPressable
-          accessible={true}
-          accessibilityRole="button"
-          onPress={() => setWaybillShipment(item)}
-          scaleTo={0.96}
-          style={[
-            tw`w-full py-2.5 rounded-xl border border-slate-200 bg-white flex-row items-center justify-center mt-2`,
-            {
-              borderBottomWidth: 2,
-              borderBottomColor: themeHex('#CBD5E1'),
-              ...shadows.tactile,
-            },
-          ]}
-        >
-          <MaterialCommunityIcons name="receipt-text-outline" size={16} color={colors.textDark} style={isRTL ? tw`ml-1.5` : tw`mr-1.5`} />
-          <Text style={tw`text-xs font-bold text-slate-700`}>
-            {t('invoice.waybillTitle')}
-          </Text>
-        </AnimatedPressable>
-
-        {/* Action Button: Handed to Carrier */}
-        {isHandedActionAvailable && (
-          <AnimatedPressable
-            accessible={true}
-            accessibilityRole="button"
-            disabled={updatingId === item.id}
-            onPress={() => handleHandedToCarrier(item.id)}
-            scaleTo={0.96}
-            style={[
-              tw`mt-3 py-3 rounded-xl flex-row items-center justify-center`,
-              {
-                backgroundColor: colors.primary,
-                borderBottomWidth: 3,
-                borderBottomColor: '#0C2924',
-                borderTopWidth: 1,
-                borderTopColor: 'rgba(255, 255, 255, 0.28)',
-                ...shadows.tactilePrimary,
-              },
-            ]}
-          >
-            {updatingId === item.id ? (
-              <ActivityIndicator size="small" color={colors.white} />
-            ) : (
-              <>
-                <MaterialCommunityIcons name="truck-fast-outline" size={18} color={colors.white} />
-                <Text style={[tw`font-bold text-xs text-white ${isRTL ? 'mr-1.5' : 'ml-1.5'}`]}>
-                  {t('seller.handedToCarrierBtn')}
-                </Text>
-              </>
-            )}
-          </AnimatedPressable>
-        )}
-      </View>
-    );
-  };
-
-  if (loading && !refreshing) {
-    return (
-      <View style={[tw`flex-1 justify-center items-center`, { backgroundColor: colors.screenBg }]}>
-        <StoreLoader />
-      </View>
-    );
-  }
-
-  const filterOptions = [
-    { key: 'All', label: t('seller.filterAll') },
-    { key: 'Created', label: t('seller.filterCreated') },
-    { key: 'InTransit', label: t('seller.filterInTransit') },
-    { key: 'Delivered', label: t('seller.filterDelivered') },
-    { key: 'Returned', label: t('seller.filterReturned') },
-    { key: 'ReturnRequests', label: t('seller.filterReturnRequests', { count: returnsList.filter(r => r.status === 'Pending').length }) },
-  ];
-
-  const renderReturnCard = ({ item }) => {
-    const isPending = item.status === 'Pending';
-    const isApproved = item.status === 'Approved';
-    const isUpdating = resolvingReturnId === item.id;
-
-    return (
-      <View
-        style={[
-          cardShadow,
-          tw`rounded-2xl p-4 mb-3 border`,
-          { backgroundColor: colors.cardBg, borderColor: 'rgba(236, 233, 230, 0.95)' },
-        ]}
-      >
-        <View style={tw`flex-row items-center justify-between mb-2`}>
-          <View style={tw`flex-row items-center`}>
-            <MaterialCommunityIcons name="keyboard-return" size={20} color={colors.primary} />
-            <Text style={[tw`font-bold text-sm ${isRTL ? 'mr-1.5' : 'ml-1.5'}`, { color: colors.textPrimary }]}>
-              {t('seller.returnRequestTitle', { id: item.id, orderId: item.orderId })}
-            </Text>
-          </View>
           <View
             style={[
-              tw`px-2.5 py-0.5 rounded-full`,
-              {
-                backgroundColor: isApproved
-                  ? colors.newBadgeSoft
-                  : isPending
-                  ? '#FEF3C7'
-                  : colors.dangerSoft,
-              },
+              styles.statusPill,
+              isCreated
+                ? styles.statusPillNew
+                : isDelivered
+                  ? styles.statusPillDone
+                  : styles.statusPillPrep,
             ]}
           >
             <Text
               style={[
-                tw`text-xs font-bold`,
-                {
-                  color: isApproved
-                    ? colors.newBadge
-                    : isPending
-                    ? '#B45309'
-                    : colors.discount,
-                },
+                styles.statusPillText,
+                isCreated
+                  ? styles.statusPillTextNew
+                  : isDelivered
+                    ? styles.statusPillTextDone
+                    : styles.statusPillTextPrep,
               ]}
             >
-              {t('returnStatus.' + item.status, { defaultValue: item.status })}
+              {isCreated
+                ? t('sellerOrders.newCodBadge', 'جديد • عند الاستلام')
+                : t(`shipmentStatus.${item.status}`, { defaultValue: item.status })}
             </Text>
           </View>
         </View>
 
-        <Text style={[tw`text-xs font-semibold`, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
-          {t('seller.returnProductLabel', { name: item.productName })}
-        </Text>
-        {item.variantSummary ? (
-          <Text style={[tw`text-[11px] font-semibold mt-0.5`, { color: colors.primary, textAlign: isRTL ? 'right' : 'left' }]}>
-            {t('seller.returnSpecsLabel', { specs: item.variantSummary })}
-          </Text>
-        ) : null}
+        <View style={styles.cardDivider} />
 
-        <Text style={[tw`text-xs mt-1`, { color: colors.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
-          {t('seller.returnDetails', {
-            qty: item.quantity,
-            refund: formatCurrency(item.refundAmount),
-            buyer: item.buyerName || (isRTL ? 'المشتري' : 'Buyer'),
-          })}
-        </Text>
+        {/* Middle Product Row */}
+        <View style={[styles.productRow, { flexDirection: rowDirection }]}>
+          <View style={styles.thumbBox}>
+            {imageUrl ? (
+              <Image
+                source={{ uri: imageUrl }}
+                style={styles.thumbImage}
+                contentFit="contain"
+                cachePolicy="memory-disk"
+              />
+            ) : (
+              <Ionicons name="cube-outline" size={24} color={colors.textMuted} />
+            )}
+          </View>
 
-        {/* Reason Box */}
-        <View style={[tw`p-2.5 rounded-xl my-2`, { backgroundColor: colors.screenBg }]}>
-          <Text style={[tw`text-xs`, { color: colors.textPrimary, textAlign: isRTL ? 'right' : 'left' }]}>
-            {t('seller.returnReasonLabel', {
-              reason: t('returnReason.' + item.reason, { defaultValue: item.reason }),
-            })}
-          </Text>
+          <View style={[styles.infoCol, { alignItems: startAlign }]}>
+            <Text numberOfLines={1} style={styles.productTitle}>
+              {firstItem?.productName || t('seller.orders')}
+            </Text>
+            {metaLine ? (
+              <Text numberOfLines={1} style={styles.metaSub}>
+                {metaLine}
+              </Text>
+            ) : null}
+            <Text style={styles.amountText}>
+              {formatCurrency(item.codAmount || item.itemsSubtotal || 0)}
+            </Text>
+          </View>
         </View>
 
+        {/* Bottom Action Buttons */}
+        <View style={[styles.actionsRow, { flexDirection: rowDirection }]}>
+          {isCreated ? (
+            <>
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                activeOpacity={0.85}
+                disabled={updatingId === item.id}
+                onPress={() => handleHandedToCarrier(item.id)}
+                style={styles.primaryBtn}
+              >
+                {updatingId === item.id ? (
+                  <ActivityIndicator size="small" color="#F6F4EF" />
+                ) : (
+                  <Text style={styles.primaryBtnText}>
+                    {t('sellerDashboard.acceptAndPrepare', 'قبول وتجهيز')}
+                  </Text>
+                )}
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                activeOpacity={0.82}
+                onPress={() => setSelectedShipment(item)}
+                style={styles.outlineBtn}
+              >
+                <Text style={styles.outlineBtnText}>
+                  {t('orderTracking.detailsLink', 'التفاصيل')}
+                </Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                activeOpacity={0.85}
+                onPress={() => setSelectedShipment(item)}
+                style={styles.primaryBtn}
+              >
+                <Text style={styles.primaryBtnText}>
+                  {t('sellerOrders.readyToShipBtn', 'جاهز للشحن')}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                activeOpacity={0.82}
+                onPress={() => setSelectedShipment(item)}
+                style={[styles.softBtn, { flexDirection: rowDirection }]}
+              >
+                <MaterialCommunityIcons name="printer-outline" size={16} color={colors.primary} />
+                <Text style={styles.softBtnText}>
+                  {t('sellerOrders.printWaybillBtn', 'طباعة البوليصة')}
+                </Text>
+              </TouchableOpacity>
+            </>
+          )}
+        </View>
+      </View>
+    );
+  };
+
+  const renderReturnCard = ({ item }) => {
+    const isPending = item.status === 'Pending';
+    const isUpdating = resolvingReturnId === item.id;
+    return (
+      <View style={styles.orderCard}>
+        <View style={[styles.cardTopRow, { flexDirection: rowDirection }]}>
+          <Text style={styles.orderCode}>
+            {t('orders.orderCodePrefix', { code: `EGY-${item.orderId || item.id}` })}
+          </Text>
+          <View style={[styles.statusPill, styles.statusPillNew]}>
+            <Text style={[styles.statusPillText, styles.statusPillTextNew]}>
+              {t(`returnStatus.${item.status}`, { defaultValue: item.status })}
+            </Text>
+          </View>
+        </View>
+
+        <Text style={[styles.metaSub, { marginTop: 6, textAlign: isRTL ? 'right' : 'left' }]}>
+          {item.productName || ''} {item.reason ? `• ${item.reason}` : ''}
+        </Text>
+
         {isPending && (
-          <View style={tw`flex-row items-center justify-between pt-2 border-t border-gray-100`}>
-            <TouchableOpacity accessible={true} accessibilityRole="button"
-              activeOpacity={0.8}
+          <View style={[styles.actionsRow, { flexDirection: rowDirection }]}>
+            <TouchableOpacity
+              accessible={true}
+              accessibilityRole="button"
               disabled={isUpdating}
               onPress={() => handleResolveReturn(item.id, 'Approved')}
-              style={[
-                tw`flex-1 py-2.5 px-2 rounded-xl items-center justify-center ${isRTL ? 'ml-1.5' : 'mr-1.5'}`,
-                { backgroundColor: colors.newBadge },
-              ]}
+              style={styles.primaryBtn}
             >
               {isUpdating ? (
-                <ActivityIndicator size="small" color={colors.white} />
+                <ActivityIndicator size="small" color="#F6F4EF" />
               ) : (
-                <Text style={tw`text-xs font-bold text-white`}>
-                  {t('seller.approveAndRefund')}
-                </Text>
+                <Text style={styles.primaryBtnText}>{t('common.approved')}</Text>
               )}
             </TouchableOpacity>
 
-            <TouchableOpacity accessible={true} accessibilityRole="button"
-              activeOpacity={0.8}
+            <TouchableOpacity
+              accessible={true}
+              accessibilityRole="button"
               disabled={isUpdating}
               onPress={() => handleResolveReturn(item.id, 'Rejected')}
-              style={[
-                tw`py-2.5 px-4 rounded-xl items-center justify-center border ${isRTL ? 'mr-1.5' : 'ml-1.5'}`,
-                { borderColor: colors.discount, backgroundColor: colors.dangerSoft },
-              ]}
+              style={styles.outlineBtn}
             >
-              <Text style={[tw`text-xs font-bold`, { color: colors.discount }]}>
-                {t('seller.rejectReturn')}
+              <Text style={[styles.outlineBtnText, { color: colors.danger }]}>
+                {t('common.rejected')}
               </Text>
             </TouchableOpacity>
           </View>
@@ -449,156 +395,195 @@ export default function SellerOrdersScreen({ route }) {
   };
 
   return (
-    <View style={[tw`flex-1`, { backgroundColor: colors.screenBg }]}>
-      {/* Status Filter Tabs */}
-      <View style={tw`py-2.5 px-3 bg-white border-b border-gray-100`}>
-        <FlatList
+    <View style={styles.root}>
+      <StatusBar
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={colors.screenBg}
+      />
+
+      {/* ─── 0. Top Integrated Header ("طلبات المتجر" + Count + Filter & Search) ─── */}
+      <View
+        style={[
+          styles.topHeaderBar,
+          {
+            paddingTop: Math.max(insets.top, Platform.OS === 'android' ? 14 : 12) + 6,
+            flexDirection: rowDirection,
+          },
+        ]}
+      >
+        <View style={[styles.headerStart, { flexDirection: rowDirection }]}>
+          <Text style={styles.headerTitle}>{t('sellerOrders.title', 'طلبات المتجر')}</Text>
+          <View style={styles.countPill}>
+            <Text style={styles.countPillText}>{shipments.length}</Text>
+          </View>
+        </View>
+
+        <View style={[styles.headerIconsGroup, { flexDirection: rowDirection }]}>
+          <TouchableOpacity
+            accessible={true}
+            accessibilityRole="button"
+            onPress={() =>
+              setActiveFilter((prev) => (prev === 'ReturnRequests' ? 'Created' : 'ReturnRequests'))
+            }
+            style={styles.headerCircleBtn}
+            activeOpacity={0.8}
+          >
+            <MaterialCommunityIcons name="tune-variant" size={19} color={colors.textPrimary} />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            accessible={true}
+            accessibilityRole="button"
+            onPress={() => {
+              setSearchOpen((prev) => {
+                if (prev) setSearchQuery('');
+                return !prev;
+              });
+            }}
+            style={styles.headerCircleBtn}
+            activeOpacity={0.8}
+          >
+            <MaterialCommunityIcons
+              name={searchOpen ? 'close' : 'magnify'}
+              size={20}
+              color={colors.textPrimary}
+            />
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {searchOpen && (
+        <View style={[styles.inlineSearchBar, { flexDirection: rowDirection }]}>
+          <MaterialCommunityIcons name="magnify" size={19} color={colors.textMuted} />
+          <TextInput
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder={t('orders.searchOrdersPlaceholder')}
+            placeholderTextColor={colors.textMuted}
+            style={[styles.inlineSearchInput, { textAlign: isRTL ? 'right' : 'left' }]}
+            autoFocus
+          />
+        </View>
+      )}
+
+      {/* ─── 1. Horizontal Filter Pills ─── */}
+      <View style={styles.filtersWrap}>
+        <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          data={filterOptions}
-          keyExtractor={(item) => item.key}
-          renderItem={({ item }) => {
-            const isSelected = activeFilter === item.key;
+          contentContainerStyle={[styles.filtersRow, { flexDirection: rowDirection }]}
+        >
+          {[
+            { key: 'Created', label: t('sellerOrders.filterNew', { count: counts.created }) },
+            {
+              key: 'InTransit',
+              label: t('sellerOrders.filterInTransit', { count: counts.inTransit }),
+            },
+            { key: 'Delivered', label: t('sellerOrders.filterCompleted', 'مكتمل') },
+            {
+              key: 'ReturnRequests',
+              label: t('sellerOrders.filterReturns', { count: counts.pendingReturns }),
+            },
+          ].map((pill) => {
+            const isSelected = activeFilter === pill.key;
             return (
-              <TouchableOpacity accessible={true} accessibilityRole="button"
-                onPress={() => setActiveFilter(item.key)}
-                style={[
-                  tw`px-3.5 py-1.5 rounded-full mr-2 border`,
-                  isSelected
-                    ? { backgroundColor: colors.primary, borderColor: colors.primary }
-                    : { backgroundColor: colors.screenBg, borderColor: colors.border },
-                ]}
+              <TouchableOpacity
+                key={pill.key}
+                accessible={true}
+                accessibilityRole="button"
+                activeOpacity={0.8}
+                onPress={() => setActiveFilter(pill.key)}
+                style={[styles.filterPill, isSelected && styles.filterPillActive]}
               >
-                <Text
-                  style={[
-                    tw`text-xs font-bold`,
-                    { color: isSelected ? colors.white : colors.textPrimary },
-                  ]}
-                >
-                  {item.label}
+                <Text style={[styles.filterPillText, isSelected && styles.filterPillTextActive]}>
+                  {pill.label}
                 </Text>
               </TouchableOpacity>
             );
-          }}
-        />
+          })}
+        </ScrollView>
       </View>
 
-      <FlatList
-        data={activeFilter === 'ReturnRequests' ? returnsList : filteredShipments}
-        keyExtractor={(item) => (activeFilter === 'ReturnRequests' ? `return-${item.id}` : `seller-shipment-${item.id}`)}
-        initialNumToRender={8}
-        maxToRenderPerBatch={8}
-        windowSize={5}
-        removeClippedSubviews={Platform.OS === 'android'}
-        contentContainerStyle={{ padding: 14, paddingBottom: floatingNavClearance }}
-        showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => fetchShipments(true)}
-            colors={[colors.primary]}
-          />
-        }
-        renderItem={activeFilter === 'ReturnRequests' ? renderReturnCard : renderItem}
-        ListEmptyComponent={() => (
-          <View style={tw`items-center justify-center py-16`}>
-            <MaterialCommunityIcons name={activeFilter === 'ReturnRequests' ? 'shield-check-outline' : 'package-variant'} size={48} color={colors.textSecondary} />
-            <Text style={[tw`text-sm font-semibold mt-3 text-center`, { color: colors.textSecondary }]}>
-              {activeFilter === 'ReturnRequests' ? t('seller.noReturnRequests') : t('seller.noAssignedShipments')}
-            </Text>
-          </View>
-        )}
-      />
-    {/* Waybill Summary Modal */}
+      {/* ─── 2. Shipments / Returns List ─── */}
+      {loading && !refreshing ? (
+        <View style={styles.loadingWrap}>
+          <StoreLoader />
+        </View>
+      ) : (
+        <FlatList
+          data={activeFilter === 'ReturnRequests' ? returnsList : filteredShipments}
+          keyExtractor={(item) => `${activeFilter}-${item.id}`}
+          renderItem={activeFilter === 'ReturnRequests' ? renderReturnCard : renderShipmentCard}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: floatingNavClearance },
+          ]}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => fetchShipments(true)}
+              colors={[colors.primary]}
+            />
+          }
+          ListEmptyComponent={() => (
+            <View style={styles.emptyBox}>
+              <MaterialCommunityIcons
+                name="clipboard-check-outline"
+                size={42}
+                color={colors.primary}
+              />
+              <Text style={styles.emptyText}>
+                {t('sellerOrders.noOrdersMatch', 'لا توجد طلبات في هذا القسم حالياً')}
+              </Text>
+            </View>
+          )}
+        />
+      )}
+
+      {/* Shipment & Waybill Details Modal */}
       <Modal
-        visible={waybillShipment !== null}
+        visible={selectedShipment !== null}
         transparent
         animationType="slide"
-        onRequestClose={() => setWaybillShipment(null)}
+        onRequestClose={() => setSelectedShipment(null)}
       >
-        <View style={tw`flex-1 bg-black/60 justify-end sm:justify-center p-0 sm:p-4`}>
-          <View style={tw`bg-white rounded-t-3xl sm:rounded-3xl p-6 max-h-[85%]`}>
-            {waybillShipment && (
-              <>
-                <View style={tw`flex-row items-center justify-between pb-3 border-b border-slate-100 mb-4`}>
-                  <View>
-                    <Text style={tw`text-slate-900 font-black text-base`}>
-                      {t('invoice.waybillTitle')}
-                    </Text>
-                    <Text style={tw`text-orange-600 font-mono text-xs`}>
-                      {waybillShipment.trackingNumber || `EGM-SH-${waybillShipment.id}-TRK`}
-                    </Text>
-                  </View>
-                  <TouchableOpacity accessible={true} accessibilityRole="button" onPress={() => setWaybillShipment(null)}>
-                    <MaterialCommunityIcons name="close" size={22} color={colors.textMuted} />
-                  </TouchableOpacity>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalSheet}>
+            <View style={[styles.modalHeader, { flexDirection: rowDirection }]}>
+              <Text style={styles.modalTitle}>
+                {t('sellerOrders.waybillModalTitle', 'تفاصيل الشحنة والبوليصة')}
+              </Text>
+              <TouchableOpacity onPress={() => setSelectedShipment(null)}>
+                <MaterialCommunityIcons name="close" size={22} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            {selectedShipment && (
+              <View style={{ gap: 10 }}>
+                <View style={[styles.modalRow, { flexDirection: rowDirection }]}>
+                  <Text style={styles.modalKey}>{t('orderTracking.title')}</Text>
+                  <Text style={styles.modalVal}>
+                    #{selectedShipment.trackingNumber || `EGY-${selectedShipment.orderId}`}
+                  </Text>
                 </View>
 
-                <ScrollView showsVerticalScrollIndicator={false}>
-                  {/* Waybill Barcode Simulation */}
-                  <View style={tw`bg-slate-50 p-3 rounded-2xl border border-slate-200 items-center mb-3`}>
-                    <Text style={tw`font-mono font-black text-sm text-slate-900 mb-1`}>
-                      {waybillShipment.trackingNumber || `EGM-SH-${waybillShipment.id}-TRK`}
-                    </Text>
-                    <View style={tw`h-7 w-48 bg-slate-800 rounded items-center justify-center`}>
-                      <Text style={tw`text-white text-[10px] font-mono tracking-widest`}>|| | |||| | ||| ||</Text>
-                    </View>
-                  </View>
-
-                  {/* Routing info */}
-                  <View style={tw`bg-slate-50 p-3 rounded-2xl border border-slate-100 mb-3 space-y-1`}>
-                    <View style={tw`flex-row justify-between mb-1`}>
-                      <Text style={tw`text-slate-400 text-xs`}>{t('invoice.seller')}</Text>
-                      <Text style={tw`text-slate-800 font-bold text-xs`}>
-                        {isRTL ? 'التاجر المعتمد' : 'Verified Merchant'}
-                      </Text>
-                    </View>
-                    <View style={tw`flex-row justify-between mb-1`}>
-                      <Text style={tw`text-slate-400 text-xs`}>{t('invoice.buyer')}</Text>
-                      <Text style={tw`text-slate-800 font-bold text-xs`}>
-                        {waybillShipment.recipientFirstName || (isRTL ? 'مشتري معتمد' : 'Verified Buyer')}
-                      </Text>
-                    </View>
-                    <View style={tw`flex-row justify-between`}>
-                      <Text style={tw`text-slate-400 text-xs`}>{t('invoice.shippingAddress')}</Text>
-                      <Text style={tw`text-slate-800 font-bold text-xs`}>
-                        {waybillShipment.recipientCity || (isRTL ? 'القاهرة' : 'Cairo')}
-                      </Text>
-                    </View>
-                  </View>
-
-                  {/* Package items */}
-                  <Text style={tw`text-slate-800 font-bold text-xs mb-2`}>
-                    {t('invoice.item')}
+                <View style={[styles.modalRow, { flexDirection: rowDirection }]}>
+                  <Text style={styles.modalKey}>{t('checkout.city')}</Text>
+                  <Text style={styles.modalVal}>
+                    {[selectedShipment.recipientGovernorate, selectedShipment.recipientCity]
+                      .filter(Boolean)
+                      .join('، ') || '—'}
                   </Text>
-                  {((Array.isArray(waybillShipment.items) && waybillShipment.items.length > 0
-                    ? waybillShipment.items
-                    : [{ productName: isRTL ? 'طرد شحنة' : 'Shipment Package', quantity: 1, unitPrice: waybillShipment.itemsSubtotal || 0 }]
-                  )).map((it, idx) => (
-                    <View key={`wb-it-${idx}`} style={tw`flex-row justify-between py-2 border-b border-slate-50`}>
-                      <View style={tw`flex-1 mr-2`}>
-                        <Text numberOfLines={1} style={tw`text-slate-800 font-bold text-xs`}>
-                          {it.productName}
-                        </Text>
-                        <Text style={tw`text-slate-400 text-[10px]`}>
-                          x{it.quantity}
-                        </Text>
-                      </View>
-                      <Text style={tw`text-slate-900 font-bold text-xs`}>
-                        {formatCurrency((it.unitPrice || 0) * (it.quantity || 1))}
-                      </Text>
-                    </View>
-                  ))}
+                </View>
 
-                  {/* COD Due */}
-                  <View style={tw`bg-orange-50 p-3 rounded-2xl border border-orange-200 flex-row justify-between items-center mt-3`}>
-                    <Text style={tw`text-orange-950 font-bold text-xs`}>{t('invoice.codNetDue')}:</Text>
-                    <Text style={tw`text-orange-600 font-black text-sm`}>
-                      {formatCurrency(waybillShipment.codAmount || 0)}
-                    </Text>
-                  </View>
-                </ScrollView>
-              </>
+                <View style={[styles.modalRow, { flexDirection: rowDirection }]}>
+                  <Text style={styles.modalKey}>{t('cart.total')}</Text>
+                  <Text style={[styles.modalVal, { color: colors.primary }]}>
+                    {formatCurrency(selectedShipment.codAmount || selectedShipment.itemsSubtotal || 0)}
+                  </Text>
+                </View>
+              </View>
             )}
           </View>
         </View>
@@ -606,3 +591,308 @@ export default function SellerOrdersScreen({ route }) {
     </View>
   );
 }
+
+const styles = createThemedStyles((c, isDark) => ({
+  root: {
+    flex: 1,
+    backgroundColor: c.screenBg,
+  },
+  topHeaderBar: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+  },
+  headerStart: {
+    alignItems: 'center',
+    gap: 10,
+  },
+  headerTitle: {
+    fontSize: 23,
+    fontWeight: '900',
+    color: c.textPrimary,
+  },
+  countPill: {
+    minWidth: 28,
+    height: 24,
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    backgroundColor: c.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  countPillText: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: c.primary,
+  },
+  headerIconsGroup: {
+    alignItems: 'center',
+    gap: 8,
+  },
+  headerCircleBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: c.cardBg,
+    borderWidth: 1,
+    borderColor: c.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inlineSearchBar: {
+    alignItems: 'center',
+    backgroundColor: c.cardBg,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: c.border,
+    marginHorizontal: 16,
+    marginBottom: 12,
+    paddingHorizontal: 12,
+    height: 44,
+    gap: 8,
+  },
+  inlineSearchInput: {
+    flex: 1,
+    fontSize: 13.5,
+    color: c.textPrimary,
+  },
+  filtersWrap: {
+    marginBottom: 12,
+  },
+  filtersRow: {
+    paddingHorizontal: 16,
+    gap: 8,
+    alignItems: 'center',
+  },
+  filterPill: {
+    backgroundColor: c.cardBg,
+    borderWidth: 1,
+    borderColor: c.border,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+  },
+  filterPillActive: {
+    backgroundColor: c.primaryCta,
+    borderColor: c.primaryCta,
+  },
+  filterPillText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: isDark ? c.textSecondary : c.textPrimary,
+  },
+  filterPillTextActive: {
+    color: '#F6F4EF',
+    fontWeight: '800',
+  },
+  loadingWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  listContent: {
+    paddingHorizontal: 16,
+    gap: 14,
+  },
+  orderCard: {
+    backgroundColor: c.cardBg,
+    borderRadius: 22,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: c.border,
+    ...Platform.select({
+      ios: {
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: isDark ? 0.22 : 0.05,
+        shadowRadius: 8,
+      },
+      android: { elevation: 2 },
+      default: {},
+    }),
+  },
+  cardTopRow: {
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  orderCode: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: c.textPrimary,
+  },
+  orderDate: {
+    fontSize: 12,
+    color: c.textMuted,
+    marginTop: 2,
+  },
+  statusPill: {
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  statusPillNew: {
+    backgroundColor: c.accentSoft,
+  },
+  statusPillPrep: {
+    backgroundColor: c.primarySoft,
+  },
+  statusPillDone: {
+    backgroundColor: c.successSoft,
+  },
+  statusPillText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+  },
+  statusPillTextNew: {
+    color: c.accentText,
+  },
+  statusPillTextPrep: {
+    color: c.primary,
+  },
+  statusPillTextDone: {
+    color: c.success,
+  },
+  cardDivider: {
+    height: 1,
+    backgroundColor: c.border,
+    marginVertical: 12,
+    opacity: 0.75,
+  },
+  productRow: {
+    alignItems: 'center',
+    gap: 12,
+  },
+  thumbBox: {
+    width: 68,
+    height: 68,
+    borderRadius: 14,
+    backgroundColor: c.softSurface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 6,
+    overflow: 'hidden',
+  },
+  thumbImage: {
+    width: '100%',
+    height: '100%',
+    opacity: isDark ? 0.95 : 1,
+  },
+  infoCol: {
+    flex: 1,
+  },
+  productTitle: {
+    fontSize: 14.5,
+    fontWeight: '800',
+    color: c.textPrimary,
+  },
+  metaSub: {
+    fontSize: 12.5,
+    color: c.textSecondary,
+    marginTop: 2,
+  },
+  amountText: {
+    fontSize: 15.5,
+    fontWeight: '900',
+    color: isDark ? c.primary : c.textPrimary,
+    marginTop: 4,
+  },
+  actionsRow: {
+    gap: 10,
+    marginTop: 14,
+  },
+  primaryBtn: {
+    flex: 1.1,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: c.primaryCta,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryBtnText: {
+    color: '#F6F4EF',
+    fontSize: 13.5,
+    fontWeight: '800',
+  },
+  outlineBtn: {
+    flex: 0.9,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: isDark ? c.inputBg : c.cardBg,
+    borderWidth: 1,
+    borderColor: c.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  outlineBtnText: {
+    color: c.textPrimary,
+    fontSize: 13.5,
+    fontWeight: '800',
+  },
+  softBtn: {
+    flex: 0.95,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: c.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  softBtnText: {
+    color: c.primary,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  emptyBox: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 56,
+    gap: 10,
+  },
+  emptyText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: c.textSecondary,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: c.elevatedBg,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 20,
+    paddingBottom: 32,
+  },
+  modalHeader: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBottom: 12,
+    marginBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: c.border,
+  },
+  modalTitle: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: c.textPrimary,
+  },
+  modalRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+  },
+  modalKey: {
+    fontSize: 13.5,
+    color: c.textSecondary,
+    fontWeight: '600',
+  },
+  modalVal: {
+    fontSize: 14,
+    color: c.textPrimary,
+    fontWeight: '800',
+  },
+}));

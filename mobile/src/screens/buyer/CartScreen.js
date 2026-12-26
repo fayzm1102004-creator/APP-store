@@ -1,14 +1,14 @@
-import React, { useContext, useState, useCallback, useMemo, useRef } from 'react';
+import React, { useContext, useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import {
   View,
   Text,
   FlatList,
   TouchableOpacity,
+  TextInput,
   Alert,
   Platform,
   RefreshControl,
   ActivityIndicator,
-  StyleSheet,
   StatusBar,
   I18nManager,
 } from 'react-native';
@@ -20,20 +20,21 @@ import { useTranslation } from 'react-i18next';
 import { CartContext } from '../../context/CartContext';
 import { AuthContext } from '../../context/AuthContext';
 import { getProductById } from '../../api/productsApi';
+import { fetchSafeAppConfig } from '../../api/configApi';
+import { validateCoupon } from '../../api/couponsApi';
 import { formatCurrency } from '../../utils/currency';
 import { getImageUrl } from '../../utils/imageUrl';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
 import { colors, createThemedStyles } from '../../theme/colors';
 import { useTheme } from '../../context/ThemeContext';
-import { shadows } from '../../theme/shadows';
-import { themeHex } from '../../theme/colors';
 
 export default function CartScreen({ navigation }) {
   const { isDark } = useTheme();
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language?.startsWith('ar') || I18nManager.isRTL;
   const insets = useSafeAreaInsets();
-  const floatingNavClearance = 64 + Math.max(insets.bottom, Platform.OS === 'android' ? 14 : 10);
+  const floatingNavClearance = 64 + Math.max(insets.bottom, Platform.OS === 'android' ? 14 : 10) + 12;
+
   const {
     items,
     increase,
@@ -48,31 +49,47 @@ export default function CartScreen({ navigation }) {
 
   const [refreshing, setRefreshing] = useState(false);
   const [checkingStock, setCheckingStock] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [couponsEnabled, setCouponsEnabled] = useState(false);
+  const [couponCode, setCouponCode] = useState('');
+  const [couponDiscount, setCouponDiscount] = useState(0);
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
   const isSyncingRef = useRef(false);
 
   const cartList = useMemo(() => Object.values(items), [items]);
 
-  // Group cart items by Seller (Multi-Vendor Marketplace)
-  const groupedBySeller = useMemo(() => {
-    const map = {};
-    cartList.forEach((entry) => {
-      const sellerId = entry.product?.sellerId || 'general';
-      const sellerName =
-        entry.product?.sellerName || (isRTL ? 'تاجر سوق مصر' : 'Marketplace Merchant');
-      const dispatchCity = entry.product?.dispatchCity || (isRTL ? 'القاهرة' : 'Cairo');
-
-      if (!map[sellerId]) {
-        map[sellerId] = {
-          sellerId,
-          sellerName,
-          dispatchCity,
-          items: [],
-        };
+  // Respect feature flag governance (Features:EnableCoupons defaults to false)
+  useEffect(() => {
+    let mounted = true;
+    fetchSafeAppConfig().then((cfg) => {
+      if (mounted) {
+        setCouponsEnabled(Boolean(cfg.couponsEnabled));
       }
-      map[sellerId].items.push(entry);
     });
-    return Object.values(map);
-  }, [cartList, isRTL]);
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Total savings from product discounts (oldPrice > effectivePrice)
+  const itemsSavings = useMemo(() => {
+    return cartList.reduce((acc, entry) => {
+      const unitPrice =
+        entry?.selectedVariant?.priceOverride != null
+          ? entry.selectedVariant.priceOverride
+          : Number(entry?.product?.price) || 0;
+      const oldPrice = Number(entry?.product?.oldPrice) || 0;
+      if (oldPrice > unitPrice && unitPrice > 0) {
+        return acc + (oldPrice - unitPrice) * (Number(entry?.quantity) || 1);
+      }
+      return acc;
+    }, 0);
+  }, [cartList]);
+
+  const subtotalBeforeItemDiscounts = totalPrice + itemsSavings;
+  const totalDiscount = itemsSavings + couponDiscount;
+  const finalTotal = Math.max(0, totalPrice - couponDiscount);
 
   // Sync / refetch live stock and price for each cart product on screen focus
   const syncCartProducts = useCallback(
@@ -114,7 +131,6 @@ export default function CartScreen({ navigation }) {
                 t('cart.stockExceeded', { name: live.name, stock: liveStock })
               );
             } else {
-              // Update live details (price, name, etc.) keeping current quantity
               updateCartItem(pid, live, currentQty);
             }
           } catch (err) {
@@ -155,8 +171,8 @@ export default function CartScreen({ navigation }) {
   const handleRemoveConfirm = (entry) => {
     const key = entry?.cartKey || entry?.productId;
     const productName = isRTL
-      ? (entry?.product?.nameAr || entry?.product?.name || '')
-      : (entry?.product?.nameEn || entry?.product?.name || '');
+      ? entry?.product?.nameAr || entry?.product?.name || ''
+      : entry?.product?.nameEn || entry?.product?.name || '';
 
     Alert.alert(
       t('cart.removeItemTitle'),
@@ -181,7 +197,10 @@ export default function CartScreen({ navigation }) {
         {
           text: t('common.delete'),
           style: 'destructive',
-          onPress: () => clearCart(),
+          onPress: () => {
+            clearCart();
+            setIsEditMode(false);
+          },
         },
       ]
     );
@@ -198,11 +217,40 @@ export default function CartScreen({ navigation }) {
 
   const handleStepPlus = (entry) => {
     const stock = entry?.selectedVariant
-      ? (typeof entry.selectedVariant.stock === 'number' ? entry.selectedVariant.stock : 0)
-      : (typeof entry?.product?.stock === 'number' ? entry.product.stock : 0);
+      ? typeof entry.selectedVariant.stock === 'number'
+        ? entry.selectedVariant.stock
+        : 0
+      : typeof entry?.product?.stock === 'number'
+        ? entry.product.stock
+        : 0;
     if (entry.quantity >= stock) return;
     const key = entry?.cartKey || entry?.productId;
     increase(key, entry.selectedVariant);
+  };
+
+  const handleApplyCoupon = async () => {
+    const code = couponCode.trim();
+    if (!code) return;
+    try {
+      setApplyingCoupon(true);
+      const res = await validateCoupon({
+        code,
+        items: cartList.map((entry) => ({
+          productId: entry.productId,
+          variantId: entry.selectedVariant?.id,
+          quantity: entry.quantity,
+        })),
+      });
+      const discount = Number(res?.data?.discountAmount || res?.data?.discount || 0);
+      setCouponDiscount(discount);
+      setAppliedCoupon(code);
+      Alert.alert(t('common.success'), t('cart.couponApplied', 'تم تطبيق كود الخصم بنجاح'));
+    } catch (err) {
+      const msg = err?.response?.data?.error || err?.response?.data?.message || t('common.error');
+      Alert.alert(t('common.error'), msg);
+    } finally {
+      setApplyingCoupon(false);
+    }
   };
 
   const handleProceedToCheckout = () => {
@@ -211,18 +259,91 @@ export default function CartScreen({ navigation }) {
       return;
     }
     if (cartList.length === 0) return;
-    navigation.navigate('Checkout', { cartItems: cartList });
+    navigation.navigate('Checkout', {
+      cartItems: cartList,
+      couponCode: appliedCoupon || undefined,
+    });
   };
+
+  // Top Integrated Header Bar
+  const renderTopBar = () => (
+    <View
+      style={[
+        styles.topHeaderBar,
+        {
+          paddingTop: Math.max(insets.top, Platform.OS === 'android' ? 14 : 12) + 6,
+          flexDirection: isRTL ? 'row-reverse' : 'row',
+        },
+      ]}
+    >
+      <View style={[styles.topHeaderStart, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+        <TouchableOpacity
+          accessible={true}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.back', 'رجوع')}
+          onPress={() => {
+            if (navigation.canGoBack()) {
+              navigation.goBack();
+            } else {
+              navigation.navigate('Catalog');
+            }
+          }}
+          style={styles.backCircleBtn}
+          activeOpacity={0.8}
+        >
+          <MaterialCommunityIcons
+            name={isRTL ? 'arrow-right' : 'arrow-left'}
+            size={20}
+            color={colors.textPrimary}
+          />
+        </TouchableOpacity>
+
+        <Text style={styles.topHeaderTitle}>{t('cart.shortTitle', 'السلة')}</Text>
+
+        {totalCount > 0 && (
+          <View style={styles.countPill}>
+            <Text style={styles.countPillText}>{totalCount}</Text>
+          </View>
+        )}
+      </View>
+
+      {cartList.length > 0 ? (
+        <TouchableOpacity
+          accessible={true}
+          accessibilityRole="button"
+          onPress={() => {
+            if (isEditMode) {
+              handleClearCartConfirm();
+            } else {
+              setIsEditMode(true);
+            }
+          }}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          activeOpacity={0.7}
+        >
+          <Text style={[styles.editHeaderText, isEditMode && { color: colors.danger }]}>
+            {isEditMode ? t('cart.clearCart') : t('common.edit', 'تعديل')}
+          </Text>
+        </TouchableOpacity>
+      ) : (
+        <View />
+      )}
+    </View>
+  );
 
   // Empty Cart State
   if (cartList.length === 0) {
     return (
       <View style={styles.container}>
-        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.screenBg} />
-        <View style={styles.emptyWrapper}>
+        <StatusBar
+          barStyle={isDark ? 'light-content' : 'dark-content'}
+          backgroundColor={colors.screenBg}
+        />
+        {renderTopBar()}
+        <View style={[styles.emptyWrapper, { paddingBottom: floatingNavClearance }]}>
           <View style={styles.emptyCard}>
             <View style={styles.emptyIconBadge}>
-              <Ionicons name="cart-outline" size={42} color={colors.primary} />
+              <Ionicons name="cart-outline" size={40} color={colors.primary} />
             </View>
             <Text style={styles.emptyTitle}>{t('cart.emptyTitle')}</Text>
             <Text style={styles.emptySubtitle}>{t('cart.emptySubtitle')}</Text>
@@ -234,12 +355,6 @@ export default function CartScreen({ navigation }) {
               onPress={() => navigation.navigate('Catalog')}
               style={styles.browseButton}
             >
-              <Ionicons
-                name={isRTL ? 'arrow-forward' : 'arrow-back'}
-                size={18}
-                color="#FFFFFF"
-                style={isRTL ? styles.iconRTL : styles.iconLTR}
-              />
               <Text style={styles.browseButtonText}>{t('cart.browseCatalog')}</Text>
             </TouchableOpacity>
 
@@ -249,15 +364,9 @@ export default function CartScreen({ navigation }) {
                 accessibilityRole="button"
                 activeOpacity={0.85}
                 onPress={() => navigation.navigate('Login')}
-                style={[styles.browseButton, { backgroundColor: colors.secondary, marginTop: 10 }]}
+                style={[styles.browseButton, styles.signInEmptyBtn]}
               >
-                <Ionicons
-                  name="log-in-outline"
-                  size={18}
-                  color="#FFFFFF"
-                  style={isRTL ? styles.iconRTL : styles.iconLTR}
-                />
-                <Text style={styles.browseButtonText}>
+                <Text style={styles.signInEmptyBtnText}>
                   {isRTL ? 'تسجيل الدخول لحسابك' : 'Sign In to Your Account'}
                 </Text>
               </TouchableOpacity>
@@ -268,126 +377,301 @@ export default function CartScreen({ navigation }) {
     );
   }
 
-  // Header Component for the FlatList
   const renderListHeader = () => (
-    <View style={styles.headerContainer}>
-      <View style={styles.headerTopRow}>
-        <View style={styles.headerBadge}>
-          <Ionicons name="cart" size={14} color={colors.primary} />
-          <Text style={styles.headerBadgeText}>
-            {isRTL ? 'عربة التسوق الرسمية' : 'Shopping Cart'}
-          </Text>
-        </View>
-
-        <TouchableOpacity
-          accessible={true}
-          accessibilityRole="button"
-          onPress={handleClearCartConfirm}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          style={styles.clearCartButton}
-        >
-          <MaterialCommunityIcons name="trash-can-outline" size={16} color={colors.primary} />
-          <Text style={styles.clearCartText}>{t('cart.clearCart')}</Text>
-        </TouchableOpacity>
+    <View style={styles.shippingBannerCard}>
+      <View style={[styles.shippingBannerRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+        <MaterialCommunityIcons name="truck-fast-outline" size={19} color={colors.primary} />
+        <Text style={[styles.shippingBannerText, { textAlign: isRTL ? 'right' : 'left' }]}>
+          {t('cart.shippingBannerReady', 'شحن سريع وموثوق لجميع المحافظات عبر بوسطة')}
+        </Text>
       </View>
 
-      <Text style={styles.pageTitle}>{t('cart.title')}</Text>
-      <Text style={styles.pageSubtitle}>
-        {isRTL
-          ? `لديك ${totalCount} قطع في العربة مقسمة إلى ${groupedBySeller.length} شحنة حسب التجار المعتمدين`
-          : `You have ${totalCount} items in cart grouped into ${groupedBySeller.length} merchant parcel(s)`}
-      </Text>
+      <View style={[styles.progressRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+        <View style={styles.progressTrack}>
+          <View style={styles.progressFill} />
+        </View>
+        <View style={styles.progressCheckCircle}>
+          <MaterialCommunityIcons name="check" size={12} color="#FFFFFF" />
+        </View>
+      </View>
     </View>
   );
 
-  // Footer Component containing Multi-Vendor Callout & Order Summary
   const renderListFooter = () => (
-    <View style={styles.footerContainer}>
-      {/* Multi-Vendor Shipment Notice Callout */}
-      {groupedBySeller.length > 1 && (
-        <View style={styles.multiVendorCallout}>
-          <View style={styles.calloutHeader}>
-            <MaterialCommunityIcons name="truck-delivery-outline" size={18} color={colors.gold} />
-            <Text style={styles.calloutTitle}>
-              {t('cart.multiSellerParcelTitle', 'شحنات متعددة من أكثر من تاجر')}
-            </Text>
-          </View>
-          <Text style={styles.calloutText}>
-            {isRTL
-              ? `نظراً لأن المنتجات قادمة من ${groupedBySeller.length} تجار مختلفين، ستصلك كل شحنة برقم تتبع وفاتورة COD منفصلة لضمان أسرع وقت تسليم.`
-              : `Since items come from ${groupedBySeller.length} verified sellers, each parcel will have its own tracking code and COD receipt.`}
-          </Text>
+    <View style={styles.footerWrap}>
+      {/* Coupon Code Card (Strictly Gated by Features:EnableCoupons) */}
+      {couponsEnabled && (
+        <View style={[styles.couponCard, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <MaterialCommunityIcons name="ticket-percent-outline" size={20} color={colors.textSecondary} />
+          <TextInput
+            value={couponCode}
+            onChangeText={setCouponCode}
+            placeholder={t('cart.couponPlaceholder', 'أدخل كود الخصم...')}
+            placeholderTextColor={colors.textMuted}
+            style={[styles.couponInput, { textAlign: isRTL ? 'right' : 'left' }]}
+            autoCapitalize="characters"
+          />
+          <TouchableOpacity
+            accessible={true}
+            accessibilityRole="button"
+            onPress={handleApplyCoupon}
+            disabled={applyingCoupon || !couponCode.trim()}
+            style={styles.couponApplyBtn}
+            activeOpacity={0.8}
+          >
+            {applyingCoupon ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : (
+              <Text style={styles.couponApplyText}>{t('cart.applyCoupon', 'تطبيق')}</Text>
+            )}
+          </TouchableOpacity>
         </View>
       )}
 
       {/* Order Summary Card */}
       <View style={styles.summaryCard}>
-        <Text style={styles.summaryTitle}>{t('cart.orderSummary')}</Text>
-
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>{t('cart.itemsCount', { count: totalCount })}</Text>
-          <Text style={styles.summaryValue}>{totalCount}</Text>
+        {/* Subtotal */}
+        <View style={[styles.summaryRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <Text style={styles.summaryLabel}>{t('cart.subtotalLabel', 'المجموع الفرعي')}</Text>
+          <Text style={styles.summaryValue}>
+            {formatCurrency(totalDiscount > 0 ? subtotalBeforeItemDiscounts : totalPrice)}
+          </Text>
         </View>
 
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>
-            {isRTL ? 'عدد الشحنات المنفصلة:' : 'Shipment parcels:'}
+        {/* Express Shipping */}
+        <View style={[styles.summaryRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <Text style={styles.summaryLabel}>{t('cart.expressShippingLabel', 'الشحن السريع')}</Text>
+          <Text style={styles.summaryShippingVal}>
+            {t('cart.calculatedAtCheckout', 'عند إتمام الطلب')}
           </Text>
-          <View style={styles.parcelsBadge}>
-            <Text style={styles.parcelsBadgeText}>
-              {groupedBySeller.length} {isRTL ? 'شحنات' : 'parcels'}
+        </View>
+
+        {/* Offers / Coupon Discount */}
+        {totalDiscount > 0 && (
+          <View style={[styles.summaryRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            <Text style={styles.summaryLabel}>{t('cart.offersDiscountLabel', 'خصم العروض')}</Text>
+            <Text style={styles.summaryDiscountVal}>- {formatCurrency(totalDiscount)}</Text>
+          </View>
+        )}
+
+        <View style={styles.summaryDivider} />
+
+        {/* Grand Total */}
+        <View style={[styles.summaryTotalRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <View style={{ alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
+            <Text style={styles.summaryTotalLabel}>{t('cart.total', 'الإجمالي')}</Text>
+            <Text style={styles.summaryVatText}>
+              {t('cart.vatIncludedLabel', 'شامل ضريبة القيمة المضافة')}
             </Text>
           </View>
+          <Text style={styles.summaryTotalAmount}>{formatCurrency(finalTotal)}</Text>
         </View>
+      </View>
 
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>{t('cart.itemsSubtotal')}:</Text>
-          <Text style={styles.summaryValueBold}>{formatCurrency(totalPrice)}</Text>
-        </View>
-
-        <View style={[styles.summaryRow, styles.deliveryRow]}>
-          <Text style={styles.summaryLabel}>{t('checkout.deliveryTotal')}:</Text>
-          <View style={styles.deliveryBadge}>
-            <Text style={styles.deliveryBadgeText}>
-              {isRTL ? 'تحسب في خطوة الشحن' : 'Calculated at checkout'}
-            </Text>
-          </View>
-        </View>
-
-        {/* Total Payable Box */}
-        <View style={styles.totalPayableBox}>
-          <Text style={styles.totalPayableLabel}>
-            {isRTL ? 'إجمالي المنتجات بالعربة:' : 'Cart Items Total:'}
+      {/* Bottom Checkout CTA Bar */}
+      <View style={[styles.checkoutActionRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+        <AnimatedPressable
+          accessible={true}
+          accessibilityRole="button"
+          scaleTo={0.97}
+          onPress={handleProceedToCheckout}
+          style={styles.checkoutPillBtn}
+        >
+          <Text style={styles.checkoutPillText} numberOfLines={1}>
+            {!userId
+              ? isRTL
+                ? 'تسجيل الدخول لإتمام الطلب'
+                : 'Sign In to Checkout'
+              : `${t('cart.checkout', 'إتمام الطلب')}  •  ${formatCurrency(finalTotal)}`}
           </Text>
-          <Text style={styles.totalPayableAmount}>{formatCurrency(totalPrice)}</Text>
-        </View>
+        </AnimatedPressable>
 
-        {/* Promo Hint */}
-        <View style={styles.promoHintBox}>
-          <Ionicons name="pricetag-outline" size={15} color={colors.gold} />
-          <Text style={styles.promoHintText}>
-            {isRTL
-              ? 'يمكنك تطبيق كود الخصم واستخدام رصيد المحفظة في خطوة إتمام الطلب'
-              : 'Apply discount codes and wallet balance in the next checkout step'}
-          </Text>
-        </View>
-
-        {/* Trust & Guarantee */}
-        <View style={styles.trustFooter}>
-          <MaterialCommunityIcons name="shield-check" size={16} color={themeHex('#059669')} />
-          <Text style={styles.trustFooterText}>
-            {isRTL
-              ? 'دفع آمن 100% نقداً عند الاستلام مع حق المعاينة'
-              : '100% Secure Cash on Delivery with Inspection'}
-          </Text>
-        </View>
+        <AnimatedPressable
+          accessible={true}
+          accessibilityRole="button"
+          accessibilityLabel={t('cart.checkout', 'إتمام الطلب')}
+          scaleTo={0.93}
+          onPress={handleProceedToCheckout}
+          style={styles.checkoutArrowCircle}
+        >
+          <MaterialCommunityIcons
+            name={isRTL ? 'arrow-left' : 'arrow-right'}
+            size={22}
+            color="#FFFFFF"
+          />
+        </AnimatedPressable>
       </View>
     </View>
   );
 
+  const renderCartItem = ({ item: entry }) => {
+    const product = entry?.product || {};
+    const rawImage =
+      entry?.selectedVariant?.imageUrl ||
+      (Array.isArray(product?.imageUrls) && product.imageUrls[0]) ||
+      product?.imageUrl ||
+      product?.thumbnail ||
+      null;
+    const imageUrl = rawImage ? getImageUrl(rawImage) : null;
+    const stock = entry?.selectedVariant
+      ? typeof entry.selectedVariant.stock === 'number'
+        ? entry.selectedVariant.stock
+        : 0
+      : typeof product?.stock === 'number'
+        ? product.stock
+        : 0;
+    const unitPrice =
+      entry?.selectedVariant?.priceOverride != null
+        ? entry.selectedVariant.priceOverride
+        : Number(product?.price) || 0;
+    const itemTotal = unitPrice * entry.quantity;
+    const isAtMaxStock = entry.quantity >= stock;
+
+    const productName = isRTL
+      ? product?.nameAr || product?.name
+      : product?.nameEn || product?.name;
+
+    const variantSummary = entry.selectedVariant
+      ? [
+          entry.selectedVariant.color || null,
+          entry.selectedVariant.size
+            ? `${t('product.size', 'مقاس')} ${entry.selectedVariant.size}`
+            : null,
+          entry.selectedVariant.attributeName && entry.selectedVariant.attributeValue
+            ? `${entry.selectedVariant.attributeName}: ${entry.selectedVariant.attributeValue}`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(' • ')
+      : null;
+
+    return (
+      <View style={[styles.itemCard, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+        {/* Soft Sage Rounded Thumbnail */}
+        <TouchableOpacity
+          accessible={true}
+          accessibilityRole="button"
+          activeOpacity={0.85}
+          onPress={() =>
+            navigation.navigate('ProductDetails', {
+              productId: product.id,
+              product,
+            })
+          }
+          style={styles.itemImageBox}
+        >
+          {imageUrl ? (
+            <Image
+              source={{ uri: imageUrl }}
+              style={styles.itemImage}
+              contentFit="contain"
+              cachePolicy="memory-disk"
+            />
+          ) : (
+            <Ionicons name="cube-outline" size={26} color={colors.textMuted} />
+          )}
+        </TouchableOpacity>
+
+        {/* Details Column */}
+        <View style={[styles.itemInfoCol, isRTL ? styles.itemInfoRtl : styles.itemInfoLtr]}>
+          {/* Store Name & Trash Icon */}
+          <View style={[styles.itemTopRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            <Text style={styles.itemSellerName} numberOfLines={1}>
+              {product.sellerName || (isRTL ? 'تاجر سوق مصر' : 'Verified Merchant')}
+            </Text>
+
+            <TouchableOpacity
+              accessible={true}
+              accessibilityRole="button"
+              accessibilityLabel={t('cart.removeItemTitle')}
+              onPress={() => handleRemoveConfirm(entry)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              activeOpacity={0.7}
+            >
+              <MaterialCommunityIcons
+                name="trash-can-outline"
+                size={18}
+                color={colors.textMuted}
+              />
+            </TouchableOpacity>
+          </View>
+
+          {/* Product Name */}
+          <TouchableOpacity
+            accessible={true}
+            accessibilityRole="button"
+            activeOpacity={0.85}
+            onPress={() =>
+              navigation.navigate('ProductDetails', {
+                productId: product.id,
+                product,
+              })
+            }
+          >
+            <Text
+              numberOfLines={1}
+              style={[styles.itemTitle, { textAlign: isRTL ? 'right' : 'left' }]}
+            >
+              {productName}
+            </Text>
+          </TouchableOpacity>
+
+          {/* Variant Subtitle */}
+          {variantSummary ? (
+            <Text
+              numberOfLines={1}
+              style={[styles.itemVariantText, { textAlign: isRTL ? 'right' : 'left' }]}
+            >
+              {variantSummary}
+            </Text>
+          ) : null}
+
+          {/* Bottom Row: Price + Pill Stepper */}
+          <View style={[styles.itemBottomRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            <Text style={styles.itemPriceText}>{formatCurrency(itemTotal)}</Text>
+
+            <View style={[styles.stepperPill, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                onPress={() => handleStepPlus(entry)}
+                disabled={isAtMaxStock}
+                style={[styles.stepperBtn, isAtMaxStock && { opacity: 0.35 }]}
+                activeOpacity={0.7}
+              >
+                <MaterialCommunityIcons
+                  name="plus"
+                  size={15}
+                  color={isDark ? colors.primary : colors.textPrimary}
+                />
+              </TouchableOpacity>
+
+              <Text style={styles.stepperCount}>{entry.quantity}</Text>
+
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                onPress={() => handleStepMinus(entry)}
+                style={styles.stepperBtn}
+                activeOpacity={0.7}
+              >
+                <MaterialCommunityIcons name="minus" size={15} color={colors.textPrimary} />
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </View>
+    );
+  };
+
   return (
     <View style={styles.container}>
-      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.screenBg} />
+      <StatusBar
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={colors.screenBg}
+      />
+
+      {renderTopBar()}
 
       {checkingStock && (
         <View style={styles.stockCheckingBar}>
@@ -395,17 +679,21 @@ export default function CartScreen({ navigation }) {
         </View>
       )}
 
-      {/* Merchant Parcels FlatList */}
       <FlatList
-        data={groupedBySeller}
-        keyExtractor={(item) => `seller-group-${item.sellerId}`}
-        initialNumToRender={5}
-        maxToRenderPerBatch={5}
+        data={cartList}
+        keyExtractor={(entry, idx) => entry.cartKey || `cart-item-${entry.productId}_${idx}`}
+        initialNumToRender={6}
+        maxToRenderPerBatch={6}
         windowSize={5}
         removeClippedSubviews={Platform.OS === 'android'}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[
+          styles.listContent,
+          { paddingBottom: floatingNavClearance + 16 },
+        ]}
         ListHeaderComponent={renderListHeader}
         ListFooterComponent={renderListFooter}
+        renderItem={renderCartItem}
+        showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -413,872 +701,401 @@ export default function CartScreen({ navigation }) {
             colors={[colors.primary]}
           />
         }
-        renderItem={({ item: group, index: groupIndex }) => {
-          const groupSubtotal = group.items.reduce((sum, it) => {
-            const p = it?.selectedVariant?.priceOverride != null
-              ? it.selectedVariant.priceOverride
-              : (Number(it?.product?.price) || 0);
-            const q = Number(it?.quantity) || 1;
-            return sum + p * q;
-          }, 0);
-
-          return (
-            <View style={styles.parcelCard}>
-              {/* Parcel Header Bar */}
-              <View style={styles.parcelHeader}>
-                <View style={styles.parcelHeaderLeft}>
-                  <View style={styles.parcelIndexBadge}>
-                    <Text style={styles.parcelIndexText}>{groupIndex + 1}</Text>
-                  </View>
-
-                  <TouchableOpacity
-                    accessible={true}
-                    accessibilityRole="button"
-                    activeOpacity={0.8}
-                    disabled={!group.sellerId || group.sellerId === 'general'}
-                    onPress={() => {
-                      if (group.sellerId && group.sellerId !== 'general') {
-                        navigation.navigate('SellerStore', {
-                          sellerId: group.sellerId,
-                          sellerName: group.sellerName,
-                        });
-                      }
-                    }}
-                    style={styles.sellerNameRow}
-                  >
-                    <MaterialCommunityIcons
-                      name="storefront-outline"
-                      size={16}
-                      color={colors.primary}
-                    />
-                    <Text style={styles.sellerNameText} numberOfLines={1}>
-                      {t('checkout.sellerParcel', { seller: group.sellerName })}
-                    </Text>
-                    {group.sellerId && group.sellerId !== 'general' && (
-                      <Ionicons
-                        name="open-outline"
-                        size={12}
-                        color={colors.textSecondary}
-                        style={{ marginHorizontal: 2 }}
-                      />
-                    )}
-                  </TouchableOpacity>
-                </View>
-
-                <View style={styles.parcelHeaderRight}>
-                  <View style={styles.dispatchCityBadge}>
-                    <MaterialCommunityIcons name="truck-outline" size={13} color={colors.gold} />
-                    <Text style={styles.dispatchCityText}>
-                      {t('checkout.fromCity', { city: group.dispatchCity })}
-                    </Text>
-                  </View>
-                  <Text style={styles.parcelSubtotalText}>
-                    {isRTL
-                      ? `المجموع: ${formatCurrency(groupSubtotal)}`
-                      : `Subtotal: ${formatCurrency(groupSubtotal)}`}
-                  </Text>
-                </View>
-              </View>
-
-              {/* Items List in this Parcel */}
-              <View style={styles.parcelItemsContainer}>
-                {group.items.map((entry, itemIdx) => {
-                  const product = entry?.product || {};
-                  const rawImage =
-                    entry?.selectedVariant?.imageUrl ||
-                    (Array.isArray(product?.imageUrls) && product.imageUrls[0]) ||
-                    product?.imageUrl ||
-                    product?.thumbnail ||
-                    null;
-                  const imageUrl = rawImage ? getImageUrl(rawImage) : null;
-                  const stock = entry?.selectedVariant
-                    ? (typeof entry.selectedVariant.stock === 'number' ? entry.selectedVariant.stock : 0)
-                    : (typeof product?.stock === 'number' ? product.stock : 0);
-                  const unitPrice = entry?.selectedVariant?.priceOverride != null
-                    ? entry.selectedVariant.priceOverride
-                    : (Number(product?.price) || 0);
-                  const itemTotal = unitPrice * entry.quantity;
-                  const isAtMaxStock = entry.quantity >= stock;
-
-                  const productName = isRTL
-                    ? (product?.nameAr || product?.name)
-                    : (product?.nameEn || product?.name);
-
-                  return (
-                    <View
-                      key={entry.cartKey || `cart-item-${entry.productId}_${itemIdx}`}
-                      style={[
-                        styles.itemRow,
-                        itemIdx < group.items.length - 1 && styles.itemBorderBottom,
-                      ]}
-                    >
-                      {/* Product Thumbnail */}
-                      <TouchableOpacity
-                        accessible={true}
-                        accessibilityRole="button"
-                        activeOpacity={0.85}
-                        onPress={() =>
-                          navigation.navigate('ProductDetails', {
-                            productId: product.id,
-                            product,
-                          })
-                        }
-                        style={styles.itemImageContainer}
-                      >
-                        {imageUrl ? (
-                          <Image
-                            source={{ uri: imageUrl }}
-                            style={styles.itemImage}
-                            contentFit="contain"
-                          />
-                        ) : (
-                          <View style={styles.noImageBox}>
-                            <Ionicons name="cube-outline" size={24} color={themeHex('#CBD5E1')} />
-                            <Text style={styles.noImageText}>{t('common.noImage', 'بدون صورة')}</Text>
-                          </View>
-                        )}
-                      </TouchableOpacity>
-
-                      {/* Product Info & Controls Column */}
-                      <View style={styles.itemDetailsCol}>
-                        <View style={styles.itemInfoTop}>
-                          <TouchableOpacity
-                            accessible={true}
-                            accessibilityRole="button"
-                            activeOpacity={0.85}
-                            onPress={() =>
-                              navigation.navigate('ProductDetails', {
-                                productId: product.id,
-                                product,
-                              })
-                            }
-                            style={{ flex: 1 }}
-                          >
-                            <Text numberOfLines={2} style={styles.itemName}>
-                              {productName}
-                            </Text>
-                          </TouchableOpacity>
-
-                          {/* Delete Item Trash Button */}
-                          <TouchableOpacity
-                            accessible={true}
-                            accessibilityRole="button"
-                            onPress={() => handleRemoveConfirm(entry)}
-                            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                            style={styles.itemTrashButton}
-                            accessibilityLabel={t('cart.removeItemTitle')}
-                          >
-                            <MaterialCommunityIcons
-                              name="trash-can-outline"
-                              size={18}
-                              color={themeHex('#94A3B8')}
-                            />
-                          </TouchableOpacity>
-                        </View>
-
-                        {/* Variants and Weight Badges */}
-                        <View style={styles.tagsRow}>
-                          <Text style={styles.unitPriceText}>{formatCurrency(unitPrice)}</Text>
-
-                          {entry.selectedVariant ? (
-                            <View style={styles.variantBadge}>
-                              <Text style={styles.variantBadgeText}>
-                                {[
-                                  entry.selectedVariant.size
-                                    ? `${t('product.size', 'المقاس')}: ${entry.selectedVariant.size}`
-                                    : null,
-                                  entry.selectedVariant.color
-                                    ? entry.selectedVariant.color
-                                    : null,
-                                  entry.selectedVariant.attributeName && entry.selectedVariant.attributeValue
-                                    ? `${entry.selectedVariant.attributeName}: ${entry.selectedVariant.attributeValue}`
-                                    : null,
-                                ].filter(Boolean).join(' • ') || (isRTL ? 'خيار محدد' : 'Selected Option')}
-                              </Text>
-                            </View>
-                          ) : null}
-
-                          {product?.weightGrams > 0 && (
-                            <Text style={styles.weightText}>
-                              • {t('product.weightGrams', { count: product.weightGrams })}
-                            </Text>
-                          )}
-
-                          {stock > 0 && stock <= 5 && (
-                            <View style={styles.lowStockBadge}>
-                              <Text style={styles.lowStockText}>
-                                {t('product.lowStock', { count: stock })}
-                              </Text>
-                            </View>
-                          )}
-                        </View>
-
-                        {/* Stepper and Line Total Row */}
-                        <View style={styles.controlsRow}>
-                          {/* Quantity Stepper */}
-                          <View style={styles.stepperContainer}>
-                            <TouchableOpacity
-                              accessible={true}
-                              accessibilityRole="button"
-                              onPress={() => handleStepMinus(entry)}
-                              activeOpacity={0.7}
-                              style={styles.stepperButton}
-                              accessibilityLabel={t('common.delete')}
-                            >
-                              <MaterialCommunityIcons
-                                name={entry.quantity <= 1 ? 'trash-can-outline' : 'minus'}
-                                size={15}
-                                color={entry.quantity <= 1 ? colors.primary : colors.textPrimary}
-                              />
-                            </TouchableOpacity>
-
-                            <Text style={styles.stepperValue}>{entry.quantity}</Text>
-
-                            <TouchableOpacity
-                              accessible={true}
-                              accessibilityRole="button"
-                              onPress={() => handleStepPlus(entry)}
-                              activeOpacity={0.7}
-                              disabled={isAtMaxStock}
-                              style={[
-                                styles.stepperButton,
-                                isAtMaxStock && styles.stepperButtonDisabled,
-                              ]}
-                            >
-                              <MaterialCommunityIcons
-                                name="plus"
-                                size={15}
-                                color={colors.textPrimary}
-                              />
-                            </TouchableOpacity>
-                          </View>
-
-                          {/* Line Total */}
-                          <View style={styles.lineTotalBox}>
-                            <Text style={styles.lineTotalText}>{formatCurrency(itemTotal)}</Text>
-                            <Text style={styles.vatSubtext}>
-                              {isRTL ? 'شامل الضريبة' : 'Inc. VAT'}
-                            </Text>
-                          </View>
-                        </View>
-                      </View>
-                    </View>
-                  );
-                })}
-              </View>
-            </View>
-          );
-        }}
       />
-
-      {/* Sticky Bottom Checkout Bar (Respects Floating Tab Bar Clearance) */}
-      <View style={[styles.stickyFooter, { paddingBottom: floatingNavClearance + 12 }]}>
-        <View style={styles.footerPriceCol}>
-          <Text style={styles.footerPriceLabel}>{t('cart.total')}</Text>
-          <Text style={styles.footerPriceValue}>{formatCurrency(totalPrice)}</Text>
-        </View>
-
-        <AnimatedPressable
-          accessible={true}
-          accessibilityRole="button"
-          scaleTo={0.96}
-          onPress={handleProceedToCheckout}
-          style={styles.checkoutCtaButton}
-        >
-          <Ionicons name="lock-closed-outline" size={17} color="#FFFFFF" />
-          <Text style={styles.checkoutCtaText}>
-            {!userId
-              ? (isRTL ? 'تسجيل الدخول لإتمام الشراء' : 'Sign In to Checkout')
-              : (isRTL ? 'متابعة الشراء (COD)' : 'Checkout (COD)')}
-          </Text>
-          <Ionicons
-            name={isRTL ? 'arrow-back' : 'arrow-forward'}
-            size={17}
-            color="#FFFFFF"
-          />
-        </AnimatedPressable>
-      </View>
     </View>
   );
 }
 
-const styles = createThemedStyles(() => ({
+const styles = createThemedStyles((c, isDark) => ({
   container: {
     flex: 1,
-    backgroundColor: colors.screenBg,
+    backgroundColor: c.screenBg,
+  },
+  topHeaderBar: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    backgroundColor: c.screenBg,
+  },
+  topHeaderStart: {
+    alignItems: 'center',
+    gap: 10,
+  },
+  backCircleBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: c.cardBg,
+    borderWidth: 1,
+    borderColor: c.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...Platform.select({
+      ios: {
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: isDark ? 0.2 : 0.05,
+        shadowRadius: 5,
+      },
+      android: { elevation: 2 },
+      default: {},
+    }),
+  },
+  topHeaderTitle: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: c.textPrimary,
+  },
+  countPill: {
+    minWidth: 26,
+    height: 24,
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    backgroundColor: c.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  countPillText: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: c.primary,
+  },
+  editHeaderText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: c.textSecondary,
   },
   stockCheckingBar: {
     paddingVertical: 4,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primarySoft,
   },
   listContent: {
+    paddingHorizontal: 16,
+    paddingTop: 4,
+  },
+  shippingBannerCard: {
+    backgroundColor: c.primarySoft,
+    borderRadius: 18,
     paddingHorizontal: 14,
-    paddingTop: 12,
-    paddingBottom: 28,
+    paddingVertical: 13,
+    marginBottom: 14,
   },
-  headerContainer: {
-    marginBottom: 16,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  headerTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 6,
-  },
-  headerBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primaryBorder,
-    borderWidth: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 20,
-    gap: 4,
-  },
-  headerBadgeText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.primary,
-  },
-  clearCartButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    gap: 4,
-  },
-  clearCartText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.primary,
-  },
-  pageTitle: {
-    fontSize: 24,
-    fontWeight: '900',
-    color: colors.textPrimary,
-    letterSpacing: -0.3,
-  },
-  pageSubtitle: {
-    fontSize: 12,
-    color: colors.textSecondary,
-    marginTop: 2,
-    lineHeight: 18,
-  },
-  parcelCard: {
-    backgroundColor: colors.cardBg,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(236, 233, 230, 0.95)',
-    marginBottom: 16,
-    overflow: 'hidden',
-    ...shadows.cardElevated,
-  },
-  parcelHeader: {
-    backgroundColor: colors.screenBg,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    gap: 8,
-  },
-  parcelHeaderLeft: {
-    flexDirection: 'row',
+  shippingBannerRow: {
     alignItems: 'center',
     gap: 8,
+    marginBottom: 10,
   },
-  parcelIndexBadge: {
-    width: 22,
-    height: 22,
-    borderRadius: 7,
-    backgroundColor: colors.secondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  parcelIndexText: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: '#FFFFFF',
-  },
-  sellerNameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  shippingBannerText: {
     flex: 1,
-    gap: 4,
-  },
-  sellerNameText: {
     fontSize: 13,
-    fontWeight: '800',
-    color: colors.textPrimary,
+    fontWeight: '700',
+    color: c.primary,
   },
-  parcelHeaderRight: {
-    flexDirection: 'row',
+  progressRow: {
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 8,
   },
-  dispatchCityBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.cardBg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    gap: 4,
+  progressTrack: {
+    flex: 1,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: isDark ? '#2A3E38' : 'rgba(17, 57, 50, 0.16)',
+    overflow: 'hidden',
   },
-  dispatchCityText: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    fontWeight: '600',
+  progressFill: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 3,
+    backgroundColor: c.primary,
   },
-  parcelSubtotalText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  parcelItemsContainer: {
-    paddingHorizontal: 12,
-  },
-  itemRow: {
-    flexDirection: 'row',
-    paddingVertical: 14,
-    gap: 12,
-  },
-  itemBorderBottom: {
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  itemImageContainer: {
-    width: 82,
-    height: 82,
-    borderRadius: 16,
-    backgroundColor: colors.screenBg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 4,
+  progressCheckCircle: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: c.accent,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  itemCard: {
+    backgroundColor: c.cardBg,
+    borderRadius: 20,
+    padding: 12,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: c.border,
+    alignItems: 'center',
+    ...Platform.select({
+      ios: {
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: isDark ? 0.22 : 0.05,
+        shadowRadius: 8,
+      },
+      android: { elevation: 2 },
+      default: {},
+    }),
+  },
+  itemImageBox: {
+    width: 86,
+    height: 86,
+    borderRadius: 15,
+    backgroundColor: c.softSurface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 8,
     overflow: 'hidden',
   },
   itemImage: {
     width: '100%',
     height: '100%',
   },
-  noImageBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  noImageText: {
-    fontSize: 9,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
-  itemDetailsCol: {
+  itemInfoCol: {
     flex: 1,
     justifyContent: 'space-between',
   },
-  itemInfoTop: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: 8,
+  itemInfoRtl: {
+    marginRight: 12,
   },
-  itemName: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    lineHeight: 18,
+  itemInfoLtr: {
+    marginLeft: 12,
   },
-  itemTrashButton: {
-    padding: 2,
-  },
-  tagsRow: {
-    flexDirection: 'row',
+  itemTopRow: {
     alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 6,
+    justifyContent: 'space-between',
+    marginBottom: 2,
+  },
+  itemSellerName: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: c.textSecondary,
+    flex: 1,
+  },
+  itemTitle: {
+    fontSize: 14.5,
+    fontWeight: '800',
+    color: c.textPrimary,
+    marginBottom: 2,
+  },
+  itemVariantText: {
+    fontSize: 12,
+    color: c.textSecondary,
+    marginBottom: 8,
+  },
+  itemBottomRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginTop: 4,
   },
-  unitPriceText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: colors.textPrimary,
+  itemPriceText: {
+    fontSize: 15.5,
+    fontWeight: '900',
+    color: isDark ? c.primary : c.textPrimary,
   },
-  variantBadge: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primaryBorder,
-    borderWidth: 1,
-    borderRadius: 4,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-  },
-  variantBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: colors.primary,
-  },
-  weightText: {
-    fontSize: 11,
-    color: colors.textMuted,
-  },
-  lowStockBadge: {
-    backgroundColor: colors.goldSoft,
-    borderColor: colors.goldBorder,
-    borderWidth: 1,
-    borderRadius: 4,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-  },
-  lowStockText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: colors.gold,
-  },
-  controlsRow: {
-    flexDirection: 'row',
+  stepperPill: {
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 10,
-  },
-  stepperContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.cardBg,
+    backgroundColor: isDark ? c.inputBg : c.screenBg,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    overflow: 'hidden',
+    borderColor: c.border,
+    borderRadius: 999,
+    paddingHorizontal: 4,
+    height: 32,
   },
-  stepperButton: {
-    width: 32,
-    height: 30,
+  stepperBtn: {
+    width: 26,
+    height: 26,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.screenBg,
   },
-  stepperButtonDisabled: {
-    opacity: 0.35,
-  },
-  stepperValue: {
-    width: 30,
+  stepperCount: {
+    minWidth: 22,
     textAlign: 'center',
     fontSize: 13,
-    fontWeight: '900',
-    color: colors.textPrimary,
+    fontWeight: '800',
+    color: c.textPrimary,
   },
-  lineTotalBox: {
-    alignItems: 'flex-end',
-  },
-  lineTotalText: {
-    fontSize: 14,
-    fontWeight: '900',
-    color: colors.textPrimary,
-  },
-  vatSubtext: {
-    fontSize: 9,
-    color: colors.textSecondary,
-  },
-  footerContainer: {
+  footerWrap: {
     marginTop: 4,
-    gap: 14,
   },
-  multiVendorCallout: {
-    backgroundColor: colors.screenBg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 16,
-    padding: 14,
-    gap: 6,
-  },
-  calloutHeader: {
-    flexDirection: 'row',
+  couponCard: {
     alignItems: 'center',
-    gap: 6,
+    backgroundColor: c.cardBg,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: c.border,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    marginBottom: 12,
+    gap: 10,
   },
-  calloutTitle: {
+  couponInput: {
+    flex: 1,
+    fontSize: 13.5,
+    color: c.textPrimary,
+    paddingVertical: 6,
+  },
+  couponApplyBtn: {
+    backgroundColor: c.primarySoft,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 12,
+  },
+  couponApplyText: {
     fontSize: 13,
     fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  calloutText: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    lineHeight: 17,
+    color: c.primary,
   },
   summaryCard: {
-    backgroundColor: colors.cardBg,
+    backgroundColor: c.cardBg,
     borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.border,
     padding: 16,
-    gap: 12,
+    borderWidth: 1,
+    borderColor: c.border,
+    marginBottom: 16,
     ...Platform.select({
       ios: {
-        shadowColor: colors.shadow,
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.05,
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: isDark ? 0.22 : 0.05,
         shadowRadius: 8,
       },
-      android: {
-        elevation: 2,
-      },
+      android: { elevation: 2 },
       default: {},
     }),
-  },
-  summaryTitle: {
-    fontSize: 16,
-    fontWeight: '900',
-    color: colors.textPrimary,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    paddingBottom: 10,
   },
   summaryRow: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    marginBottom: 10,
   },
   summaryLabel: {
-    fontSize: 13,
-    color: colors.textSecondary,
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: c.textSecondary,
   },
   summaryValue: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  summaryValueBold: {
     fontSize: 14,
-    fontWeight: '900',
-    color: colors.textPrimary,
+    fontWeight: '700',
+    color: c.textPrimary,
   },
-  parcelsBadge: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primaryBorder,
-    borderWidth: 1,
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
+  summaryShippingVal: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: c.primary,
   },
-  parcelsBadgeText: {
-    fontSize: 11,
+  summaryDiscountVal: {
+    fontSize: 14,
     fontWeight: '800',
-    color: colors.primary,
+    color: isDark ? c.accent : c.accentText,
   },
-  deliveryRow: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingTop: 10,
+  summaryDivider: {
+    height: 1,
+    backgroundColor: c.border,
+    marginVertical: 10,
   },
-  deliveryBadge: {
-    backgroundColor: colors.successSoft,
-    borderColor: colors.primaryBorder,
-    borderWidth: 1,
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  deliveryBadgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: colors.success,
-  },
-  totalPayableBox: {
-    flexDirection: 'row',
+  summaryTotalRow: {
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.screenBg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
   },
-  totalPayableLabel: {
-    fontSize: 13,
+  summaryTotalLabel: {
+    fontSize: 16,
     fontWeight: '900',
-    color: colors.textPrimary,
+    color: c.textPrimary,
   },
-  totalPayableAmount: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: colors.primary,
-  },
-  promoHintBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.screenBg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    padding: 10,
-    gap: 8,
-  },
-  promoHintText: {
+  summaryVatText: {
     fontSize: 11,
-    color: colors.textSecondary,
+    color: c.textMuted,
+    marginTop: 2,
+  },
+  summaryTotalAmount: {
+    fontSize: 21,
+    fontWeight: '900',
+    color: isDark ? c.primary : c.textPrimary,
+  },
+  checkoutActionRow: {
+    alignItems: 'center',
+    gap: 10,
+  },
+  checkoutPillBtn: {
     flex: 1,
-    lineHeight: 16,
-  },
-  trustFooter: {
-    flexDirection: 'row',
+    height: 54,
+    borderRadius: 999,
+    backgroundColor: c.primaryCta,
     alignItems: 'center',
     justifyContent: 'center',
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingTop: 12,
-    gap: 6,
+    paddingHorizontal: 18,
   },
-  trustFooterText: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    fontWeight: '600',
-  },
-  stickyFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.cardBg,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: Platform.OS === 'ios' ? 28 : 14,
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: -4 },
-        shadowOpacity: 0.06,
-        shadowRadius: 10,
-      },
-      android: {
-        elevation: 8,
-      },
-      default: {},
-    }),
-  },
-  footerPriceCol: {
-    justifyContent: 'center',
-  },
-  footerPriceLabel: {
-    fontSize: 11,
-    color: colors.textSecondary,
-  },
-  footerPriceValue: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: colors.primary,
-  },
-  checkoutCtaButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.primary,
-    borderRadius: 16,
-    height: 50,
-    paddingHorizontal: 20,
-    gap: 8,
-    borderBottomWidth: 3,
-    borderBottomColor: '#0C2924',
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.28)',
-    ...shadows.tactilePrimary,
-  },
-  checkoutCtaText: {
-    fontSize: 14,
-    fontWeight: '900',
+  checkoutPillText: {
     color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '800',
   },
+  checkoutArrowCircle: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: c.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // Empty State
   emptyWrapper: {
     flex: 1,
     justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
+    paddingHorizontal: 24,
   },
   emptyCard: {
-    width: '100%',
-    maxWidth: 380,
-    backgroundColor: colors.cardBg,
+    backgroundColor: c.cardBg,
     borderRadius: 24,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 24,
-    paddingVertical: 36,
+    padding: 28,
     alignItems: 'center',
-    ...Platform.select({
-      ios: {
-        shadowColor: colors.shadow,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.06,
-        shadowRadius: 16,
-      },
-      android: {
-        elevation: 3,
-      },
-      default: {},
-    }),
+    borderWidth: 1,
+    borderColor: c.border,
   },
   emptyIconBadge: {
-    width: 80,
-    height: 80,
-    borderRadius: 24,
-    backgroundColor: colors.primarySoft,
-    borderWidth: 1,
-    borderColor: colors.primaryBorder,
+    width: 78,
+    height: 78,
+    borderRadius: 39,
+    backgroundColor: c.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 18,
+    marginBottom: 16,
   },
   emptyTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '900',
-    color: colors.textPrimary,
+    color: c.textPrimary,
     marginBottom: 6,
     textAlign: 'center',
   },
   emptySubtitle: {
-    fontSize: 13,
-    color: colors.textSecondary,
+    fontSize: 13.5,
+    color: c.textSecondary,
     textAlign: 'center',
     lineHeight: 20,
-    marginBottom: 24,
-    paddingHorizontal: 10,
+    marginBottom: 20,
   },
   browseButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.primary,
+    width: '100%',
+    height: 48,
     borderRadius: 14,
-    paddingVertical: 13,
-    paddingHorizontal: 24,
-    ...Platform.select({
-      ios: {
-        shadowColor: colors.primary,
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.25,
-        shadowRadius: 8,
-      },
-      android: {
-        elevation: 4,
-      },
-      default: {},
-    }),
+    backgroundColor: c.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   browseButtonText: {
+    color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '800',
-    color: '#FFFFFF',
   },
-  iconLTR: {
-    marginRight: 8,
+  signInEmptyBtn: {
+    backgroundColor: c.primarySoft,
+    marginTop: 10,
   },
-  iconRTL: {
-    marginLeft: 8,
+  signInEmptyBtnText: {
+    color: c.primary,
+    fontSize: 14,
+    fontWeight: '800',
   },
 }));

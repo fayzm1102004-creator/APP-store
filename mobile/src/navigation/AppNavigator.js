@@ -18,6 +18,7 @@ import AdminTabs from './AdminTabs';
 import AddEditProductScreen from '../screens/seller/AddEditProductScreen';
 import SellerWalletScreen from '../screens/seller/SellerWalletScreen';
 import SellerCouponsScreen from '../screens/seller/SellerCouponsScreen';
+import StoreSettingsScreen from '../screens/seller/StoreSettingsScreen';
 import ProductDetailsScreen from '../screens/buyer/ProductDetailsScreen';
 import SellerStoreScreen from '../screens/buyer/SellerStoreScreen';
 import CheckoutScreen from '../screens/buyer/CheckoutScreen';
@@ -25,6 +26,8 @@ import MobileSearchScreen from '../screens/buyer/MobileSearchScreen';
 import MobileLocationPicker from '../components/MobileLocationPicker';
 import WishlistScreen from '../screens/buyer/WishlistScreen';
 import NotificationsScreen from '../screens/common/NotificationsScreen';
+import HelpCenterScreen from '../screens/common/HelpCenterScreen';
+import OrderTrackingScreen from '../screens/buyer/OrderTrackingScreen';
 
 import { colors } from '../theme/colors';
 import { isRoleAuthorizedForScreen } from '../utils/deepLinkValidator';
@@ -182,7 +185,7 @@ export default function AppNavigator({
               name="ProductDetails"
               component={ProductDetailsScreen}
               options={{
-                headerShown: true,
+                headerShown: false,
                 title: t('buyer.productDetails'),
               }}
             />
@@ -200,7 +203,7 @@ export default function AppNavigator({
               name="Checkout"
               component={CheckoutScreen}
               options={{
-                headerShown: true,
+                headerShown: false,
                 title: t('buyer.checkout'),
               }}
             />
@@ -212,6 +215,11 @@ export default function AppNavigator({
                 headerShown: false,
               }}
             />
+            <Stack.Screen
+              name="HelpCenter"
+              component={HelpCenterScreen}
+              options={{ headerShown: false }}
+            />
           </Stack.Group>
         ) : userRole === 'Admin' ? (
           // Role = Admin
@@ -222,6 +230,11 @@ export default function AppNavigator({
               component={NotificationsScreen}
               options={{ headerShown: false }}
             />
+            <Stack.Screen
+              name="HelpCenter"
+              component={HelpCenterScreen}
+              options={{ headerShown: false }}
+            />
           </Stack.Group>
         ) : userRole === 'Seller' ? (
           // Role = Seller
@@ -230,7 +243,7 @@ export default function AppNavigator({
             <Stack.Screen
               name="AddEditProduct"
               component={AddEditProductScreen}
-              options={{ presentation: 'modal', headerShown: true, title: '' }}
+              options={{ presentation: 'modal', headerShown: false, title: '' }}
             />
             <Stack.Screen
               name="SellerWallet"
@@ -243,8 +256,18 @@ export default function AppNavigator({
               options={{ headerShown: false }}
             />
             <Stack.Screen
+              name="StoreSettings"
+              component={StoreSettingsScreen}
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
               name="Notifications"
               component={NotificationsScreen}
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
+              name="HelpCenter"
+              component={HelpCenterScreen}
               options={{ headerShown: false }}
             />
           </Stack.Group>
@@ -273,7 +296,7 @@ export default function AppNavigator({
               name="ProductDetails"
               component={ProductDetailsScreen}
               options={{
-                headerShown: true,
+                headerShown: false,
                 title: t('buyer.productDetails'),
               }}
             />
@@ -288,7 +311,7 @@ export default function AppNavigator({
               name="Checkout"
               component={CheckoutScreen}
               options={{
-                headerShown: true,
+                headerShown: false,
                 title: t('buyer.checkout'),
               }}
             />
@@ -299,6 +322,21 @@ export default function AppNavigator({
                 presentation: 'modal',
                 headerShown: false,
               }}
+            />
+            <Stack.Screen
+              name="HelpCenter"
+              component={HelpCenterScreen}
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
+              name="OrderTracking"
+              component={OrderTrackingScreen}
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
+              name="OrderDetails"
+              component={OrderTrackingScreen}
+              options={{ headerShown: false }}
             />
           </Stack.Group>
         )}

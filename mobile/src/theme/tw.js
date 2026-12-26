@@ -182,10 +182,10 @@ function tw(first, ...rest) {
     for (let i = 0; i < rest.length; i += 1) {
       str += `${rest[i] ?? ''}${first[i + 1]}`;
     }
-    return twBase(isDark ? translateString(str) : str);
+    return twBase.style(isDark ? translateString(str) : str);
   }
-  if (!isDark) return twBase(first, ...rest);
-  return twBase(translateArg(first), ...rest.map(translateArg));
+  if (!isDark) return twBase.style(first, ...rest);
+  return twBase.style(translateArg(first), ...rest.map(translateArg));
 }
 
 // Preserve the rest of the twrnc API surface (style, color, prefixMatch, ...).

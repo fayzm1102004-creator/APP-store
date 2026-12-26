@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { View, StyleSheet, ActivityIndicator, Linking } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import './src/locales/i18n'; // Initialize i18next
@@ -9,9 +10,11 @@ import { WishlistProvider } from './src/context/WishlistContext';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import AppNavigator from './src/navigation/AppNavigator';
 import UnlockScreen from './src/screens/auth/UnlockScreen';
+import BiometricSetupScreen from './src/screens/auth/BiometricSetupScreen';
 import ErrorBoundary from './src/components/ErrorBoundary';
 import OfflineBanner from './src/components/OfflineBanner';
 import SplashScreen from './src/components/SplashScreen';
+import OnboardingScreen from './src/screens/common/OnboardingScreen';
 import StoreLoader from './src/components/common/StoreLoader';
 import { colors } from './src/theme/colors';
 import { parseAndValidateDeepLink } from './src/utils/deepLinkValidator';
@@ -19,9 +22,14 @@ import { parseAndValidateDeepLink } from './src/utils/deepLinkValidator';
 function AppContent() {
   const { isDark, colors: themeColors } = useTheme();
   const [showSplash, setShowSplash] = useState(true);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [onboardingChecked, setOnboardingChecked] = useState(false);
   const {
     isLocked,
     isLoading,
+    showBiometricPrompt,
+    enableBiometricsFromPrompt,
+    dismissBiometricPrompt,
     userRole,
     userName,
     userEmail,
@@ -61,6 +69,26 @@ function AppContent() {
     };
   }, [queuePendingNavigation]);
 
+  // Check first-launch onboarding flag once
+  useEffect(() => {
+    AsyncStorage.getItem('@egyshop_onboarding_seen')
+      .then((val) => {
+        if (!val) {
+          setShowOnboarding(true);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setOnboardingChecked(true));
+  }, []);
+
+  const handleFinishOnboarding = (openLogin = false) => {
+    AsyncStorage.setItem('@egyshop_onboarding_seen', '1').catch(() => {});
+    setShowOnboarding(false);
+    if (openLogin) {
+      queuePendingNavigation({ screen: 'Login' });
+    }
+  };
+
   // Website-matching animated cart entrance shown on launch before any screen
   if (showSplash) {
     return (
@@ -89,6 +117,26 @@ function AppContent() {
         userEmail={userEmail}
         onUnlockSuccess={unlockWithBiometrics}
         onUsePassword={unlockWithPassword}
+      />
+    );
+  }
+
+  // Post-login Biometric Opt-In Prompt Screen
+  if (showBiometricPrompt && userRole) {
+    return (
+      <BiometricSetupScreen
+        onEnable={enableBiometricsFromPrompt}
+        onSkip={dismissBiometricPrompt}
+      />
+    );
+  }
+
+  // First-launch curated Onboarding screen for guests
+  if (onboardingChecked && showOnboarding && !userRole) {
+    return (
+      <OnboardingScreen
+        onStartShopping={() => handleFinishOnboarding(false)}
+        onSignIn={() => handleFinishOnboarding(true)}
       />
     );
   }

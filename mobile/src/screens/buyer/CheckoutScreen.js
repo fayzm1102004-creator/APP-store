@@ -11,7 +11,7 @@ import {
   I18nManager,
   Switch,
   KeyboardAvoidingView,
-  StyleSheet,
+  Modal,
   StatusBar,
 } from 'react-native';
 import { Image } from 'expo-image';
@@ -30,8 +30,6 @@ import { getImageUrl } from '../../utils/imageUrl';
 import AnimatedPressable from '../../components/common/AnimatedPressable';
 import { colors, createThemedStyles } from '../../theme/colors';
 import { useTheme } from '../../context/ThemeContext';
-import { shadows } from '../../theme/shadows';
-import { themeHex } from '../../theme/colors';
 
 export default function CheckoutScreen({ route, navigation }) {
   const { isDark } = useTheme();
@@ -42,6 +40,7 @@ export default function CheckoutScreen({ route, navigation }) {
 
   const buyNowItem = route?.params?.buyNowItem;
   const initialCartItems = route?.params?.cartItems;
+  const initialCouponCode = route?.params?.couponCode || '';
   const isBuyNow = Boolean(buyNowItem);
 
   const [checkoutItems] = useState(
@@ -61,22 +60,24 @@ export default function CheckoutScreen({ route, navigation }) {
   // Delivery Method: 'Courier' (Home Delivery) or 'Pickup' (Bosta PVZ Branch)
   const [deliveryMethod, setDeliveryMethod] = useState('Courier');
 
-  // Coupon Engine State
-  const [couponCodeInput, setCouponCodeInput] = useState('');
+  // Coupon Engine State (Feature-Gated)
+  const [couponCodeInput, setCouponCodeInput] = useState(initialCouponCode);
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [validatingCoupon, setValidatingCoupon] = useState(false);
 
-  // Buyer Wallet (Store Credit) State
+  // Buyer Wallet (Store Credit) State (Feature-Gated)
   const [walletBalance, setWalletBalance] = useState(0);
   const [useWalletBalance, setUseWalletBalance] = useState(false);
   const [walletEnabled, setWalletEnabled] = useState(false);
   const [couponsEnabled, setCouponsEnabled] = useState(false);
 
-  // Saved addresses
+  // Saved addresses & Address Modal
   const [savedAddresses, setSavedAddresses] = useState([]);
   const [selectedAddressId, setSelectedAddressId] = useState(null);
+  const [addressModalVisible, setAddressModalVisible] = useState(false);
 
   // Customer & Address Fields
+  const [addressLabel, setAddressLabel] = useState('');
   const [recipientName, setRecipientName] = useState('');
   const [recipientPhone, setRecipientPhone] = useState('');
   const [governorate, setGovernorate] = useState(isRTL ? 'القاهرة' : 'Cairo');
@@ -99,36 +100,29 @@ export default function CheckoutScreen({ route, navigation }) {
   const [submitting, setSubmitting] = useState(false);
   const idempotencyKeyRef = useRef(null);
 
-  // Group items by Seller (Multi-Vendor Marketplace)
-  const groupedBySeller = useMemo(() => {
-    const map = {};
-    checkoutItems.forEach((entry) => {
-      const sellerId = entry.product?.sellerId || 'general';
-      const sellerName =
-        entry.product?.sellerName || (isRTL ? 'تاجر سوق مصر' : 'Marketplace Merchant');
-      const dispatchCity = entry.product?.dispatchCity || (isRTL ? 'القاهرة' : 'Cairo');
-
-      if (!map[sellerId]) {
-        map[sellerId] = {
-          sellerId,
-          sellerName,
-          dispatchCity,
-          items: [],
-        };
-      }
-      map[sellerId].items.push(entry);
-    });
-    return Object.values(map);
-  }, [checkoutItems, isRTL]);
-
-  // Calculate items total
+  // Calculate items total & savings
   const itemsSubtotal = useMemo(() => {
     return checkoutItems.reduce((acc, it) => {
-      const price = it?.selectedVariant?.priceOverride != null
-        ? Number(it.selectedVariant.priceOverride)
-        : (Number(it?.product?.price) || 0);
+      const price =
+        it?.selectedVariant?.priceOverride != null
+          ? Number(it.selectedVariant.priceOverride)
+          : Number(it?.product?.price) || 0;
       const qty = Number(it?.quantity) || 1;
       return acc + price * qty;
+    }, 0);
+  }, [checkoutItems]);
+
+  const itemsSavings = useMemo(() => {
+    return checkoutItems.reduce((acc, it) => {
+      const price =
+        it?.selectedVariant?.priceOverride != null
+          ? Number(it.selectedVariant.priceOverride)
+          : Number(it?.product?.price) || 0;
+      const oldPrice = Number(it?.product?.oldPrice) || 0;
+      if (oldPrice > price && price > 0) {
+        return acc + (oldPrice - price) * (Number(it?.quantity) || 1);
+      }
+      return acc;
     }, 0);
   }, [checkoutItems]);
 
@@ -152,7 +146,7 @@ export default function CheckoutScreen({ route, navigation }) {
     }
   }, []);
 
-  // Load addresses, delivery cities, and buyer wallet on mount
+  // Load addresses, delivery cities, and config/wallet on mount
   useEffect(() => {
     const initData = async () => {
       try {
@@ -161,6 +155,7 @@ export default function CheckoutScreen({ route, navigation }) {
           setSavedAddresses(addrRes.data);
           const def = addrRes.data.find((a) => a.isDefault) || addrRes.data[0];
           setSelectedAddressId(def.id);
+          setAddressLabel(def.label || '');
           setRecipientName(def.recipientName || '');
           setRecipientPhone(def.recipientPhone || '');
           setGovernorate(def.governorate || (isRTL ? 'القاهرة' : 'Cairo'));
@@ -202,7 +197,7 @@ export default function CheckoutScreen({ route, navigation }) {
     };
 
     initData();
-  }, [loadPickupPoints]);
+  }, [loadPickupPoints, isRTL]);
 
   // Fetch Delivery Quote whenever destination or items change
   const fetchQuote = useCallback(async () => {
@@ -210,9 +205,10 @@ export default function CheckoutScreen({ route, navigation }) {
 
     try {
       setQuoteLoading(true);
-      const targetCity = deliveryMethod === 'Courier'
-        ? (governorate || city || (isRTL ? 'القاهرة' : 'Cairo'))
-        : (pickupCity || (isRTL ? 'القاهرة' : 'Cairo'));
+      const targetCity =
+        deliveryMethod === 'Courier'
+          ? governorate || city || (isRTL ? 'القاهرة' : 'Cairo')
+          : pickupCity || (isRTL ? 'القاهرة' : 'Cairo');
 
       const payload = {
         items: checkoutItems.map((it) => ({
@@ -223,7 +219,8 @@ export default function CheckoutScreen({ route, navigation }) {
         deliveryMethod,
         city: targetCity,
         destinationCity: targetCity,
-        pickupPointId: deliveryMethod === 'Pickup' && selectedPickupPointId ? selectedPickupPointId : null,
+        pickupPointId:
+          deliveryMethod === 'Pickup' && selectedPickupPointId ? selectedPickupPointId : null,
       };
 
       const res = await calculateDeliveryQuote(payload);
@@ -235,7 +232,7 @@ export default function CheckoutScreen({ route, navigation }) {
     } finally {
       setQuoteLoading(false);
     }
-  }, [checkoutItems, deliveryMethod, governorate, city, pickupCity, selectedPickupPointId]);
+  }, [checkoutItems, deliveryMethod, governorate, city, pickupCity, selectedPickupPointId, isRTL]);
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -267,7 +264,8 @@ export default function CheckoutScreen({ route, navigation }) {
       } else {
         Alert.alert(
           isRTL ? 'كوبون غير صالح' : 'Invalid Coupon',
-          res?.data?.message || (isRTL ? 'كود الكوبون غير صحيح أو منتهي الصلاحية.' : 'Coupon code is invalid or expired.')
+          res?.data?.message ||
+            (isRTL ? 'كود الكوبون غير صحيح أو منتهي الصلاحية.' : 'Coupon code is invalid or expired.')
         );
       }
     } catch (err) {
@@ -281,14 +279,9 @@ export default function CheckoutScreen({ route, navigation }) {
     }
   };
 
-  const handleRemoveCoupon = () => {
-    setAppliedCoupon(null);
-    setCouponCodeInput('');
-  };
-
-  // Handle Saved Address Selection
   const handleSelectSavedAddress = (addr) => {
     setSelectedAddressId(addr.id);
+    setAddressLabel(addr.label || '');
     setRecipientName(addr.recipientName || '');
     setRecipientPhone(addr.recipientPhone || '');
     setGovernorate(addr.governorate || '');
@@ -302,46 +295,53 @@ export default function CheckoutScreen({ route, navigation }) {
     loadPickupPoints(newCity);
   };
 
-  // Free shipping threshold calculations
+  // Price calculations
   const freeShippingThreshold = quoteData?.freeShippingThreshold || 1000;
   const isFreeShipping =
     quoteData?.isFreeShippingApplied === true || itemsSubtotal >= freeShippingThreshold;
-  const freeShippingProgress = Math.min(
-    100,
-    Math.round((itemsSubtotal / freeShippingThreshold) * 100)
-  );
-  const neededForFreeShipping = Math.max(0, freeShippingThreshold - itemsSubtotal);
-
-  // Price totals
   const couponDiscount =
     couponsEnabled && appliedCoupon ? Number(appliedCoupon.discountAmount) || 0 : 0;
-  const deliveryCostTotal =
+  const rawDeliveryCost =
     Number(quoteData?.totalDeliveryCost) || (deliveryMethod === 'Pickup' ? 35 : 50);
+  const deliveryCostTotal = isFreeShipping ? 0 : rawDeliveryCost;
   const subtotalAfterCoupon = Math.max(0, itemsSubtotal - couponDiscount);
   const totalBeforeWallet = subtotalAfterCoupon + deliveryCostTotal;
   const walletDeduction =
     walletEnabled && useWalletBalance ? Math.min(walletBalance, totalBeforeWallet) : 0;
   const grandTotal = Math.max(0, totalBeforeWallet - walletDeduction);
+  const displayTotalDiscount = itemsSavings + couponDiscount + walletDeduction;
+
+  const selectedSavedAddress = useMemo(
+    () => savedAddresses.find((a) => a.id === selectedAddressId) || null,
+    [savedAddresses, selectedAddressId]
+  );
+
+  const hasCompleteAddress = Boolean(
+    recipientName.trim() &&
+      isValidEgyptianPhone(recipientPhone) &&
+      (deliveryMethod === 'Pickup' ||
+        (governorate.trim() && city.trim() && area.trim() && streetBuilding.trim()))
+  );
 
   const handleConfirmOrder = async () => {
     if (checkoutItems.length === 0 || submitting) return;
 
-    // Validate inputs
-    if (!recipientName.trim()) {
+    if (!recipientName.trim() || !isValidEgyptianPhone(recipientPhone)) {
+      setAddressModalVisible(true);
       Alert.alert(
         t('common.error'),
-        isRTL ? 'يرجى إدخال اسم المستلم بالكامل' : 'Please enter full recipient name'
+        !recipientName.trim()
+          ? isRTL
+            ? 'يرجى إدخال اسم المستلم بالكامل'
+            : 'Please enter full recipient name'
+          : t('common.invalidPhone')
       );
-      return;
-    }
-
-    if (!isValidEgyptianPhone(recipientPhone)) {
-      Alert.alert(t('common.error'), t('common.invalidPhone'));
       return;
     }
 
     if (deliveryMethod === 'Courier') {
       if (!governorate.trim() || !city.trim() || !area.trim() || !streetBuilding.trim()) {
+        setAddressModalVisible(true);
         Alert.alert(
           t('common.error'),
           isRTL
@@ -350,14 +350,14 @@ export default function CheckoutScreen({ route, navigation }) {
         );
         return;
       }
-    } else {
-      if (!selectedPickupPointId) {
-        Alert.alert(
-          t('common.error'),
-          isRTL ? 'يرجى اختيار فرع أو نقطة استلام بوسطة' : 'Please select a Bosta branch or pickup point'
-        );
-        return;
-      }
+    } else if (!selectedPickupPointId) {
+      Alert.alert(
+        t('common.error'),
+        isRTL
+          ? 'يرجى اختيار فرع أو نقطة استلام بوسطة'
+          : 'Please select a Bosta branch or pickup point'
+      );
+      return;
     }
 
     if (!idempotencyKeyRef.current) {
@@ -379,11 +379,18 @@ export default function CheckoutScreen({ route, navigation }) {
       recipientPhone: normalizeEgyptianPhone(recipientPhone),
       governorate: deliveryMethod === 'Courier' ? governorate.trim() : pickupCity,
       city: deliveryMethod === 'Courier' ? city.trim() : pickupCity,
-      area: deliveryMethod === 'Courier' ? area.trim() : (isRTL ? 'نقطة استلام' : 'Pickup Point'),
+      area:
+        deliveryMethod === 'Courier'
+          ? area.trim()
+          : isRTL
+            ? 'نقطة استلام'
+            : 'Pickup Point',
       streetBuilding:
         deliveryMethod === 'Courier'
           ? streetBuilding.trim()
-          : (isRTL ? 'استلام من الفرع' : 'Branch Pickup'),
+          : isRTL
+            ? 'استلام من الفرع'
+            : 'Branch Pickup',
       deliveryNotes: deliveryNotes.trim() || null,
       landmark: deliveryNotes.trim() || null,
       addressId: selectedAddressId || null,
@@ -397,7 +404,6 @@ export default function CheckoutScreen({ route, navigation }) {
       await createOrder(payload, idempotencyKeyRef.current);
       idempotencyKeyRef.current = null;
 
-      // Clean cart
       if (!isBuyNow) {
         const orderedIds = checkoutItems.map((it) => it.productId);
         removeItems(orderedIds);
@@ -426,7 +432,6 @@ export default function CheckoutScreen({ route, navigation }) {
         err?.message ||
         t('common.error');
 
-      // Check if COD blocked
       if (err?.response?.status === 400 && serverMsg.includes('الدفع عند الاستلام')) {
         Alert.alert(
           isRTL ? 'تنبيه الدفع عند الاستلام' : 'Cash on Delivery Notice',
@@ -443,7 +448,10 @@ export default function CheckoutScreen({ route, navigation }) {
   if (checkoutItems.length === 0) {
     return (
       <View style={styles.emptyContainer}>
-        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.screenBg} />
+        <StatusBar
+          barStyle={isDark ? 'light-content' : 'dark-content'}
+          backgroundColor={colors.screenBg}
+        />
         <MaterialCommunityIcons name="cart-off" size={60} color={colors.textSecondary} />
         <Text style={styles.emptyTitle}>{t('cart.emptyTitle')}</Text>
         <TouchableOpacity
@@ -461,9 +469,66 @@ export default function CheckoutScreen({ route, navigation }) {
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.screenBg} />
+      <StatusBar
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={colors.screenBg}
+      />
+
+      {/* ─── 0. Top Integrated Header Bar ─── */}
+      <View
+        style={[
+          styles.topHeaderBar,
+          {
+            paddingTop: Math.max(insets.top, Platform.OS === 'android' ? 14 : 12) + 6,
+            flexDirection: isRTL ? 'row-reverse' : 'row',
+          },
+        ]}
+      >
+        <TouchableOpacity
+          accessible={true}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.back', 'رجوع')}
+          onPress={() => navigation.goBack()}
+          style={styles.backCircleBtn}
+          activeOpacity={0.8}
+        >
+          <MaterialCommunityIcons
+            name={isRTL ? 'arrow-right' : 'arrow-left'}
+            size={20}
+            color={colors.textPrimary}
+          />
+        </TouchableOpacity>
+
+        <Text style={styles.topHeaderTitle}>{t('checkout.title', 'إتمام الطلب')}</Text>
+      </View>
+
+      {/* ─── 1. 3-Step Progress Stepper ─── */}
+      <View style={[styles.stepperBar, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+        {/* Step 1: Cart (Completed) */}
+        <View style={[styles.stepItem, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <View style={styles.stepDoneCircle}>
+            <MaterialCommunityIcons name="check" size={11} color="#FFFFFF" />
+          </View>
+          <Text style={styles.stepDoneText}>{t('checkout.stepCart', 'السلة')}</Text>
+        </View>
+
+        <View style={styles.stepLineDone} />
+
+        {/* Step 2: Payment & Delivery (Active) */}
+        <View style={[styles.stepItem, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <View style={styles.stepActiveDot} />
+          <Text style={styles.stepActiveText}>
+            {t('checkout.stepPaymentDelivery', 'الدفع والتوصيل')}
+          </Text>
+        </View>
+
+        <View style={styles.stepLinePending} />
+
+        {/* Step 3: Confirmation (Pending) */}
+        <Text style={styles.stepPendingText}>{t('checkout.stepConfirm', 'التأكيد')}</Text>
+      </View>
 
       <ScrollView
         style={styles.scrollWrapper}
@@ -471,1664 +536,1200 @@ export default function CheckoutScreen({ route, navigation }) {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Page Title & Secure Badge Header */}
-        <View style={styles.headerBox}>
-          <View style={styles.secureBadge}>
-            <MaterialCommunityIcons name="shield-check" size={14} color={colors.primary} />
-            <Text style={styles.secureBadgeText}>
-              {isRTL ? 'بوابة إتمام الطلب الآمنة' : 'Secure Checkout'}
-            </Text>
-          </View>
-          <Text style={styles.pageTitle}>{t('checkout.title')}</Text>
-          <Text style={styles.pageSubtitle}>
-            {isRTL
-              ? 'أكمل بيانات التوصيل واختر طريقة الاستلام لتأكيد شحنتك بالدفع عند الاستلام'
-              : 'Complete your delivery details to confirm your Cash on Delivery order'}
-          </Text>
+        {/* ─── 2. Delivery Address Card ─── */}
+        <View style={[styles.sectionHeaderRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <Text style={styles.sectionTitle}>{t('checkout.deliveryAddress', 'عنوان التوصيل')}</Text>
+          <TouchableOpacity
+            accessible={true}
+            accessibilityRole="button"
+            onPress={() => setAddressModalVisible(true)}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.changeLinkText}>{t('checkout.changeAction', 'تغيير')}</Text>
+          </TouchableOpacity>
         </View>
 
-        {/* Free Shipping Progress Card */}
-        <View style={[styles.card, isFreeShipping ? styles.freeShippingCard : null]}>
-          <View style={styles.freeShippingHeader}>
-            <View style={styles.freeShippingLeft}>
-              <MaterialCommunityIcons
-                name={isFreeShipping ? 'truck-check' : 'truck-fast-outline'}
-                size={22}
-                color={isFreeShipping ? colors.success : colors.gold}
-              />
-              <Text
-                style={[
-                  styles.freeShippingTitle,
-                  { color: isFreeShipping ? colors.success : colors.textPrimary },
+        <TouchableOpacity
+          accessible={true}
+          accessibilityRole="button"
+          activeOpacity={0.85}
+          onPress={() => setAddressModalVisible(true)}
+          style={[styles.addressSummaryCard, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+        >
+          <View style={styles.addressPinCircle}>
+            <MaterialCommunityIcons name="map-marker-outline" size={21} color={colors.primary} />
+          </View>
+
+          <View style={[styles.addressInfoCol, isRTL ? styles.infoColRtl : styles.infoColLtr]}>
+            <View style={[styles.addressLabelRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+              <Text style={styles.addressTitle} numberOfLines={1}>
+                {hasCompleteAddress
+                  ? addressLabel || recipientName || t('profile.defaultDelivery', 'عنوان التوصيل')
+                  : t('checkout.tapToAddAddress', 'أضف عنوان التوصيل وبيانات المستلم')}
+              </Text>
+              {selectedSavedAddress?.isDefault && (
+                <View style={styles.defaultPill}>
+                  <Text style={styles.defaultPillText}>{t('profile.defaultBadge', 'افتراضي')}</Text>
+                </View>
+              )}
+            </View>
+
+            <Text
+              style={[styles.addressSubText, { textAlign: isRTL ? 'right' : 'left' }]}
+              numberOfLines={2}
+            >
+              {hasCompleteAddress
+                ? [governorate, city, area, streetBuilding].filter(Boolean).join('، ')
+                : isRTL
+                  ? 'اضغط هنا لاختيار عنوان محفوظ أو إدخال بيانات المستلم'
+                  : 'Tap here to choose a saved address or enter recipient info'}
+            </Text>
+          </View>
+        </TouchableOpacity>
+
+        {/* ─── 3. Delivery Method Twin Cards ─── */}
+        <View style={[styles.deliveryTwinRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          {/* Courier Home Delivery */}
+          <TouchableOpacity
+            accessible={true}
+            accessibilityRole="button"
+            activeOpacity={0.85}
+            onPress={() => setDeliveryMethod('Courier')}
+            style={[
+              styles.deliveryTwinCard,
+              deliveryMethod === 'Courier' && styles.deliveryTwinCardActive,
+              { flexDirection: isRTL ? 'row-reverse' : 'row' },
+            ]}
+          >
+            <MaterialCommunityIcons
+              name="truck-fast-outline"
+              size={22}
+              color={deliveryMethod === 'Courier' ? colors.primary : colors.textSecondary}
+            />
+            <View style={{ flex: 1, alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
+              <Text style={styles.deliveryTwinTitle} numberOfLines={1}>
+                {t('checkout.fastDeliveryShort', 'توصيل سريع')}
+              </Text>
+              <Text style={styles.deliveryTwinSub} numberOfLines={1}>
+                {t('checkout.etaExpress', '1–2 يوم')} •{' '}
+                {isFreeShipping
+                  ? t('checkout.freeLabel', 'مجاني')
+                  : formatCurrency(rawDeliveryCost)}
+              </Text>
+            </View>
+            {deliveryMethod === 'Courier' && (
+              <View style={styles.twinCheckCircle}>
+                <MaterialCommunityIcons name="check" size={12} color="#FFFFFF" />
+              </View>
+            )}
+          </TouchableOpacity>
+
+          {/* Bosta Branch Pickup */}
+          <TouchableOpacity
+            accessible={true}
+            accessibilityRole="button"
+            activeOpacity={0.85}
+            onPress={() => setDeliveryMethod('Pickup')}
+            style={[
+              styles.deliveryTwinCard,
+              deliveryMethod === 'Pickup' && styles.deliveryTwinCardActive,
+              { flexDirection: isRTL ? 'row-reverse' : 'row' },
+            ]}
+          >
+            <MaterialCommunityIcons
+              name="package-variant-closed"
+              size={22}
+              color={deliveryMethod === 'Pickup' ? colors.primary : colors.textSecondary}
+            />
+            <View style={{ flex: 1, alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
+              <Text style={styles.deliveryTwinTitle} numberOfLines={1}>
+                {t('checkout.standardPickupShort', 'فرع بوسطة')}
+              </Text>
+              <Text style={styles.deliveryTwinSub} numberOfLines={1}>
+                {t('checkout.etaPickup', '2–3 أيام')}
+              </Text>
+            </View>
+            {deliveryMethod === 'Pickup' && (
+              <View style={styles.twinCheckCircle}>
+                <MaterialCommunityIcons name="check" size={12} color="#FFFFFF" />
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
+
+        {/* Bosta Branch Picker (Only when Pickup is selected) */}
+        {deliveryMethod === 'Pickup' && (
+          <View style={styles.pickupPickerCard}>
+            <Text style={[styles.pickupLabel, { textAlign: isRTL ? 'right' : 'left' }]}>
+              {t('checkout.pickupPoint')}
+            </Text>
+
+            {availableCities.length > 0 && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={[
+                  styles.cityChipsRow,
+                  { flexDirection: isRTL ? 'row-reverse' : 'row' },
                 ]}
               >
-                {isFreeShipping
-                  ? t('checkout.freeShippingQualified')
-                  : t('checkout.freeShippingAddMore', {
-                      amount: formatCurrency(neededForFreeShipping),
-                    })}
-              </Text>
-            </View>
-            <Text
-              style={[
-                styles.freeShippingPercent,
-                { color: isFreeShipping ? colors.success : colors.gold },
-              ]}
-            >
-              {freeShippingProgress}%
-            </Text>
-          </View>
+                {availableCities.map((cObj) => {
+                  const isActive = pickupCity === cObj.name;
+                  return (
+                    <TouchableOpacity
+                      key={`city-${cObj.name}`}
+                      onPress={() => handleCityChangeForPickup(cObj.name)}
+                      style={[styles.cityChip, isActive && styles.cityChipActive]}
+                    >
+                      <Text style={[styles.cityChipText, isActive && styles.cityChipTextActive]}>
+                        {cObj.name}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            )}
 
-          {/* Progress Bar Track */}
-          <View style={styles.progressBarTrack}>
-            <View
-              style={[
-                styles.progressBarFill,
-                {
-                  width: `${freeShippingProgress}%`,
-                  backgroundColor: isFreeShipping ? colors.success : colors.gold,
-                },
-              ]}
-            />
+            {pickupPoints.map((pt) => {
+              const isSelected = selectedPickupPointId === pt.id;
+              return (
+                <TouchableOpacity
+                  key={`pt-${pt.id}`}
+                  onPress={() => setSelectedPickupPointId(pt.id)}
+                  style={[
+                    styles.pickupBranchRow,
+                    { flexDirection: isRTL ? 'row-reverse' : 'row' },
+                    isSelected && styles.pickupBranchRowActive,
+                  ]}
+                >
+                  <View style={{ flex: 1, alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
+                    <Text style={styles.pickupBranchName}>{pt.name}</Text>
+                    {pt.address ? (
+                      <Text style={styles.pickupBranchAddr} numberOfLines={1}>
+                        {pt.address}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <View style={[styles.radioOuter, isSelected && styles.radioOuterActive]}>
+                    {isSelected && <View style={styles.radioInner} />}
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
           </View>
-          <Text style={styles.freeShippingFootnote}>
-            {t('checkout.freeShippingMin', { amount: formatCurrency(freeShippingThreshold) })}
+        )}
+
+        {/* ─── 4. Payment Method Section ─── */}
+        <View style={[styles.sectionHeaderRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <Text style={styles.sectionTitle}>
+            {t('checkout.paymentMethodSection', 'طريقة الدفع')}
           </Text>
         </View>
 
-        {/* 1. Delivery Method Selection (Courier vs Pickup) */}
-        <View style={styles.card}>
-          <View style={styles.sectionHeader}>
-            <View style={styles.sectionIconBadge}>
-              <MaterialCommunityIcons name="truck-delivery-outline" size={18} color={colors.primary} />
+        <View style={styles.paymentCard}>
+          {/* Cash on Delivery (Primary Active Method) */}
+          <View style={[styles.paymentRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            <MaterialCommunityIcons name="cash-multiple" size={22} color={colors.textPrimary} />
+            <View style={[styles.paymentInfoCol, isRTL ? styles.infoColRtl : styles.infoColLtr]}>
+              <Text style={[styles.paymentRowTitle, { textAlign: isRTL ? 'right' : 'left' }]}>
+                {t('checkout.codShort', 'الدفع عند الاستلام')}
+              </Text>
+              <Text style={[styles.paymentRowSub, { textAlign: isRTL ? 'right' : 'left' }]}>
+                {t('checkout.codSubShort', 'الدفع نقداً بعد معاينة الطلب')}
+              </Text>
             </View>
-            <Text style={styles.sectionTitle}>{t('checkout.deliveryMethod')}</Text>
+            <View style={[styles.radioOuter, styles.radioOuterActive]}>
+              <View style={styles.radioInner} />
+            </View>
           </View>
 
-          <View style={styles.deliveryOptionsContainer}>
-            {/* Courier Home Delivery Card */}
-            <TouchableOpacity
-              accessible={true}
-              accessibilityRole="button"
-              activeOpacity={0.85}
-              onPress={() => setDeliveryMethod('Courier')}
-              style={[
-                styles.deliveryOptionCard,
-                deliveryMethod === 'Courier' && styles.deliveryOptionActive,
-              ]}
-            >
-              <View style={styles.deliveryOptionTop}>
-                <View style={styles.deliveryOptionTitleRow}>
-                  <MaterialCommunityIcons
-                    name="truck-fast-outline"
-                    size={18}
-                    color={deliveryMethod === 'Courier' ? colors.primary : colors.textSecondary}
-                  />
-                  <Text
-                    style={[
-                      styles.deliveryOptionName,
-                      deliveryMethod === 'Courier' && styles.deliveryOptionNameActive,
-                    ]}
-                  >
-                    {t('checkout.homeDelivery', 'شحن للمنزل')}
+          {/* Buyer Wallet Toggle (Strictly Feature-Gated by Features:EnableWallet) */}
+          {walletEnabled && walletBalance > 0 && (
+            <>
+              <View style={styles.paymentDivider} />
+              <View style={[styles.paymentRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                <MaterialCommunityIcons name="wallet-outline" size={22} color={colors.primary} />
+                <View style={[styles.paymentInfoCol, isRTL ? styles.infoColRtl : styles.infoColLtr]}>
+                  <Text style={[styles.paymentRowTitle, { textAlign: isRTL ? 'right' : 'left' }]}>
+                    {t('profile.buyerWalletTitle', 'محفظة المشتري')}
+                  </Text>
+                  <Text style={[styles.paymentRowSub, { textAlign: isRTL ? 'right' : 'left' }]}>
+                    {t('profile.availableBalanceLabel')} {formatCurrency(walletBalance)}
                   </Text>
                 </View>
-                <View
-                  style={[
-                    styles.radioCircle,
-                    deliveryMethod === 'Courier' && styles.radioCircleActive,
-                  ]}
-                >
-                  {deliveryMethod === 'Courier' && <View style={styles.radioInnerDot} />}
-                </View>
+                <Switch
+                  value={useWalletBalance}
+                  onValueChange={setUseWalletBalance}
+                  trackColor={{ false: colors.border, true: colors.primary }}
+                  thumbColor="#FFFFFF"
+                />
               </View>
-              <Text style={styles.deliveryOptionDesc}>
-                {isRTL
-                  ? 'توصيل لباب بيتك أو عنوان عملك في محافظتك عبر مندوب بوسطة'
-                  : 'Doorstep delivery to your home or workplace via Bosta courier'}
-              </Text>
-            </TouchableOpacity>
-
-            {/* Bosta Branch Pickup Card */}
-            <TouchableOpacity
-              accessible={true}
-              accessibilityRole="button"
-              activeOpacity={0.85}
-              onPress={() => setDeliveryMethod('Pickup')}
-              style={[
-                styles.deliveryOptionCard,
-                deliveryMethod === 'Pickup' && styles.deliveryOptionActive,
-              ]}
-            >
-              <View style={styles.deliveryOptionTop}>
-                <View style={styles.deliveryOptionTitleRow}>
-                  <MaterialCommunityIcons
-                    name="storefront-outline"
-                    size={18}
-                    color={deliveryMethod === 'Pickup' ? colors.primary : colors.textSecondary}
-                  />
-                  <Text
-                    style={[
-                      styles.deliveryOptionName,
-                      deliveryMethod === 'Pickup' && styles.deliveryOptionNameActive,
-                    ]}
-                  >
-                    {t('checkout.branchPickup', 'فرع بوسطة')}
-                  </Text>
-                </View>
-                <View
-                  style={[
-                    styles.radioCircle,
-                    deliveryMethod === 'Pickup' && styles.radioCircleActive,
-                  ]}
-                >
-                  {deliveryMethod === 'Pickup' && <View style={styles.radioInnerDot} />}
-                </View>
-              </View>
-              <Text style={styles.deliveryOptionDesc}>
-                {isRTL
-                  ? 'استلام ذاتي من أقرب فرع بوسطة (PVZ) بأسعار شحن مخفضة'
-                  : 'Pickup yourself from a Bosta branch (PVZ) with discounted shipping'}
-              </Text>
-            </TouchableOpacity>
-          </View>
+            </>
+          )}
         </View>
 
-        {/* 2. Recipient Information Card */}
-        <View style={styles.card}>
-          <View style={styles.sectionHeader}>
-            <View style={styles.sectionIconBadge}>
-              <MaterialCommunityIcons name="account-outline" size={18} color={colors.primary} />
-            </View>
-            <Text style={styles.sectionTitle}>{t('checkout.recipientInfo')}</Text>
-          </View>
-
-          {/* Full Name */}
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>
-              {t('checkout.recipientName')} <Text style={styles.requiredAsterisk}>*</Text>
-            </Text>
+        {/* Feature-Gated Coupon Input (Only when Features:EnableCoupons is enabled) */}
+        {couponsEnabled && (
+          <View style={[styles.couponCard, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            <MaterialCommunityIcons name="ticket-percent-outline" size={20} color={colors.textSecondary} />
             <TextInput
-              style={styles.textInput}
-              value={recipientName}
-              onChangeText={setRecipientName}
-              placeholder={isRTL ? 'الاسم ثلاثي للمستلم' : 'Full Name of Recipient'}
-              placeholderTextColor={colors.textSecondary}
+              value={couponCodeInput}
+              onChangeText={setCouponCodeInput}
+              placeholder={t('cart.couponPlaceholder', 'أدخل كود الخصم...')}
+              placeholderTextColor={colors.textMuted}
+              style={[styles.couponInput, { textAlign: isRTL ? 'right' : 'left' }]}
+              autoCapitalize="characters"
             />
+            <TouchableOpacity
+              accessible={true}
+              accessibilityRole="button"
+              onPress={handleApplyCoupon}
+              disabled={validatingCoupon || !couponCodeInput.trim()}
+              style={styles.couponApplyBtn}
+            >
+              {validatingCoupon ? (
+                <ActivityIndicator size="small" color={colors.primary} />
+              ) : (
+                <Text style={styles.couponApplyText}>{t('cart.applyCoupon', 'تطبيق')}</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* ─── 5. Order Summary Card with Item Thumbnails ─── */}
+        <View style={styles.summaryCard}>
+          {/* Items Count + Mini Thumbnails + Subtotal */}
+          <View style={[styles.summaryTopRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            <View style={[styles.summaryItemsGroup, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+              <Text style={styles.summaryItemsCountText}>
+                {t('checkout.itemsSummaryCount', { count: totalCount })}
+              </Text>
+              <View style={[styles.miniThumbsRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                {checkoutItems.slice(0, 3).map((it, idx) => {
+                  const rawImg =
+                    it?.selectedVariant?.imageUrl ||
+                    (Array.isArray(it?.product?.imageUrls) && it.product.imageUrls[0]) ||
+                    it?.product?.imageUrl ||
+                    null;
+                  const uri = rawImg ? getImageUrl(rawImg) : null;
+                  return (
+                    <View key={`mini-${it.productId}-${idx}`} style={styles.miniThumbBox}>
+                      {uri ? (
+                        <Image source={{ uri }} style={styles.miniThumbImg} contentFit="contain" />
+                      ) : (
+                        <Ionicons name="cube-outline" size={14} color={colors.textMuted} />
+                      )}
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+
+            <Text style={styles.summaryValue}>
+              {formatCurrency(itemsSubtotal + itemsSavings)}
+            </Text>
           </View>
 
-          {/* Egyptian Phone with Prefix */}
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>
-              {t('checkout.recipientPhone')} <Text style={styles.requiredAsterisk}>*</Text>
-            </Text>
-            <View style={styles.phoneInputRow}>
-              <View style={styles.phonePrefixBox}>
-                <Text style={styles.flagEmoji}>🇪🇬</Text>
-                <Text style={styles.prefixNumber}>+20</Text>
-              </View>
-              <TextInput
-                style={styles.phoneTextInput}
-                keyboardType="phone-pad"
-                value={recipientPhone}
-                onChangeText={setRecipientPhone}
-                placeholder="010XXXXXXXX"
-                placeholderTextColor={colors.textSecondary}
-              />
+          {/* Shipping */}
+          <View style={[styles.summaryRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            <Text style={styles.summaryLabel}>{t('cart.expressShippingLabel', 'الشحن السريع')}</Text>
+            {quoteLoading ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : (
+              <Text style={styles.summaryShippingVal}>
+                {isFreeShipping ? t('checkout.freeLabel', 'مجاني') : formatCurrency(deliveryCostTotal)}
+              </Text>
+            )}
+          </View>
+
+          {/* Discounts */}
+          {displayTotalDiscount > 0 && (
+            <View style={[styles.summaryRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+              <Text style={styles.summaryLabel}>{t('cart.offersDiscountLabel', 'خصم العروض')}</Text>
+              <Text style={styles.summaryDiscountVal}>- {formatCurrency(displayTotalDiscount)}</Text>
             </View>
-            <Text style={styles.fieldHelperText}>
-              {isRTL
-                ? 'رقم موبايل مصري صالح للتواصل عند وصول مندوب الشحن'
-                : 'Valid Egyptian mobile number for carrier contact'}
-            </Text>
+          )}
+
+          <View style={styles.summaryDivider} />
+
+          {/* Grand Total */}
+          <View style={[styles.summaryTotalRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            <Text style={styles.summaryTotalLabel}>{t('cart.total', 'الإجمالي')}</Text>
+            <Text style={styles.summaryTotalAmount}>{formatCurrency(grandTotal)}</Text>
           </View>
         </View>
+      </ScrollView>
 
-        {/* 3. Delivery Address or Pickup Branch Selection */}
-        <View style={styles.card}>
-          <View style={styles.sectionHeader}>
-            <View style={styles.sectionIconBadge}>
-              <MaterialCommunityIcons name="map-marker-outline" size={18} color={colors.primary} />
+      {/* ─── 6. Sticky Bottom Confirm Bar ─── */}
+      <View
+        style={[
+          styles.bottomConfirmBar,
+          { paddingBottom: Math.max(insets.bottom, 14) },
+        ]}
+      >
+        <View style={[styles.securityNoteRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <MaterialCommunityIcons name="shield-check" size={15} color={colors.primary} />
+          <Text style={styles.securityNoteText}>
+            {t('checkout.securePaymentNote', 'دفع آمن ومشفّر بالكامل')}
+          </Text>
+        </View>
+
+        <View style={[styles.confirmActionRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          <AnimatedPressable
+            accessible={true}
+            accessibilityRole="button"
+            scaleTo={0.97}
+            disabled={submitting}
+            onPress={handleConfirmOrder}
+            style={[styles.confirmPillBtn, submitting && { opacity: 0.7 }]}
+          >
+            {submitting ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <Text style={styles.confirmPillText} numberOfLines={1}>
+                {`${t('checkout.confirmOrderBtn', 'تأكيد الطلب')}  •  ${formatCurrency(grandTotal)}`}
+              </Text>
+            )}
+          </AnimatedPressable>
+
+          <AnimatedPressable
+            accessible={true}
+            accessibilityRole="button"
+            accessibilityLabel={t('checkout.confirmOrderBtn', 'تأكيد الطلب')}
+            scaleTo={0.93}
+            disabled={submitting}
+            onPress={handleConfirmOrder}
+            style={[styles.confirmCheckCircle, submitting && { opacity: 0.7 }]}
+          >
+            <MaterialCommunityIcons name="check" size={23} color="#FFFFFF" />
+          </AnimatedPressable>
+        </View>
+      </View>
+
+      {/* ─── MODAL: Delivery Address & Recipient Details ─── */}
+      <Modal
+        visible={addressModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setAddressModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalSheet}>
+            <View style={[styles.modalHeader, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+              <Text style={styles.modalTitle}>{t('checkout.deliveryAddress', 'عنوان التوصيل')}</Text>
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                onPress={() => setAddressModalVisible(false)}
+              >
+                <MaterialCommunityIcons name="close" size={22} color={colors.textSecondary} />
+              </TouchableOpacity>
             </View>
-            <Text style={styles.sectionTitle}>
-              {deliveryMethod === 'Courier'
-                ? t('checkout.deliveryAddress')
-                : t('checkout.pickupPoint')}
-            </Text>
-          </View>
 
-          {deliveryMethod === 'Courier' ? (
-            <View style={{ gap: 12 }}>
-              {/* Saved Address Quick Select */}
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+              {/* Saved Addresses Quick Chips */}
               {savedAddresses.length > 0 && (
-                <View style={styles.savedAddressesBox}>
-                  <Text style={styles.savedAddressesLabel}>
-                    {t('checkout.selectSavedAddress')}:
+                <View style={{ marginBottom: 14 }}>
+                  <Text style={[styles.modalFieldLabel, { textAlign: isRTL ? 'right' : 'left' }]}>
+                    {t('checkout.selectSavedAddress')}
                   </Text>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ gap: 8 }}>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ gap: 8, paddingVertical: 4 }}
+                  >
                     {savedAddresses.map((addr) => {
                       const isSelected = selectedAddressId === addr.id;
                       return (
                         <TouchableOpacity
-                          accessible={true}
-                          accessibilityRole="button"
-                          key={`checkout-addr-${addr.id}`}
+                          key={`modal-addr-${addr.id}`}
                           onPress={() => handleSelectSavedAddress(addr)}
                           style={[
-                            styles.savedAddressCard,
-                            isSelected && styles.savedAddressCardActive,
+                            styles.savedAddrChip,
+                            isSelected && styles.savedAddrChipActive,
                           ]}
                         >
-                          <View style={styles.savedAddressTopRow}>
-                            <Text style={styles.savedAddressLabelText}>
-                              {addr.label || addr.recipientName || (isRTL ? 'عنوان' : 'Address')}
-                            </Text>
-                            {isSelected && (
-                              <Ionicons name="checkmark-circle" size={16} color={colors.primary} />
-                            )}
-                          </View>
-                          <Text style={styles.savedAddressSubText} numberOfLines={1}>
-                            {addr.governorate}، {addr.city}
+                          <Text
+                            style={[
+                              styles.savedAddrChipTitle,
+                              isSelected && { color: colors.primary },
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {addr.label || addr.recipientName}
                           </Text>
-                          <Text style={styles.savedAddressStreetText} numberOfLines={1}>
-                            {addr.streetBuilding}
+                          <Text style={styles.savedAddrChipSub} numberOfLines={1}>
+                            {addr.governorate}، {addr.city}
                           </Text>
                         </TouchableOpacity>
                       );
                     })}
                   </ScrollView>
-                  {(() => {
-                    const currentSelected = savedAddresses.find((a) => a.id === selectedAddressId);
-                    if (currentSelected && (!currentSelected.latitude || !currentSelected.longitude)) {
-                      return (
-                        <TouchableOpacity
-                          accessible={true}
-                          accessibilityRole="button"
-                          onPress={() => {
-                            navigation.navigate('LocationPicker', {
-                              onConfirmLocation: (loc) => {
-                                if (loc?.latitude && loc?.longitude) {
-                                  currentSelected.latitude = loc.latitude;
-                                  currentSelected.longitude = loc.longitude;
-                                  if (loc.governorate) setGovernorate(loc.governorate);
-                                  if (loc.city) setCity(loc.city);
-                                  if (loc.area) setArea(loc.area);
-                                  if (loc.streetBuilding) setStreetBuilding(loc.streetBuilding);
-                                }
-                              },
-                            });
-                          }}
-                          style={styles.pinLocationNudgeBanner}
-                        >
-                          <Ionicons name="location-outline" size={16} color={colors.accent || '#D97706'} />
-                          <Text style={styles.pinLocationNudgeText}>
-                            {t('checkout.pinLocationNudge')}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    }
-                    return null;
-                  })()}
                 </View>
               )}
 
-              {/* Row 1: Governorate & City */}
-              <View style={styles.twoColRow}>
-                <View style={styles.colHalf}>
-                  <Text style={styles.inputLabel}>
-                    {t('checkout.governorate')} <Text style={styles.requiredAsterisk}>*</Text>
+              {/* Map Picker Nudge */}
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                onPress={() => {
+                  setAddressModalVisible(false);
+                  navigation.navigate('LocationPicker', {
+                    onConfirmLocation: (loc) => {
+                      if (loc?.governorate) setGovernorate(loc.governorate);
+                      if (loc?.city) setCity(loc.city);
+                      if (loc?.area) setArea(loc.area);
+                      if (loc?.streetBuilding) setStreetBuilding(loc.streetBuilding);
+                      setAddressModalVisible(true);
+                    },
+                  });
+                }}
+                style={[styles.mapPickerBtn, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+              >
+                <MaterialCommunityIcons name="crosshairs-gps" size={17} color={colors.primary} />
+                <Text style={styles.mapPickerBtnText}>{t('profile.locateOnMap')}</Text>
+              </TouchableOpacity>
+
+              <Text style={[styles.modalFieldLabel, { textAlign: isRTL ? 'right' : 'left' }]}>
+                {t('checkout.recipientName')} *
+              </Text>
+              <TextInput
+                style={[styles.modalInput, { textAlign: isRTL ? 'right' : 'left' }]}
+                value={recipientName}
+                onChangeText={setRecipientName}
+                placeholder={isRTL ? 'الاسم بالكامل' : 'Full recipient name'}
+                placeholderTextColor={colors.textMuted}
+              />
+
+              <Text style={[styles.modalFieldLabel, { textAlign: isRTL ? 'right' : 'left' }]}>
+                {t('checkout.recipientPhone')} *
+              </Text>
+              <TextInput
+                style={[styles.modalInput, { textAlign: isRTL ? 'right' : 'left' }]}
+                keyboardType="phone-pad"
+                value={recipientPhone}
+                onChangeText={setRecipientPhone}
+                placeholder="010XXXXXXXX"
+                placeholderTextColor={colors.textMuted}
+              />
+
+              <View style={[styles.twoColRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.modalFieldLabel, { textAlign: isRTL ? 'right' : 'left' }]}>
+                    {t('checkout.governorate')} *
                   </Text>
                   <TextInput
-                    style={styles.textInput}
+                    style={[styles.modalInput, { textAlign: isRTL ? 'right' : 'left' }]}
                     value={governorate}
                     onChangeText={(val) => {
                       setGovernorate(val);
                       setSelectedAddressId(null);
                     }}
                     placeholder={isRTL ? 'القاهرة' : 'Cairo'}
-                    placeholderTextColor={colors.textSecondary}
+                    placeholderTextColor={colors.textMuted}
                   />
                 </View>
 
-                <View style={styles.colHalf}>
-                  <Text style={styles.inputLabel}>
-                    {t('checkout.city')} <Text style={styles.requiredAsterisk}>*</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.modalFieldLabel, { textAlign: isRTL ? 'right' : 'left' }]}>
+                    {t('checkout.city')} *
                   </Text>
                   <TextInput
-                    style={styles.textInput}
+                    style={[styles.modalInput, { textAlign: isRTL ? 'right' : 'left' }]}
                     value={city}
                     onChangeText={(val) => {
                       setCity(val);
                       setSelectedAddressId(null);
                     }}
-                    placeholder={isRTL ? 'مدينة نصر' : 'Nasr City'}
-                    placeholderTextColor={colors.textSecondary}
+                    placeholder={isRTL ? 'التجمع الخامس' : 'New Cairo'}
+                    placeholderTextColor={colors.textMuted}
                   />
                 </View>
               </View>
 
-              {/* Row 2: District / Area */}
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>
-                  {t('checkout.area')} <Text style={styles.requiredAsterisk}>*</Text>
-                </Text>
-                <TextInput
-                  style={styles.textInput}
-                  value={area}
-                  onChangeText={(val) => {
-                    setArea(val);
-                    setSelectedAddressId(null);
-                  }}
-                  placeholder={isRTL ? 'الحي / المنطقة (مثال: الحي السابع)' : 'Area / Neighborhood'}
-                  placeholderTextColor={colors.textSecondary}
-                />
-              </View>
-
-              {/* Row 3: Street & Building */}
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>
-                  {t('checkout.streetBuilding')} <Text style={styles.requiredAsterisk}>*</Text>
-                </Text>
-                <TextInput
-                  style={styles.textInput}
-                  value={streetBuilding}
-                  onChangeText={(val) => {
-                    setStreetBuilding(val);
-                    setSelectedAddressId(null);
-                  }}
-                  placeholder={
-                    isRTL
-                      ? 'الشارع ورقم العمارة والدور والشقة'
-                      : 'Street, building, floor & apt'
-                  }
-                  placeholderTextColor={colors.textSecondary}
-                />
-              </View>
-
-              {/* Row 4: Optional Delivery Notes */}
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>
-                  {isRTL ? 'ملاحظات إضافية للتوصيل (اختياري)' : 'Delivery Notes / Landmark (Optional)'}
-                </Text>
-                <TextInput
-                  style={styles.textInput}
-                  value={deliveryNotes}
-                  onChangeText={setDeliveryNotes}
-                  placeholder={
-                    isRTL
-                      ? 'علامة مميزة بجوار العنوان، مواعيد التواجد...'
-                      : 'Landmark or preferred delivery notes...'
-                  }
-                  placeholderTextColor={colors.textSecondary}
-                />
-              </View>
-            </View>
-          ) : (
-            /* Bosta PVZ Branch Selector */
-            <View style={{ gap: 12 }}>
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>
-                  {isRTL ? 'اختر المدينة للبحث عن فروع بوسطة:' : 'Select City for Bosta Branches:'}
-                </Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ gap: 8 }}>
-                  {(availableCities.length > 0
-                    ? availableCities
-                    : [
-                        { name: isRTL ? 'القاهرة' : 'Cairo' },
-                        { name: isRTL ? 'الجيزة' : 'Giza' },
-                        { name: isRTL ? 'الإسكندرية' : 'Alexandria' },
-                      ]
-                  ).map((c) => {
-                    const isSelected = pickupCity === c.name;
-                    return (
-                      <TouchableOpacity
-                        accessible={true}
-                        accessibilityRole="button"
-                        key={`pickup-city-${c.name}`}
-                        onPress={() => handleCityChangeForPickup(c.name)}
-                        style={[
-                          styles.cityPill,
-                          isSelected && styles.cityPillActive,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.cityPillText,
-                            isSelected && styles.cityPillTextActive,
-                          ]}
-                        >
-                          {c.name}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </ScrollView>
-              </View>
-
-              <View style={styles.inputGroup}>
-                <Text style={styles.inputLabel}>{t('checkout.choosePickupPoint')}:</Text>
-                {pickupPoints.length > 0 ? (
-                  pickupPoints.map((point) => {
-                    const isSelected = selectedPickupPointId === point.id;
-                    return (
-                      <TouchableOpacity
-                        accessible={true}
-                        accessibilityRole="button"
-                        key={`point-${point.id}`}
-                        onPress={() => setSelectedPickupPointId(point.id)}
-                        style={[
-                          styles.pickupPointCard,
-                          isSelected && styles.pickupPointCardActive,
-                        ]}
-                      >
-                        <View style={styles.pickupPointTop}>
-                          <Text style={styles.pickupPointName}>{point.name}</Text>
-                          <Text style={styles.pickupPointCity}>{point.city}</Text>
-                        </View>
-                        <Text style={styles.pickupPointAddress}>{point.address}</Text>
-                        {point.workHours && (
-                          <Text style={styles.pickupPointHours}>
-                            {isRTL ? 'مواعيد العمل:' : 'Hours:'} {point.workHours}
-                          </Text>
-                        )}
-                      </TouchableOpacity>
-                    );
-                  })
-                ) : (
-                  <View style={styles.noPickupBox}>
-                    <Text style={styles.noPickupText}>
-                      {isRTL
-                        ? 'لا توجد نقاط استلام متاحة حالياً في هذه المدينة'
-                        : 'No pickup branches available in this city'}
-                    </Text>
-                  </View>
-                )}
-              </View>
-            </View>
-          )}
-        </View>
-
-        {/* 4. Payment Method Section */}
-        <View style={styles.card}>
-          <View style={styles.sectionHeader}>
-            <View style={styles.sectionIconBadge}>
-              <MaterialCommunityIcons name="cash-multiple" size={18} color={colors.primary} />
-            </View>
-            <Text style={styles.sectionTitle}>{t('checkout.paymentMethod')}</Text>
-          </View>
-
-          {/* COD Option Card */}
-          <View style={styles.codCard}>
-            <View style={styles.codHeaderRow}>
-              <View style={styles.codIconCircle}>
-                <Ionicons name="checkmark" size={14} color="#FFFFFF" />
-              </View>
-              <View style={styles.codTitleBox}>
-                <View style={styles.codBadgeRow}>
-                  <Text style={styles.codTitle}>{t('checkout.cashOnDelivery')}</Text>
-                  <View style={styles.guaranteedBadge}>
-                    <Text style={styles.guaranteedBadgeText}>
-                      {isRTL ? 'مفعل ومضمون' : 'Active & Guaranteed'}
-                    </Text>
-                  </View>
-                </View>
-                <Text style={styles.codDesc}>
-                  {isRTL
-                    ? 'عاين طلبك وتأكد من سلامة جميع المنتجات، ثم ادفع نقداً لمندوب التوصيل عند باب منزلك بكل أمان وثقة.'
-                    : 'Inspect your order and verify items upon arrival, then pay cash to the courier at your door with complete confidence.'}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </View>
-
-        {/* 5. Per-Seller Parcels Breakdown */}
-        {groupedBySeller.length > 0 && (
-          <View style={styles.card}>
-            <View style={styles.sectionHeader}>
-              <View style={styles.sectionIconBadge}>
-                <MaterialCommunityIcons name="package-variant-closed" size={18} color={colors.primary} />
-              </View>
-              <Text style={styles.sectionTitle}>
-                {t('checkout.parcelsBreakdown')} ({groupedBySeller.length}):
+              <Text style={[styles.modalFieldLabel, { textAlign: isRTL ? 'right' : 'left' }]}>
+                {t('checkout.area')} *
               </Text>
-            </View>
-
-            <View style={{ gap: 10 }}>
-              {groupedBySeller.map((group, idx) => {
-                const groupSubtotal = group.items.reduce((sum, it) => {
-                  const p = it?.selectedVariant?.priceOverride != null
-                    ? Number(it.selectedVariant.priceOverride)
-                    : (Number(it?.product?.price) || 0);
-                  const q = Number(it?.quantity) || 1;
-                  return sum + p * q;
-                }, 0);
-
-                return (
-                  <View key={`checkout-vendor-${group.sellerId || idx}`} style={styles.vendorParcelBox}>
-                    <View style={styles.vendorParcelHeader}>
-                      <View style={styles.vendorTitleRow}>
-                        <MaterialCommunityIcons
-                          name="storefront-outline"
-                          size={15}
-                          color={colors.primary}
-                        />
-                        <Text style={styles.vendorParcelName} numberOfLines={1}>
-                          {t('checkout.sellerParcel', { seller: group.sellerName })}
-                        </Text>
-                      </View>
-                      <View style={styles.fromCityBadge}>
-                        <MaterialCommunityIcons name="truck-outline" size={12} color={colors.gold} />
-                        <Text style={styles.fromCityText}>
-                          {t('checkout.fromCity', { city: group.dispatchCity })}
-                        </Text>
-                      </View>
-                    </View>
-
-                    {/* Items List in this Parcel */}
-                    <View style={styles.vendorItemsList}>
-                      {group.items.map((it, itemIdx) => {
-                        const price = it?.selectedVariant?.priceOverride != null
-                          ? Number(it.selectedVariant.priceOverride)
-                          : (Number(it?.product?.price) || 0);
-                        const lineTotal = price * (Number(it?.quantity) || 1);
-
-                        return (
-                          <View
-                            key={`checkout-it-${it.productId}-${itemIdx}`}
-                            style={[
-                              styles.vendorItemRow,
-                              itemIdx < group.items.length - 1 && styles.vendorItemBorder,
-                            ]}
-                          >
-                            <Text style={styles.vendorItemName} numberOfLines={1}>
-                              {it.product?.name}{' '}
-                              <Text style={styles.vendorItemQty}>× {it.quantity}</Text>
-                            </Text>
-                            <Text style={styles.vendorItemPrice}>{formatCurrency(lineTotal)}</Text>
-                          </View>
-                        );
-                      })}
-                    </View>
-                  </View>
-                );
-              })}
-            </View>
-          </View>
-        )}
-
-        {/* 6. Order Items Preview */}
-        <View style={styles.card}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>{t('cart.orderSummary')}</Text>
-            <Text style={styles.itemsCountLabel}>
-              {totalCount}{' '}
-              {totalCount === 1
-                ? isRTL ? 'منتج' : 'item'
-                : isRTL ? 'منتجات' : 'items'}
-            </Text>
-          </View>
-
-          <View style={{ gap: 10 }}>
-            {checkoutItems.map((item, index) => {
-              const product = item?.product || {};
-              const unitPrice = item?.selectedVariant?.priceOverride != null
-                ? item.selectedVariant.priceOverride
-                : (Number(product.price) || 0);
-              const imageUrl = getImageUrl(
-                item?.selectedVariant?.imageUrl || product?.imageUrls?.[0]
-              );
-              const linePrice = unitPrice * (Number(item.quantity) || 1);
-
-              return (
-                <View
-                  key={`checkout-summary-it-${item.productId}-${index}`}
-                  style={[
-                    styles.summaryItemRow,
-                    index < checkoutItems.length - 1 && styles.summaryItemBorder,
-                  ]}
-                >
-                  <View style={styles.summaryThumbBox}>
-                    {imageUrl ? (
-                      <Image source={{ uri: imageUrl }} style={styles.summaryThumb} contentFit="contain" />
-                    ) : (
-                      <MaterialCommunityIcons name="cube-outline" size={20} color={themeHex('#94A3B8')} />
-                    )}
-                  </View>
-
-                  <View style={styles.summaryItemInfo}>
-                    <Text numberOfLines={1} style={styles.summaryItemTitle}>
-                      {product.name}
-                    </Text>
-                    {item.selectedVariant ? (
-                      <Text style={styles.summaryItemVariant}>
-                        {[
-                          item.selectedVariant.size ? `${t('product.size', 'المقاس')}: ${item.selectedVariant.size}` : null,
-                          item.selectedVariant.color ? item.selectedVariant.color : null,
-                        ].filter(Boolean).join(' • ') || (isRTL ? 'خيار محدد' : 'Selected option')}
-                      </Text>
-                    ) : null}
-                    <Text style={styles.summaryItemUnitPrice}>
-                      {`${formatCurrency(unitPrice)} × ${item.quantity}`}
-                    </Text>
-                  </View>
-
-                  <Text style={styles.summaryItemLineTotal}>
-                    {formatCurrency(linePrice)}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-        </View>
-
-        {/* 7. Promo Code / Coupon Engine Card */}
-        {couponsEnabled && (
-          <View style={styles.card}>
-            <View style={styles.sectionHeader}>
-              <View style={styles.sectionIconBadge}>
-                <MaterialCommunityIcons name="ticket-percent-outline" size={18} color={colors.primary} />
-              </View>
-              <Text style={styles.sectionTitle}>{t('checkout.promoCode')}</Text>
-            </View>
-
-            {appliedCoupon ? (
-              <View style={styles.appliedCouponBox}>
-                <View style={styles.appliedCouponLeft}>
-                  <Text style={styles.appliedCouponCode}>{appliedCoupon.code}</Text>
-                  <Text style={styles.appliedCouponDiscount}>
-                    {isRTL ? 'قيمة الخصم:' : 'Discount:'} {formatCurrency(appliedCoupon.discountAmount)}
-                  </Text>
-                </View>
-                <TouchableOpacity
-                  accessible={true}
-                  accessibilityRole="button"
-                  onPress={handleRemoveCoupon}
-                  style={styles.removeCouponBtn}
-                >
-                  <Text style={styles.removeCouponText}>{isRTL ? 'إلغاء' : 'Remove'}</Text>
-                </TouchableOpacity>
-              </View>
-            ) : (
-              <View style={styles.couponInputRow}>
-                <TextInput
-                  accessibilityLabel="Coupon"
-                  accessible={true}
-                  style={styles.couponInput}
-                  value={couponCodeInput}
-                  onChangeText={(txt) => setCouponCodeInput(txt.toUpperCase())}
-                  placeholder={t('checkout.promoPlaceholder')}
-                  placeholderTextColor={colors.textSecondary}
-                  autoCapitalize="characters"
-                />
-                <AnimatedPressable
-                  accessible={true}
-                  accessibilityRole="button"
-                  disabled={validatingCoupon || !couponCodeInput.trim()}
-                  onPress={handleApplyCoupon}
-                  scaleTo={0.96}
-                  style={[
-                    styles.applyCouponBtn,
-                    (!couponCodeInput.trim() || validatingCoupon) && styles.applyCouponBtnDisabled,
-                  ]}
-                >
-                  {validatingCoupon ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
-                  ) : (
-                    <Text style={styles.applyCouponText}>{t('checkout.applyPromo')}</Text>
-                  )}
-                </AnimatedPressable>
-              </View>
-            )}
-          </View>
-        )}
-
-        {/* 8. Buyer Wallet Balance Card (Rule 10 Feature Gating) */}
-        {walletEnabled && (
-          <View style={styles.card}>
-            <View style={styles.walletHeaderRow}>
-              <View style={styles.walletTitleCol}>
-                <View style={styles.sectionHeader}>
-                  <View style={styles.sectionIconBadge}>
-                    <MaterialCommunityIcons name="wallet-outline" size={18} color={colors.gold} />
-                  </View>
-                  <Text style={styles.sectionTitle}>{t('checkout.useWallet')}</Text>
-                </View>
-                <Text style={styles.walletBalanceText}>
-                  {isRTL ? 'الرصيد المتاح:' : 'Available balance:'} {formatCurrency(walletBalance)}
-                </Text>
-              </View>
-
-              <Switch
-                value={useWalletBalance && walletBalance > 0}
-                onValueChange={(val) => {
-                  if (walletBalance <= 0 && val) {
-                    Alert.alert(t('checkout.walletTitle'), t('checkout.walletEmptyNotice'));
-                    return;
-                  }
-                  setUseWalletBalance(val);
+              <TextInput
+                style={[styles.modalInput, { textAlign: isRTL ? 'right' : 'left' }]}
+                value={area}
+                onChangeText={(val) => {
+                  setArea(val);
+                  setSelectedAddressId(null);
                 }}
-                trackColor={{ false: colors.border, true: colors.primarySoft }}
-                thumbColor={useWalletBalance && walletBalance > 0 ? colors.primary : '#94A3B8'}
-                disabled={walletBalance <= 0}
+                placeholder={isRTL ? 'الحي أو المنطقة' : 'District / Area'}
+                placeholderTextColor={colors.textMuted}
               />
-            </View>
 
-            {useWalletBalance && walletDeduction > 0 && (
-              <View style={styles.walletDeductionBox}>
-                <Text style={styles.walletDeductionText}>{t('checkout.walletDeducted')}</Text>
-                <Text style={styles.walletDeductionAmount}>-{formatCurrency(walletDeduction)}</Text>
-              </View>
-            )}
-          </View>
-        )}
-
-        {/* 9. Financial Pricing Breakdown */}
-        <View style={styles.card}>
-          <Text style={styles.summaryCardTitle}>{isRTL ? 'تفاصيل السعر' : 'Price Details'}</Text>
-
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>{t('checkout.itemsTotal')}</Text>
-            <Text style={styles.summaryValue}>{formatCurrency(itemsSubtotal)}</Text>
-          </View>
-
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>{t('checkout.deliveryTotal')}</Text>
-            <Text style={styles.summaryValueBold}>
-              {quoteLoading ? (
-                <ActivityIndicator size="small" color={colors.primary} />
-              ) : isFreeShipping ? (
-                t('checkout.free')
-              ) : (
-                formatCurrency(deliveryCostTotal)
-              )}
-            </Text>
-          </View>
-
-          {couponsEnabled && couponDiscount > 0 && (
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabelDiscount}>
-                {isRTL ? `خصم الكوبون (${appliedCoupon?.code})` : `Coupon Discount (${appliedCoupon?.code})`}
+              <Text style={[styles.modalFieldLabel, { textAlign: isRTL ? 'right' : 'left' }]}>
+                {t('checkout.streetBuilding')} *
               </Text>
-              <Text style={styles.summaryValueDiscount}>-{formatCurrency(couponDiscount)}</Text>
-            </View>
-          )}
-
-          {walletEnabled && walletDeduction > 0 && (
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabelDiscount}>{t('checkout.walletDeduction')}</Text>
-              <Text style={styles.summaryValueDiscount}>-{formatCurrency(walletDeduction)}</Text>
-            </View>
-          )}
-
-          <View style={styles.grandTotalContainer}>
-            <Text style={styles.grandTotalLabel}>{t('checkout.grandTotal')}</Text>
-            <Text style={styles.grandTotalAmount}>
-              {grandTotal === 0 ? t('checkout.paidInFullWallet') : formatCurrency(grandTotal)}
-            </Text>
-          </View>
-
-          {/* Consumer Protection Notice */}
-          <View style={styles.trustFooterBox}>
-            <MaterialCommunityIcons name="shield-check" size={16} color={themeHex('#059669')} />
-            <Text style={styles.trustFooterText}>
-              {isRTL
-                ? 'دفع آمن 100% نقداً عند الاستلام مع حق المعاينة وفقاً لقانون حماية المستهلك'
-                : '100% Secure Cash on Delivery with full inspection right'}
-            </Text>
-          </View>
-
-          {/* Inspection Badge (GAP-BUY-01) */}
-          <View style={[styles.trustFooterBox, { marginTop: 6, backgroundColor: themeHex('#ECFDF5'), borderColor: themeHex('#A7F3D0') }]}>
-            <MaterialCommunityIcons name="check-decagram" size={16} color={themeHex('#059669')} />
-            <Text style={[styles.trustFooterText, { color: themeHex('#065F46'), fontWeight: 'bold' }]}>
-              {t('product.allowInspectionTitle', isRTL ? 'معاينة الطرد عند الاستلام أمام المندوب' : 'Open-box inspection upon delivery permitted')}
-            </Text>
-          </View>
-        </View>
-      </ScrollView>
-
-      {/* Sticky Bottom Order Confirmation Bar */}
-      <View style={[styles.stickyFooter, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <View style={styles.stickyPriceCol}>
-          <Text style={styles.stickyPriceLabel}>{t('checkout.grandTotal')}</Text>
-          <Text style={styles.stickyPriceValue}>{formatCurrency(grandTotal)}</Text>
-        </View>
-
-        <AnimatedPressable
-          accessible={true}
-          accessibilityRole="button"
-          disabled={submitting || checkoutItems.length === 0}
-          onPress={handleConfirmOrder}
-          scaleTo={0.96}
-          style={[
-            styles.confirmOrderBtn,
-            (submitting || checkoutItems.length === 0) && styles.confirmOrderBtnDisabled,
-          ]}
-        >
-          {submitting ? (
-            <ActivityIndicator size="small" color="#FFFFFF" />
-          ) : (
-            <View style={styles.confirmBtnInner}>
-              <Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" />
-              <Text style={styles.confirmBtnText}>{t('checkout.confirmOrder')}</Text>
-              <Ionicons
-                name={isRTL ? 'arrow-back' : 'arrow-forward'}
-                size={16}
-                color="#FFFFFF"
+              <TextInput
+                style={[styles.modalInput, { textAlign: isRTL ? 'right' : 'left' }]}
+                value={streetBuilding}
+                onChangeText={(val) => {
+                  setStreetBuilding(val);
+                  setSelectedAddressId(null);
+                }}
+                placeholder={isRTL ? 'اسم الشارع، رقم العمارة والشقة' : 'Street, building, apartment'}
+                placeholderTextColor={colors.textMuted}
               />
-            </View>
-          )}
-        </AnimatedPressable>
-      </View>
+
+              <Text style={[styles.modalFieldLabel, { textAlign: isRTL ? 'right' : 'left' }]}>
+                {t('checkout.deliveryNotes')}
+              </Text>
+              <TextInput
+                style={[styles.modalInput, { textAlign: isRTL ? 'right' : 'left' }]}
+                value={deliveryNotes}
+                onChangeText={setDeliveryNotes}
+                placeholder={isRTL ? 'علامة مميزة أو ملاحظات للمندوب (اختياري)' : 'Landmark or notes (optional)'}
+                placeholderTextColor={colors.textMuted}
+              />
+
+              <TouchableOpacity
+                accessible={true}
+                accessibilityRole="button"
+                onPress={() => setAddressModalVisible(false)}
+                style={styles.modalSaveBtn}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.modalSaveBtnText}>{t('common.save')}</Text>
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
 
-const styles = createThemedStyles(() => ({
+const styles = createThemedStyles((c, isDark) => ({
   container: {
     flex: 1,
-    backgroundColor: colors.screenBg,
+    backgroundColor: c.screenBg,
+  },
+  emptyContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: c.screenBg,
+    padding: 24,
+  },
+  emptyTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: c.textPrimary,
+    marginTop: 12,
+    marginBottom: 16,
+  },
+  emptyCancelButton: {
+    backgroundColor: c.primary,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  emptyCancelText: {
+    color: '#FFFFFF',
+    fontWeight: '800',
+  },
+  topHeaderBar: {
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    backgroundColor: c.screenBg,
+  },
+  backCircleBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: c.cardBg,
+    borderWidth: 1,
+    borderColor: c.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...Platform.select({
+      ios: {
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: isDark ? 0.2 : 0.05,
+        shadowRadius: 5,
+      },
+      android: { elevation: 2 },
+      default: {},
+    }),
+  },
+  topHeaderTitle: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: c.textPrimary,
+  },
+  stepperBar: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingBottom: 14,
+    gap: 8,
+  },
+  stepItem: {
+    alignItems: 'center',
+    gap: 5,
+  },
+  stepDoneCircle: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: c.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepDoneText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: isDark ? c.primary : c.textPrimary,
+  },
+  stepLineDone: {
+    flex: 1,
+    height: 1.5,
+    backgroundColor: c.primary,
+  },
+  stepActiveDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: c.accent,
+  },
+  stepActiveText: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: c.textPrimary,
+  },
+  stepLinePending: {
+    flex: 1,
+    height: 1.5,
+    backgroundColor: c.border,
+  },
+  stepPendingText: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: c.textMuted,
   },
   scrollWrapper: {
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: 14,
-    paddingTop: 12,
-    paddingBottom: 32,
-    gap: 12,
+    paddingHorizontal: 16,
+    paddingBottom: 24,
   },
-  headerBox: {
-    paddingBottom: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  secureBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.primarySoft,
-    borderWidth: 1,
-    borderColor: colors.primaryBorder,
-    borderRadius: 20,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    alignSelf: 'flex-start',
-    gap: 4,
-    marginBottom: 6,
-  },
-  secureBadgeText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.primary,
-  },
-  pageTitle: {
-    fontSize: 24,
-    fontWeight: '900',
-    color: colors.textPrimary,
-    letterSpacing: -0.3,
-  },
-  pageSubtitle: {
-    fontSize: 12,
-    color: colors.textSecondary,
-    marginTop: 2,
-    lineHeight: 18,
-  },
-  card: {
-    backgroundColor: colors.cardBg,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 16,
-    ...shadows.cardElevated,
-  },
-  freeShippingCard: {
-    backgroundColor: colors.successSoft,
-    borderColor: colors.primaryBorder,
-  },
-  freeShippingHeader: {
-    flexDirection: 'row',
+  sectionHeaderRow: {
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  freeShippingLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    gap: 6,
-  },
-  freeShippingTitle: {
-    fontSize: 12,
-    fontWeight: '800',
-    flex: 1,
-  },
-  freeShippingPercent: {
-    fontSize: 12,
-    fontWeight: '900',
-  },
-  progressBarTrack: {
-    width: '100%',
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: themeHex('#E2E8F0'),
-    overflow: 'hidden',
-  },
-  progressBarFill: {
-    height: '100%',
-    borderRadius: 3,
-  },
-  freeShippingFootnote: {
-    fontSize: 10,
-    color: colors.textSecondary,
-    marginTop: 6,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 12,
-  },
-  sectionIconBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    backgroundColor: colors.primarySoft,
-    borderWidth: 1,
-    borderColor: colors.primaryBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
+    marginTop: 4,
+    marginBottom: 10,
   },
   sectionTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: colors.textPrimary,
+    fontSize: 16,
+    fontWeight: '900',
+    color: c.textPrimary,
   },
-  deliveryOptionsContainer: {
-    gap: 10,
-  },
-  deliveryOptionCard: {
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderRadius: 14,
-    padding: 12,
-    backgroundColor: colors.cardBg,
-  },
-  deliveryOptionActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primarySoft,
-  },
-  deliveryOptionTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
-  },
-  deliveryOptionTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  deliveryOptionName: {
+  changeLinkText: {
     fontSize: 13,
-    fontWeight: '800',
-    color: colors.textPrimary,
+    fontWeight: '700',
+    color: isDark ? c.accent : c.accentText,
   },
-  deliveryOptionNameActive: {
-    color: colors.primary,
+  addressSummaryCard: {
+    alignItems: 'center',
+    backgroundColor: c.cardBg,
+    borderRadius: 20,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: c.border,
+    marginBottom: 12,
+    ...Platform.select({
+      ios: {
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: isDark ? 0.2 : 0.04,
+        shadowRadius: 6,
+      },
+      android: { elevation: 1.5 },
+      default: {},
+    }),
   },
-  radioCircle: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    borderWidth: 2,
-    borderColor: colors.border,
+  addressPinCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: c.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  radioCircleActive: {
-    borderColor: colors.primary,
+  addressInfoCol: {
+    flex: 1,
   },
-  radioInnerDot: {
+  infoColRtl: {
+    marginRight: 12,
+  },
+  infoColLtr: {
+    marginLeft: 12,
+  },
+  addressLabelRow: {
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 3,
+  },
+  addressTitle: {
+    fontSize: 14.5,
+    fontWeight: '800',
+    color: c.textPrimary,
+    flexShrink: 1,
+  },
+  defaultPill: {
+    backgroundColor: c.primarySoft,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  defaultPillText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: c.primary,
+  },
+  addressSubText: {
+    fontSize: 12.5,
+    color: c.textSecondary,
+    lineHeight: 18,
+  },
+  deliveryTwinRow: {
+    gap: 10,
+    marginBottom: 16,
+  },
+  deliveryTwinCard: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: c.cardBg,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 14,
+    borderWidth: 1,
+    borderColor: c.border,
+    position: 'relative',
+  },
+  deliveryTwinCardActive: {
+    backgroundColor: isDark ? c.primarySoft : c.cardBg,
+    borderWidth: 1.5,
+    borderColor: c.primary,
+  },
+  deliveryTwinTitle: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: c.textPrimary,
+  },
+  deliveryTwinSub: {
+    fontSize: 11.5,
+    color: c.textSecondary,
+    marginTop: 2,
+  },
+  twinCheckCircle: {
+    width: 19,
+    height: 19,
+    borderRadius: 9.5,
+    backgroundColor: c.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pickupPickerCard: {
+    backgroundColor: c.cardBg,
+    borderRadius: 18,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: c.border,
+    marginBottom: 16,
+    gap: 8,
+  },
+  pickupLabel: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: c.textPrimary,
+  },
+  cityChipsRow: {
+    gap: 8,
+    paddingVertical: 4,
+  },
+  cityChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: c.screenBg,
+    borderWidth: 1,
+    borderColor: c.border,
+  },
+  cityChipActive: {
+    backgroundColor: c.primary,
+    borderColor: c.primary,
+  },
+  cityChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: c.textPrimary,
+  },
+  cityChipTextActive: {
+    color: '#FFFFFF',
+  },
+  pickupBranchRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 10,
+    borderRadius: 12,
+    backgroundColor: c.screenBg,
+    borderWidth: 1,
+    borderColor: c.border,
+  },
+  pickupBranchRowActive: {
+    borderColor: c.primary,
+    backgroundColor: c.primarySoft,
+  },
+  pickupBranchName: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: c.textPrimary,
+  },
+  pickupBranchAddr: {
+    fontSize: 11.5,
+    color: c.textSecondary,
+    marginTop: 2,
+  },
+  paymentCard: {
+    backgroundColor: c.cardBg,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: c.border,
+    marginBottom: 16,
+    overflow: 'hidden',
+    ...Platform.select({
+      ios: {
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: isDark ? 0.2 : 0.04,
+        shadowRadius: 6,
+      },
+      android: { elevation: 1.5 },
+      default: {},
+    }),
+  },
+  paymentRow: {
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 15,
+  },
+  paymentInfoCol: {
+    flex: 1,
+  },
+  paymentRowTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: c.textPrimary,
+  },
+  paymentRowSub: {
+    fontSize: 12,
+    color: c.textSecondary,
+    marginTop: 2,
+  },
+  paymentDivider: {
+    height: 1,
+    backgroundColor: c.border,
+    marginHorizontal: 16,
+  },
+  radioOuter: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: isDark ? '#3A4540' : c.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioOuterActive: {
+    borderColor: c.primary,
+    backgroundColor: c.primary,
+  },
+  radioInner: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: colors.primary,
+    backgroundColor: '#FFFFFF',
   },
-  deliveryOptionDesc: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    lineHeight: 16,
-  },
-  inputGroup: {
-    marginBottom: 10,
-  },
-  twoColRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: 10,
-  },
-  colHalf: {
-    flex: 1,
-  },
-  inputLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textPrimary,
-    marginBottom: 6,
-  },
-  requiredAsterisk: {
-    color: colors.primary,
-  },
-  textInput: {
-    height: 46,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.cardBg,
-    paddingHorizontal: 12,
-    fontSize: 13,
-    color: colors.textPrimary,
-  },
-  phoneInputRow: {
-    flexDirection: 'row',
-    height: 46,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.cardBg,
-    overflow: 'hidden',
-  },
-  phonePrefixBox: {
-    flexDirection: 'row',
+  couponCard: {
     alignItems: 'center',
-    paddingHorizontal: 10,
-    backgroundColor: colors.screenBg,
-    borderRightWidth: 1,
-    borderRightColor: colors.border,
-    gap: 4,
-  },
-  flagEmoji: {
-    fontSize: 14,
-  },
-  prefixNumber: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  phoneTextInput: {
-    flex: 1,
-    paddingHorizontal: 12,
-    fontSize: 13,
-    color: colors.textPrimary,
-    textAlign: 'left',
-  },
-  fieldHelperText: {
-    fontSize: 10,
-    color: colors.textSecondary,
-    marginTop: 4,
-  },
-  savedAddressesBox: {
-    marginBottom: 8,
-  },
-  savedAddressesLabel: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.primary,
-    marginBottom: 6,
-  },
-  savedAddressCard: {
-    padding: 10,
-    borderRadius: 12,
+    backgroundColor: c.cardBg,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.cardBg,
-    width: 160,
-  },
-  savedAddressCardActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primarySoft,
-  },
-  savedAddressTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 2,
-  },
-  savedAddressLabelText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  savedAddressSubText: {
-    fontSize: 10,
-    color: colors.textSecondary,
-  },
-  savedAddressStreetText: {
-    fontSize: 9,
-    color: colors.textMuted,
-    marginTop: 2,
-  },
-  pinLocationNudgeBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    backgroundColor: themeHex('#FEF3C7'),
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: themeHex('#FDE68A'),
-  },
-  pinLocationNudgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: themeHex('#92400E'),
-  },
-  cityPill: {
+    borderColor: c.border,
     paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.cardBg,
-  },
-  cityPillActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primary,
-  },
-  cityPillText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  cityPillTextActive: {
-    color: '#FFFFFF',
-  },
-  pickupPointCard: {
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.cardBg,
-    marginBottom: 8,
-  },
-  pickupPointCardActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primarySoft,
-  },
-  pickupPointTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
-  },
-  pickupPointName: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  pickupPointCity: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.primary,
-  },
-  pickupPointAddress: {
-    fontSize: 11,
-    color: colors.textSecondary,
-  },
-  pickupPointHours: {
-    fontSize: 10,
-    color: colors.primary,
-    marginTop: 3,
-    fontWeight: '600',
-  },
-  noPickupBox: {
-    padding: 12,
-    backgroundColor: colors.screenBg,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  noPickupText: {
-    fontSize: 11,
-    color: colors.textSecondary,
-  },
-  codCard: {
-    borderWidth: 1.5,
-    borderColor: colors.primary,
-    backgroundColor: colors.primarySoft,
-    borderRadius: 14,
-    padding: 12,
-  },
-  codHeaderRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  codIconCircle: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 2,
-  },
-  codTitleBox: {
-    flex: 1,
-    gap: 4,
-  },
-  codBadgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  codTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  guaranteedBadge: {
-    backgroundColor: themeHex('#ECFDF5'),
-    borderColor: themeHex('#A7F3D0'),
-    borderWidth: 1,
-    borderRadius: 4,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-  },
-  guaranteedBadgeText: {
-    fontSize: 9,
-    fontWeight: '800',
-    color: themeHex('#059669'),
-  },
-  codDesc: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    lineHeight: 16,
-  },
-  vendorParcelBox: {
-    backgroundColor: colors.screenBg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    padding: 10,
-  },
-  vendorParcelHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  vendorTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    flex: 1,
-  },
-  vendorParcelName: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  fromCityBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.cardBg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 6,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    gap: 4,
-  },
-  fromCityText: {
-    fontSize: 10,
-    color: colors.textSecondary,
-    fontWeight: '600',
-  },
-  vendorItemsList: {
-    backgroundColor: colors.cardBg,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  vendorItemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 6,
-  },
-  vendorItemBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: themeHex('#F1F5F9'),
-  },
-  vendorItemName: {
-    fontSize: 12,
-    color: colors.textPrimary,
-    flex: 1,
-  },
-  vendorItemQty: {
-    fontWeight: '800',
-    color: colors.primary,
-  },
-  vendorItemPrice: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  itemsCountLabel: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    fontWeight: '600',
-  },
-  summaryItemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
     paddingVertical: 8,
+    marginBottom: 14,
     gap: 10,
-  },
-  summaryItemBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  summaryThumbBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-    backgroundColor: colors.screenBg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  summaryThumb: {
-    width: '100%',
-    height: '100%',
-  },
-  summaryItemInfo: {
-    flex: 1,
-  },
-  summaryItemTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.textPrimary,
-  },
-  summaryItemVariant: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: colors.primary,
-    marginTop: 1,
-  },
-  summaryItemUnitPrice: {
-    fontSize: 11,
-    color: colors.textSecondary,
-    marginTop: 2,
-  },
-  summaryItemLineTotal: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  couponInputRow: {
-    flexDirection: 'row',
-    gap: 8,
   },
   couponInput: {
     flex: 1,
-    height: 44,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 12,
-    fontSize: 12,
-    fontWeight: '800',
-    backgroundColor: colors.cardBg,
-    letterSpacing: 0.5,
+    fontSize: 13.5,
+    color: c.textPrimary,
+    paddingVertical: 6,
   },
-  applyCouponBtn: {
-    backgroundColor: colors.secondary,
-    borderRadius: 12,
+  couponApplyBtn: {
+    backgroundColor: c.primarySoft,
     paddingHorizontal: 16,
-    height: 44,
+    paddingVertical: 8,
+    borderRadius: 12,
+  },
+  couponApplyText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: c.primary,
+  },
+  summaryCard: {
+    backgroundColor: c.cardBg,
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: c.border,
+    ...Platform.select({
+      ios: {
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: isDark ? 0.22 : 0.05,
+        shadowRadius: 8,
+      },
+      android: { elevation: 2 },
+      default: {},
+    }),
+  },
+  summaryTopRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  summaryItemsGroup: {
+    alignItems: 'center',
+    gap: 10,
+  },
+  summaryItemsCountText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: c.textPrimary,
+  },
+  miniThumbsRow: {
+    gap: 6,
+  },
+  miniThumbBox: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    backgroundColor: c.softSurface,
     alignItems: 'center',
     justifyContent: 'center',
-    borderBottomWidth: 2,
-    borderBottomColor: '#181A18',
-    ...shadows.tactile,
+    padding: 3,
+    overflow: 'hidden',
   },
-  applyCouponBtnDisabled: {
-    opacity: 0.4,
-  },
-  applyCouponText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#FFFFFF',
-  },
-  appliedCouponBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.successSoft,
-    borderWidth: 1,
-    borderColor: colors.primaryBorder,
-    borderRadius: 12,
-    padding: 12,
-  },
-  appliedCouponLeft: {
-    gap: 2,
-  },
-  appliedCouponCode: {
-    fontSize: 13,
-    fontWeight: '900',
-    color: colors.success,
-  },
-  appliedCouponDiscount: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: colors.success,
-  },
-  removeCouponBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-    backgroundColor: colors.dangerSoft,
-    borderWidth: 1,
-    borderColor: colors.danger,
-  },
-  removeCouponText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.primary,
-  },
-  walletHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  walletTitleCol: {
-    flex: 1,
-  },
-  walletBalanceText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.textSecondary,
-    marginTop: 2,
-  },
-  walletDeductionBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: themeHex('#F0FDF4'),
-    borderWidth: 1,
-    borderColor: themeHex('#A7F3D0'),
-    borderRadius: 10,
-    padding: 8,
-    marginTop: 8,
-  },
-  walletDeductionText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: themeHex('#059669'),
-  },
-  walletDeductionAmount: {
-    fontSize: 12,
-    fontWeight: '900',
-    color: themeHex('#059669'),
-  },
-  summaryCardTitle: {
-    fontSize: 15,
-    fontWeight: '900',
-    color: colors.textPrimary,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    paddingBottom: 8,
-    marginBottom: 10,
+  miniThumbImg: {
+    width: '100%',
+    height: '100%',
   },
   summaryRow: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    marginBottom: 9,
   },
   summaryLabel: {
-    fontSize: 12,
-    color: colors.textSecondary,
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: c.textSecondary,
   },
   summaryValue: {
-    fontSize: 13,
+    fontSize: 14.5,
     fontWeight: '700',
-    color: colors.textPrimary,
+    color: c.textPrimary,
   },
-  summaryValueBold: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: colors.primary,
-  },
-  summaryLabelDiscount: {
-    fontSize: 12,
+  summaryShippingVal: {
+    fontSize: 13.5,
     fontWeight: '700',
-    color: themeHex('#059669'),
+    color: c.primary,
   },
-  summaryValueDiscount: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: themeHex('#059669'),
-  },
-  grandTotalContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingTop: 12,
-    marginTop: 4,
-  },
-  grandTotalLabel: {
+  summaryDiscountVal: {
     fontSize: 14,
-    fontWeight: '900',
-    color: colors.textPrimary,
+    fontWeight: '800',
+    color: isDark ? c.accent : c.accentText,
   },
-  grandTotalAmount: {
-    fontSize: 20,
-    fontWeight: '900',
-    color: colors.primary,
+  summaryDivider: {
+    height: 1,
+    backgroundColor: c.border,
+    marginVertical: 10,
   },
-  trustFooterBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingTop: 10,
-    marginTop: 10,
-  },
-  trustFooterText: {
-    fontSize: 10,
-    color: colors.textSecondary,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  stickyFooter: {
-    flexDirection: 'row',
+  summaryTotalRow: {
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.cardBg,
+  },
+  summaryTotalLabel: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: c.textPrimary,
+  },
+  summaryTotalAmount: {
+    fontSize: 21,
+    fontWeight: '900',
+    color: isDark ? c.primary : c.textPrimary,
+  },
+  bottomConfirmBar: {
+    backgroundColor: c.elevatedBg,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(236, 233, 230, 0.8)',
+    borderColor: c.border,
     paddingHorizontal: 16,
     paddingTop: 12,
-    paddingBottom: Platform.OS === 'ios' ? 28 : 14,
-    ...shadows.floating,
+    ...Platform.select({
+      ios: {
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: -4 },
+        shadowOpacity: isDark ? 0.45 : 0.06,
+        shadowRadius: 12,
+      },
+      android: { elevation: 8 },
+      default: {},
+    }),
   },
-  stickyPriceCol: {
-    justifyContent: 'center',
-  },
-  stickyPriceLabel: {
-    fontSize: 11,
-    color: colors.textSecondary,
-  },
-  stickyPriceValue: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: colors.primary,
-  },
-  confirmOrderBtn: {
-    backgroundColor: colors.primary,
-    borderRadius: 16,
-    height: 50,
-    paddingHorizontal: 20,
+  securityNoteRow: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderBottomWidth: 3,
-    borderBottomColor: '#0C2924',
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.28)',
-    ...shadows.tactilePrimary,
-  },
-  confirmOrderBtnDisabled: {
-    backgroundColor: colors.disabledBg,
-    borderBottomWidth: 0,
-    borderTopWidth: 0,
-    elevation: 0,
-    shadowOpacity: 0,
-  },
-  confirmBtnInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: 6,
+    marginBottom: 10,
   },
-  confirmBtnText: {
-    fontSize: 14,
-    fontWeight: '900',
-    color: '#FFFFFF',
+  securityNoteText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: c.textSecondary,
   },
-  emptyContainer: {
+  confirmActionRow: {
+    alignItems: 'center',
+    gap: 10,
+  },
+  confirmPillBtn: {
     flex: 1,
-    backgroundColor: colors.screenBg,
+    height: 54,
+    borderRadius: 999,
+    backgroundColor: c.primaryCta,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
+    paddingHorizontal: 18,
   },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: colors.textPrimary,
-    marginTop: 12,
-    marginBottom: 16,
-  },
-  emptyCancelButton: {
-    backgroundColor: colors.primary,
-    borderRadius: 12,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-  },
-  emptyCancelText: {
-    fontSize: 14,
-    fontWeight: '800',
+  confirmPillText: {
     color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  confirmCheckCircle: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: c.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // Address Modal
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.48)',
+    justifyContent: 'flex-end',
+  },
+  modalSheet: {
+    backgroundColor: c.cardBg,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    padding: 20,
+    maxHeight: '88%',
+  },
+  modalHeader: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBottom: 12,
+    marginBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: c.border,
+  },
+  modalTitle: {
+    fontSize: 16.5,
+    fontWeight: '900',
+    color: c.textPrimary,
+  },
+  savedAddrChip: {
+    width: 145,
+    backgroundColor: c.screenBg,
+    borderRadius: 14,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: c.border,
+  },
+  savedAddrChipActive: {
+    borderColor: c.primary,
+    backgroundColor: c.primarySoft,
+  },
+  savedAddrChipTitle: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: c.textPrimary,
+    marginBottom: 2,
+  },
+  savedAddrChipSub: {
+    fontSize: 11,
+    color: c.textSecondary,
+  },
+  mapPickerBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: c.primarySoft,
+    paddingVertical: 10,
+    borderRadius: 12,
+    marginBottom: 10,
+  },
+  mapPickerBtnText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: c.primary,
+  },
+  modalFieldLabel: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: c.textPrimary,
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  modalInput: {
+    backgroundColor: c.screenBg,
+    borderWidth: 1,
+    borderColor: c.border,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 13.5,
+    color: c.textPrimary,
+  },
+  twoColRow: {
+    gap: 10,
+  },
+  modalSaveBtn: {
+    backgroundColor: c.primary,
+    height: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 18,
+    marginBottom: 12,
+  },
+  modalSaveBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14.5,
+    fontWeight: '800',
   },
 }));

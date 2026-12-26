@@ -1,4 +1,3 @@
-import tw from '../../theme/tw';
 import React, { useState, useEffect, useCallback, useMemo, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import {
@@ -7,10 +6,8 @@ import {
   FlatList,
   ScrollView,
   TouchableOpacity,
-  ActivityIndicator,
   RefreshControl,
   StatusBar,
-  StyleSheet,
   Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,110 +15,15 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { getAllProducts } from '../../api/productsApi';
 import { getCategories } from '../../api/categoriesApi';
+import { getMyAddresses } from '../../api/usersApi';
+import { getUnreadCount } from '../../api/notificationsApi';
 import ProductCard from '../../components/ProductCard';
-import BrandLogo from '../../components/common/BrandLogo';
 import HeroCampaignBanner from '../../components/buyer/HeroCampaignBanner';
+import FilterSortSheet from '../../components/buyer/FilterSortSheet';
 import { useWishlist } from '../../context/WishlistContext';
 import { useTheme } from '../../context/ThemeContext';
 import StoreLoader from '../../components/common/StoreLoader';
-import { colors, createThemedStyles } from '../../theme/colors';
-import { themeHex, getActiveThemeName } from '../../theme/colors';
-
-const CATEGORY_THEMES = {
-  all: {
-    icon: 'grid',
-    bg: '#DCE7E3',
-    border: '#B6CEC6',
-    iconBg: '#113932',
-    iconColor: '#FFFFFF',
-    text: '#113932',
-  },
-  electronics: {
-    icon: 'cellphone',
-    bg: '#EFF6FF',
-    border: '#BFDBFE',
-    iconBg: '#2563EB',
-    iconColor: '#FFFFFF',
-    text: '#1D4ED8',
-  },
-  clothing: {
-    icon: 'tshirt-crew',
-    bg: '#FDF2F8',
-    border: '#FBCFE8',
-    iconBg: '#DB2777',
-    iconColor: '#FFFFFF',
-    text: '#BE185D',
-  },
-  shoes: {
-    icon: 'shoe-sneaker',
-    bg: '#FBEAE4',
-    border: '#F3C9BA',
-    iconBg: '#D95D39',
-    iconColor: '#FFFFFF',
-    text: '#92400E',
-  },
-  home: {
-    icon: 'home',
-    bg: '#ECFDF5',
-    border: '#A7F3D0',
-    iconBg: '#059669',
-    iconColor: '#FFFFFF',
-    text: '#047857',
-  },
-  beauty: {
-    icon: 'creation',
-    bg: '#FFF1F2',
-    border: '#FECDD3',
-    iconBg: '#F43F5E',
-    iconColor: '#FFFFFF',
-    text: '#BE123C',
-  },
-  kids: {
-    icon: 'baby-carriage',
-    bg: '#FFF7ED',
-    border: '#FED7AA',
-    iconBg: '#F97316',
-    iconColor: '#FFFFFF',
-    text: '#C2410C',
-  },
-  sports: {
-    icon: 'dumbbell',
-    bg: '#F0FDFA',
-    border: '#99F6E4',
-    iconBg: '#0D9488',
-    iconColor: '#FFFFFF',
-    text: '#0F766E',
-  },
-  accessories: {
-    icon: 'watch',
-    bg: '#EEF2FF',
-    border: '#C7D2FE',
-    iconBg: '#4F46E5',
-    iconColor: '#FFFFFF',
-    text: '#4338CA',
-  },
-  other: {
-    icon: 'package-variant',
-    bg: '#F6F4EF',
-    border: '#DCE7E3',
-    iconBg: '#181A18',
-    iconColor: '#FFFFFF',
-    text: '#525855',
-  },
-};
-
-const getCategoryTheme = (key) => {
-  const normalized = (key || '').toLowerCase().trim();
-  const base = CATEGORY_THEMES[normalized] || CATEGORY_THEMES.other;
-  if (getActiveThemeName() !== 'dark') return base;
-  return {
-    ...base,
-    bg: themeHex(base.bg),
-    border: themeHex(base.border),
-    text: colors.textPrimary,
-    iconBg: base.iconBg === '#181A18' || base.iconBg === '#113932' ? colors.primary : base.iconBg,
-  };
-};
+import { colors, createThemedStyles } from '../../theme/colors';
 
 const SORT_OPTIONS = [
   { key: 'newest', labelKey: 'buyer.sortNewest', icon: 'clock-outline' },
@@ -130,10 +32,10 @@ const SORT_OPTIONS = [
 ];
 
 export default function CatalogScreen({ route, navigation }) {
-  useTheme();
+  const { isDark } = useTheme();
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
-  const isRTL = i18n?.language === 'ar';
+  const isRTL = i18n?.language?.startsWith('ar');
   const { wishlistCount } = useWishlist();
   const { userId } = useContext(AuthContext);
   const floatingNavClearance = 64 + Math.max(insets.bottom, Platform.OS === 'android' ? 14 : 10) + 16;
@@ -144,12 +46,21 @@ export default function CatalogScreen({ route, navigation }) {
     route?.params?.categoryKey || 'all'
   );
   const [sortBy, setSortBy] = useState('newest');
+  const [sortModalVisible, setSortModalVisible] = useState(false);
   const [onlyDiscounted, setOnlyDiscounted] = useState(false);
+  const [pricePresetKey, setPricePresetKey] = useState('all');
+  const [minPrice, setMinPrice] = useState(undefined);
+  const [maxPrice, setMaxPrice] = useState(undefined);
+  const [selectedColor, setSelectedColor] = useState(null);
+  const [minRating, setMinRating] = useState(null);
+  const [freeShippingOnly, setFreeShippingOnly] = useState(false);
 
-  const [newArrivals, setNewArrivals] = useState([]);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+
+  const [deliveryCity, setDeliveryCity] = useState(null);
+  const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
 
   // Sync when navigated to with route params or tab reset
   useEffect(() => {
@@ -184,22 +95,33 @@ export default function CatalogScreen({ route, navigation }) {
     }
   }, []);
 
-  const fetchNewArrivalsList = useCallback(async () => {
-    try {
-      const res = await getAllProducts({ sort: 'newest', pageSize: 10 });
-      setNewArrivals(Array.isArray(res.data) ? res.data : []);
-    } catch (err) {
-      console.error('Failed to load new arrivals', err);
+  const fetchUserHeaderMeta = useCallback(async () => {
+    if (!userId) {
+      setDeliveryCity(null);
+      setUnreadNotificationsCount(0);
+      return;
     }
-  }, []);
+    const [addrRes, unreadRes] = await Promise.allSettled([
+      getMyAddresses(),
+      getUnreadCount(),
+    ]);
+    if (addrRes.status === 'fulfilled' && Array.isArray(addrRes.value?.data) && addrRes.value.data.length > 0) {
+      const defaultAddr = addrRes.value.data.find((a) => a.isDefault) || addrRes.value.data[0];
+      setDeliveryCity(defaultAddr?.governorate || defaultAddr?.city || null);
+    }
+    if (unreadRes.status === 'fulfilled') {
+      const rawUnread = unreadRes.value?.data?.unreadCount ?? unreadRes.value?.data?.count ?? unreadRes.value?.data ?? 0;
+      setUnreadNotificationsCount(Number(rawUnread) || 0);
+    }
+  }, [userId]);
 
   useEffect(() => {
     const id = setTimeout(() => {
       fetchCategoriesList();
-      fetchNewArrivalsList();
+      fetchUserHeaderMeta();
     }, 0);
     return () => clearTimeout(id);
-  }, [fetchCategoriesList, fetchNewArrivalsList]);
+  }, [fetchCategoriesList, fetchUserHeaderMeta]);
 
   const fetchProductsList = useCallback(
     async (isRefresh = false) => {
@@ -229,9 +151,11 @@ export default function CatalogScreen({ route, navigation }) {
         }
 
         const params = {
-          categoryId: categoryId,
-          sort: sortBy,
+          categoryId,
+          sort: sortBy === 'popular' ? 'newest' : sortBy,
           hasDiscount: onlyDiscounted ? true : undefined,
+          minPrice: freeShippingOnly ? Math.max(minPrice || 0, 1000) : minPrice,
+          maxPrice,
           page: 1,
         };
 
@@ -241,7 +165,13 @@ export default function CatalogScreen({ route, navigation }) {
         }
 
         const res = await getAllProducts(params);
-        setProducts(Array.isArray(res.data) ? res.data : []);
+        let list = Array.isArray(res.data) ? res.data : [];
+        if (minRating) {
+          list = list.filter(
+            (p) => Number(p.averageRating ?? p.ratingAverage ?? p.rating ?? 0) >= minRating
+          );
+        }
+        setProducts(list);
       } catch (err) {
         console.error('Failed to load products', err);
       } finally {
@@ -249,7 +179,7 @@ export default function CatalogScreen({ route, navigation }) {
         setRefreshing(false);
       }
     },
-    [selectedCategoryKey, categories, categoriesLoaded, sortBy, onlyDiscounted]
+    [selectedCategoryKey, categories, categoriesLoaded, sortBy, onlyDiscounted, minPrice, maxPrice, minRating, freeShippingOnly]
   );
 
   useEffect(() => {
@@ -263,7 +193,7 @@ export default function CatalogScreen({ route, navigation }) {
     setRefreshing(true);
     await Promise.all([
       fetchCategoriesList(),
-      fetchNewArrivalsList(),
+      fetchUserHeaderMeta(),
       fetchProductsList(true),
     ]);
     setRefreshing(false);
@@ -271,224 +201,209 @@ export default function CatalogScreen({ route, navigation }) {
 
   const handleSelectCategoryKey = (key) => {
     setSelectedCategoryKey(key);
-    navigation.setParams({ categoryKey: key });
+    setOnlyDiscounted(false);
+    navigation.setParams({ categoryKey: key, onlyDiscounted: false });
   };
 
-  const categoryItems = useMemo(() => [
-    { key: 'all' },
-    ...categories.map((c) => ({ id: c.id, key: c.key })),
-  ], [categories]);
+  const handleToggleDeals = () => {
+    setOnlyDiscounted((prev) => {
+      const next = !prev;
+      if (next) {
+        setSelectedCategoryKey('all');
+      }
+      return next;
+    });
+  };
 
-  const renderListHeader = () => {
-    const isHomeRoot = selectedCategoryKey === 'all' && !onlyDiscounted;
+  const activeSortOption = useMemo(
+    () => SORT_OPTIONS.find((opt) => opt.key === sortBy) || SORT_OPTIONS[0],
+    [sortBy]
+  );
 
-    return (
-      <View style={styles.headerContainer}>
-        {/* =========================================================================
-            1. HERO PROMOTIONAL BANNER CAROUSEL (Zara / H&M Luxury Fashion Campaign)
-            ========================================================================= */}
-        {isHomeRoot && (
-          <HeroCampaignBanner
-            onNavigateTarget={(targetUrl) => {
-              if (targetUrl?.startsWith('category:')) {
-                const catKey = targetUrl.replace('category:', '').trim();
-                handleSelectCategoryKey(catKey);
-              } else if (targetUrl === 'deals') {
-                setOnlyDiscounted(true);
-              } else {
-                navigation.navigate('Categories');
-              }
-            }}
-          />
-        )}
+  const sectionHeading = useMemo(() => {
+    if (onlyDiscounted) return t('home.dealsFilter', 'عروض %');
+    if (selectedCategoryKey !== 'all') {
+      const found = categories.find(
+        (c) => c.key?.toLowerCase() === selectedCategoryKey?.toLowerCase()
+      );
+      if (found) {
+        return isRTL
+          ? found.nameAr || t(`categories.${found.key}`, { defaultValue: found.key })
+          : found.nameEn || t(`categories.${found.key}`, { defaultValue: found.key });
+      }
+      return t(`categories.${selectedCategoryKey}`, { defaultValue: selectedCategoryKey });
+    }
+    return t('home.latestProducts', 'أحدث المنتجات');
+  }, [onlyDiscounted, selectedCategoryKey, categories, isRTL, t]);
 
-        
+  const renderListHeader = () => (
+    <View style={styles.listHeaderWrap}>
+      {/* ─── 1. Hero Campaign Banner Carousel ─── */}
+      <HeroCampaignBanner
+        onNavigateTarget={(targetUrl) => {
+          if (targetUrl?.startsWith('category:')) {
+            const catKey = targetUrl.replace('category:', '').trim();
+            handleSelectCategoryKey(catKey);
+          } else if (targetUrl === 'deals') {
+            setSelectedCategoryKey('all');
+            setOnlyDiscounted(true);
+          } else {
+            navigation.navigate('Categories');
+          }
+        }}
+      />
 
-        {/* =========================================================================
-            3. NEW ARRIVALS & FEATURED DEALS CAROUSEL
-            ========================================================================= */}
-        {isHomeRoot && newArrivals.length > 0 && (
-          <View style={styles.newArrivalsSection}>
-            <View style={styles.sectionHeaderRow}>
-              <View style={styles.sectionTitleWithIcon}>
-                <MaterialCommunityIcons name="fire" size={20} color={colors.primary} />
-                <Text style={styles.sectionTitle}>
-                  {t('home.newArrivals')}
-                </Text>
-              </View>
-              <View style={styles.exclusiveDealsBadge}>
-                <Text style={styles.exclusiveDealsBadgeText}>
-                  {isRTL ? 'عروض حصرية' : 'Exclusive'}
-                </Text>
-              </View>
-            </View>
+      {/* ─── 2. Category Filter Pills + Deals % Chip ─── */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={[
+          styles.categoryPillsRow,
+          { flexDirection: isRTL ? 'row-reverse' : 'row' },
+        ]}
+      >
+        {/* "All" Pill */}
+        <TouchableOpacity
+          accessible={true}
+          accessibilityRole="button"
+          activeOpacity={0.8}
+          onPress={() => handleSelectCategoryKey('all')}
+          style={[
+            styles.categoryPill,
+            selectedCategoryKey === 'all' && !onlyDiscounted && styles.categoryPillActive,
+          ]}
+        >
+          <Text
+            style={[
+              styles.categoryPillText,
+              selectedCategoryKey === 'all' && !onlyDiscounted && styles.categoryPillTextActive,
+            ]}
+          >
+            {t('home.allFilter', 'الكل')}
+          </Text>
+        </TouchableOpacity>
 
-            <FlatList
-              data={newArrivals}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              keyExtractor={(item) => `new-${item.id}`}
-              contentContainerStyle={styles.horizontalProductsScroll}
-              renderItem={({ item }) => (
-                <ProductCard
-                  product={item}
-                  horizontal={true}
-                  onPress={() =>
-                    navigation.navigate('ProductDetails', {
-                      productId: item.id,
-                      product: item,
-                    })
-                  }
-                  onCategoryPress={(catKey) => handleSelectCategoryKey(catKey)}
-                />
-              )}
-            />
-          </View>
-        )}
+        {/* Dynamic Categories */}
+        {categories.map((cat) => {
+          const isActive =
+            !onlyDiscounted &&
+            selectedCategoryKey?.toLowerCase() === cat.key?.toLowerCase();
+          const label = isRTL
+            ? cat.nameAr || t(`categories.${cat.key}`, { defaultValue: cat.key })
+            : cat.nameEn || t(`categories.${cat.key}`, { defaultValue: cat.key });
 
-        {/* =========================================================================
-            4. CATALOG SECTION HEADER & FILTER PILLS
-            ========================================================================= */}
-        <View style={styles.catalogFilterHeader}>
-          <View style={styles.sectionHeaderRow}>
-            <View style={styles.sectionTitleWithIcon}>
-              <MaterialCommunityIcons name="storefront-outline" size={18} color={colors.primary} />
-              <Text style={styles.sectionTitle}>
-                {t('buyer.catalog')}
-              </Text>
-              <View style={styles.countBadge}>
-                <Text style={styles.countBadgeText}>{products.length}</Text>
-              </View>
-            </View>
-
-            {/* Quick Discount Filter Pill */}
+          return (
             <TouchableOpacity
+              key={`cat-${cat.id || cat.key}`}
+              accessible={true}
+              accessibilityRole="button"
               activeOpacity={0.8}
-              onPress={() => setOnlyDiscounted((prev) => !prev)}
-              style={[
-                styles.discountFilterPill,
-                onlyDiscounted && styles.discountFilterPillActive,
-              ]}
+              onPress={() => handleSelectCategoryKey(cat.key)}
+              style={[styles.categoryPill, isActive && styles.categoryPillActive]}
             >
-              <MaterialCommunityIcons
-                name="percent"
-                size={13}
-                color={onlyDiscounted ? colors.white : colors.primary}
-              />
               <Text
-                style={[
-                  styles.discountFilterPillText,
-                  onlyDiscounted && styles.discountFilterPillTextActive,
-                ]}
+                style={[styles.categoryPillText, isActive && styles.categoryPillTextActive]}
+                numberOfLines={1}
               >
-                {isRTL ? 'عروض الخصم' : 'Discounts'}
+                {label}
               </Text>
             </TouchableOpacity>
-          </View>
+          );
+        })}
 
-          {/* Sort Selector ScrollView */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.sortSliderContent}
+        {/* Special Deals % Pill */}
+        <TouchableOpacity
+          accessible={true}
+          accessibilityRole="button"
+          activeOpacity={0.8}
+          onPress={handleToggleDeals}
+          style={[
+            styles.dealsPill,
+            onlyDiscounted && styles.dealsPillActive,
+          ]}
+        >
+          <Text
+            style={[
+              styles.dealsPillText,
+              onlyDiscounted && styles.dealsPillTextActive,
+            ]}
           >
-            {SORT_OPTIONS.map((opt) => {
-              const active = sortBy === opt.key;
-              return (
-                <TouchableOpacity
-                  key={opt.key}
-                  onPress={() => setSortBy(opt.key)}
-                  activeOpacity={0.8}
-                  style={[
-                    styles.sortPill,
-                    active && styles.sortPillActive,
-                  ]}
-                >
-                  <MaterialCommunityIcons
-                    name={opt.icon}
-                    size={14}
-                    color={active ? colors.white : colors.textSecondary}
-                  />
-                  <Text
-                    style={[
-                      styles.sortPillText,
-                      active && styles.sortPillTextActive,
-                    ]}
-                  >
-                    {t(opt.labelKey)}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        </View>
+            {t('home.dealsFilter', 'عروض %')}
+          </Text>
+        </TouchableOpacity>
+      </ScrollView>
+
+      {/* ─── 3. Latest Products Header + Sort Pill ─── */}
+      <View style={[styles.sectionHeaderRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+        <Text style={styles.sectionTitle} numberOfLines={1}>
+          {sectionHeading}
+        </Text>
+
+        <TouchableOpacity
+          accessible={true}
+          accessibilityRole="button"
+          activeOpacity={0.8}
+          onPress={() => setSortModalVisible(true)}
+          style={[styles.sortTriggerPill, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+        >
+          <MaterialCommunityIcons name="swap-vertical" size={16} color={colors.textPrimary} />
+          <Text style={styles.sortTriggerText}>{t(activeSortOption.labelKey)}</Text>
+        </TouchableOpacity>
       </View>
-    );
-  };
+    </View>
+  );
 
   return (
     <View style={styles.screen}>
-      <StatusBar barStyle="light-content" backgroundColor={colors.secondary} />
+      <StatusBar
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={colors.screenBg}
+      />
 
-      {/* =========================================================================
-          LEVEL 1: SLIM ANNOUNCEMENT BAR (Dark Charcoal #181A18)
-          100% Visual Twin of Web Navbar Level 1
-          ========================================================================= */}
-      <View style={[styles.announcementBar, { paddingTop: Math.max(insets.top, 10) }]}>
-        <View style={styles.announcementInner}>
-          {/* Trust promise */}
-          <View style={styles.announcementTrustGroup}>
-            <MaterialCommunityIcons name="shield-check" size={14} color={colors.accent} />
-            <Text numberOfLines={1} style={styles.announcementText}>
-              {isRTL
-                ? 'دفع عند الاستلام وشحن سريع لكافة المحافظات'
-                : 'Cash on Delivery & Express Shipping Across Egypt'}
-            </Text>
-          </View>
+      {/* ─── Top Brand Header & Smart Search Bar ─── */}
+      <View
+        style={[
+          styles.topHeaderContainer,
+          { paddingTop: Math.max(insets.top, Platform.OS === 'android' ? 14 : 12) + 6 },
+        ]}
+      >
+        <View style={[styles.headerTopRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+          {/* Brand Identity + Delivery Location */}
+          <TouchableOpacity
+            accessible={true}
+            accessibilityRole="button"
+            activeOpacity={0.8}
+            onPress={() => {
+              if (!userId) {
+                navigation.navigate('Login');
+              } else {
+                navigation.navigate('Profile');
+              }
+            }}
+            style={[styles.brandGroup, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+          >
+            <View style={styles.brandIconBox}>
+              <MaterialCommunityIcons name="shopping-outline" size={22} color="#FFFFFF" />
+            </View>
+            <View style={{ alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
+              <Text style={styles.brandTitle}>Egy-Shop</Text>
+              <View style={[styles.deliverRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                <Text style={styles.deliverText}>
+                  {t('home.deliverTo', 'التوصيل إلى:')}{' '}
+                  {deliveryCity || t('home.defaultCity', 'القاهرة')}
+                </Text>
+                <MaterialCommunityIcons name="menu-down" size={16} color={colors.accent} />
+              </View>
+            </View>
+          </TouchableOpacity>
 
-          {/* Delivery destination indicator */}
-          <View style={styles.deliveryLocationGroup}>
-            <MaterialCommunityIcons name="map-marker-outline" size={13} color={colors.accent} />
-            <Text style={styles.deliveryLocationText}>
-              {isRTL ? 'القاهرة' : 'Cairo'}
-            </Text>
-          </View>
-        </View>
-      </View>
-
-      {/* =========================================================================
-          LEVEL 2: MAIN BRAND HEADER & SEARCH BAR (Warm White #F6F4EF)
-          100% Visual Twin of Web Navbar Level 2
-          ========================================================================= */}
-      <View style={styles.mainHeader}>
-        <View style={styles.headerTopRow}>
-          {/* Brand Logo with Gold Dot */}
-          <BrandLogo variant="light" size="sm" showSubtitle={true} />
-
-          {/* Header Action Icons */}
-          <View style={styles.headerIconsGroup}>
-            {/* Wishlist Button with Badge */}
-            <TouchableOpacity
-              onPress={() => {
-                if (!userId) {
-                  navigation.navigate('Login');
-                } else {
-                  navigation.navigate('Wishlist');
-                }
-              }}
-              activeOpacity={0.8}
-              style={styles.headerIconButton}
-            >
-              <MaterialCommunityIcons name="heart-outline" size={22} color={colors.textPrimary} />
-              {userId && wishlistCount > 0 && (
-                <View style={styles.headerBadge}>
-                  <Text style={styles.headerBadgeText}>{wishlistCount}</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-
+          {/* Circular Action Icon Buttons (Notifications & Wishlist) */}
+          <View style={[styles.headerIconsGroup, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
             {/* Notifications Button */}
             <TouchableOpacity
+              accessible={true}
+              accessibilityRole="button"
+              accessibilityLabel={t('profile.notificationsAction', 'إشعارات التطبيق')}
               onPress={() => {
                 if (!userId) {
                   navigation.navigate('Login');
@@ -499,33 +414,64 @@ export default function CatalogScreen({ route, navigation }) {
               activeOpacity={0.8}
               style={styles.headerIconButton}
             >
-              <MaterialCommunityIcons name="bell-outline" size={22} color={colors.textPrimary} />
+              <MaterialCommunityIcons name="bell-outline" size={21} color={colors.textPrimary} />
+              {userId && unreadNotificationsCount > 0 && (
+                <View style={styles.notifDot} />
+              )}
+            </TouchableOpacity>
+
+            {/* Wishlist Button with Badge */}
+            <TouchableOpacity
+              accessible={true}
+              accessibilityRole="button"
+              accessibilityLabel={t('wishlist.title', 'المفضلة')}
+              onPress={() => {
+                if (!userId) {
+                  navigation.navigate('Login');
+                } else {
+                  navigation.navigate('Wishlist');
+                }
+              }}
+              activeOpacity={0.8}
+              style={styles.headerIconButton}
+            >
+              <MaterialCommunityIcons name="heart-outline" size={21} color={colors.textPrimary} />
+              {userId && wishlistCount > 0 && (
+                <View style={styles.headerBadge}>
+                  <Text style={styles.headerBadgeText}>
+                    {wishlistCount > 99 ? '99+' : wishlistCount}
+                  </Text>
+                </View>
+              )}
             </TouchableOpacity>
           </View>
         </View>
 
         {/* Elevated Smart Search Bar */}
         <TouchableOpacity
+          accessible={true}
+          accessibilityRole="button"
           activeOpacity={0.88}
           onPress={() => navigation.navigate('Search')}
-          style={styles.searchBarButton}
+          style={[styles.searchBarButton, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
         >
-          <MaterialCommunityIcons name="magnify" size={22} color={colors.textSecondary} />
-          <Text style={[styles.searchBarPlaceholder, { textAlign: isRTL ? 'right' : 'left' }]}>
+          <MaterialCommunityIcons name="magnify" size={21} color={colors.textPrimary} />
+          <Text
+            numberOfLines={1}
+            style={[styles.searchBarPlaceholder, { textAlign: isRTL ? 'right' : 'left' }]}
+          >
             {t('search.placeholder') || t('buyer.search')}
           </Text>
-          <View style={styles.smartSearchPill}>
-            <MaterialCommunityIcons name="auto-fix" size={13} color={colors.accent} />
+          <View style={[styles.smartSearchPill, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+            <MaterialCommunityIcons name="auto-fix" size={13} color={colors.accentText} />
             <Text style={styles.smartSearchPillText}>
-              {isRTL ? 'بحث ذكي' : 'Smart'}
+              {t('home.smartSearch', 'بحث ذكي')}
             </Text>
           </View>
         </TouchableOpacity>
       </View>
 
-      {/* =========================================================================
-          MAIN PRODUCTS FLATLIST (Hero + Categories + New Arrivals + 2-Column Grid)
-          ========================================================================= */}
+      {/* ─── Main Products 2-Column FlatList ─── */}
       {loading && !refreshing ? (
         <View style={styles.loadingContainer}>
           <StoreLoader />
@@ -539,7 +485,10 @@ export default function CatalogScreen({ route, navigation }) {
           windowSize={5}
           removeClippedSubviews={Platform.OS === 'android'}
           keyExtractor={(item) => item.id.toString()}
-          contentContainerStyle={[styles.gridContentContainer, { paddingBottom: floatingNavClearance }]}
+          contentContainerStyle={[
+            styles.gridContentContainer,
+            { paddingBottom: floatingNavClearance },
+          ]}
           columnWrapperStyle={styles.gridColumnWrapper}
           ListHeaderComponent={renderListHeader}
           refreshControl={
@@ -553,6 +502,7 @@ export default function CatalogScreen({ route, navigation }) {
           renderItem={({ item }) => (
             <ProductCard
               product={item}
+              compact={true}
               onPress={() =>
                 navigation.navigate('ProductDetails', {
                   productId: item.id,
@@ -565,11 +515,9 @@ export default function CatalogScreen({ route, navigation }) {
           ListEmptyComponent={() => (
             <View style={styles.emptyContainer}>
               <View style={styles.emptyIconCircle}>
-                <MaterialCommunityIcons name="package-variant" size={42} color={colors.primary} />
+                <MaterialCommunityIcons name="package-variant" size={38} color={colors.primary} />
               </View>
-              <Text style={styles.emptyTitle}>
-                {t('buyer.noProducts')}
-              </Text>
+              <Text style={styles.emptyTitle}>{t('buyer.noProducts')}</Text>
               <Text style={styles.emptySubtitle}>
                 {isRTL
                   ? 'لم يتم العثور على منتجات مطابقة لهذا القسم أو الفلتر حالياً.'
@@ -577,6 +525,8 @@ export default function CatalogScreen({ route, navigation }) {
               </Text>
               {(selectedCategoryKey !== 'all' || onlyDiscounted) && (
                 <TouchableOpacity
+                  accessible={true}
+                  accessibilityRole="button"
                   activeOpacity={0.85}
                   onPress={() => {
                     handleSelectCategoryKey('all');
@@ -593,463 +543,349 @@ export default function CatalogScreen({ route, navigation }) {
           )}
         />
       )}
+
+      {/* ─── Filter & Sort Bottom Sheet ─── */}
+      <FilterSortSheet
+        visible={sortModalVisible}
+        onClose={() => setSortModalVisible(false)}
+        categories={categories}
+        resultsCount={products.length}
+        initialFilters={{
+          sortBy,
+          categoryKey: selectedCategoryKey,
+          pricePresetKey,
+          color: selectedColor,
+          minRating,
+          onlyDiscounted,
+          freeShippingOnly,
+        }}
+        onApply={(next) => {
+          setSortBy(next.sortBy || 'newest');
+          setSelectedCategoryKey(next.categoryKey || 'all');
+          setPricePresetKey(next.pricePresetKey || 'all');
+          setMinPrice(next.minPrice);
+          setMaxPrice(next.maxPrice);
+          setSelectedColor(next.color || null);
+          setMinRating(next.minRating || null);
+          setOnlyDiscounted(Boolean(next.onlyDiscounted));
+          setFreeShippingOnly(Boolean(next.freeShippingOnly));
+        }}
+      />
     </View>
   );
 }
 
-const styles = createThemedStyles(() => ({
+const styles = createThemedStyles((c, isDark) => ({
   screen: {
     flex: 1,
-    backgroundColor: colors.screenBg,
+    backgroundColor: c.screenBg,
   },
-  announcementBar: {
-    backgroundColor: colors.secondary,
-    borderBottomWidth: 1,
-    borderBottomColor: '#2E3532',
-    paddingBottom: 8,
+  topHeaderContainer: {
+    backgroundColor: c.screenBg,
     paddingHorizontal: 16,
-  },
-  announcementInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  announcementTrustGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flex: 1,
-  },
-  announcementText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#DCE7E3',
-    flexShrink: 1,
-  },
-  deliveryLocationGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  deliveryLocationText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: colors.white,
-  },
-  mainHeader: {
-    backgroundColor: colors.screenBg,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    paddingHorizontal: 14,
-    paddingTop: 10,
     paddingBottom: 10,
   },
   headerTopRow: {
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 10,
+    marginBottom: 14,
+  },
+  brandGroup: {
+    alignItems: 'center',
+    gap: 10,
+  },
+  brandIconBox: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: '#113932',
+    borderWidth: isDark ? 1 : 0,
+    borderColor: c.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  brandTitle: {
+    fontSize: 19,
+    fontWeight: '900',
+    color: c.textPrimary,
+    letterSpacing: -0.2,
+  },
+  deliverRow: {
+    alignItems: 'center',
+    gap: 2,
+    marginTop: 1,
+  },
+  deliverText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: c.textSecondary,
   },
   headerIconsGroup: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
   },
   headerIconButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: colors.cardBg,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: c.cardBg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
     ...Platform.select({
       ios: {
-        shadowColor: colors.shadow,
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
-        shadowRadius: 3,
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: isDark ? 0.2 : 0.05,
+        shadowRadius: 6,
       },
-      android: { elevation: 1 },
+      android: { elevation: 2 },
       default: {},
     }),
+  },
+  notifDot: {
+    position: 'absolute',
+    top: 9,
+    right: 9,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: c.accent,
+    borderWidth: 1.5,
+    borderColor: c.cardBg,
   },
   headerBadge: {
     position: 'absolute',
     top: -3,
     right: -3,
-    backgroundColor: colors.discount,
-    minWidth: 17,
-    height: 17,
-    borderRadius: 8.5,
+    backgroundColor: c.accent,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 3,
+    paddingHorizontal: 4,
+    borderWidth: 1.5,
+    borderColor: c.cardBg,
   },
   headerBadgeText: {
-    color: colors.white,
-    fontSize: 10,
+    color: '#FFFFFF',
+    fontSize: 9.5,
     fontWeight: '900',
   },
   searchBarButton: {
-    flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.cardBg,
-    borderRadius: 14,
+    backgroundColor: c.cardBg,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.border,
-    height: 46,
-    paddingHorizontal: 12,
+    borderColor: c.border,
+    height: 50,
+    paddingHorizontal: 14,
     ...Platform.select({
       ios: {
-        shadowColor: colors.shadow,
-        shadowOffset: { width: 0, height: 1.5 },
-        shadowOpacity: 0.05,
-        shadowRadius: 4,
+        shadowColor: c.shadow,
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: isDark ? 0.22 : 0.05,
+        shadowRadius: 8,
       },
-      android: { elevation: 1.5 },
+      android: { elevation: 2 },
       default: {},
     }),
   },
   searchBarPlaceholder: {
     flex: 1,
-    fontSize: 13,
-    color: colors.textSecondary,
-    marginHorizontal: 8,
+    fontSize: 13.5,
+    color: c.textMuted,
+    marginHorizontal: 10,
   },
   smartSearchPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: colors.accentSoft,
-    paddingHorizontal: 8,
-    paddingVertical: 3.5,
-    borderRadius: 8,
-  },
-  smartSearchPillText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: colors.accent,
-  },
-  headerContainer: {
-    paddingHorizontal: 8,
-    paddingTop: 8,
-    paddingBottom: 6,
-  },
-  heroCard: {
-    backgroundColor: colors.secondary,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#2E3532',
-    padding: 16,
-    marginBottom: 16,
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  heroGlowRed: {
-    position: 'absolute',
-    top: -40,
-    right: -40,
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: 'rgba(200, 16, 46, 0.22)',
-  },
-  heroGlowGold: {
-    position: 'absolute',
-    bottom: -40,
-    left: -40,
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: 'rgba(214, 163, 58, 0.15)',
-  },
-  heroPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 20,
-    gap: 6,
-    marginBottom: 12,
-  },
-  heroFlag: {
-    fontSize: 13,
-  },
-  heroPillGold: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: colors.accent,
-  },
-  heroPillDivider: {
-    color: 'rgba(255, 255, 255, 0.3)',
-    fontSize: 11,
-  },
-  heroPillWhite: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: colors.white,
-  },
-  heroHeadline: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: colors.white,
-    lineHeight: 25,
-    marginBottom: 8,
-  },
-  heroSubtitle: {
-    fontSize: 12,
-    color: '#E4E1D8',
-    lineHeight: 18,
-    marginBottom: 14,
-  },
-  heroActionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 14,
-  },
-  heroDealsButton: {
-    backgroundColor: colors.primary,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 12,
-    elevation: 3,
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 5,
-  },
-  heroDealsButtonText: {
-    color: colors.white,
-    fontSize: 12,
-    fontWeight: '900',
-  },
-  trustBadgesRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.12)',
-    paddingTop: 10,
-    gap: 4,
-  },
-  trustBadgeItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  trustBadgeText: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: '#DCE7E3',
-  },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 10,
-  },
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: colors.textPrimary,
-  },
-  sectionTitleWithIcon: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  countBadge: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primaryBorder,
-    borderWidth: 1,
-    paddingHorizontal: 7,
-    paddingVertical: 1,
-    borderRadius: 10,
-  },
-  countBadgeText: {
-    color: colors.primary,
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  viewAllButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    paddingVertical: 2,
-  },
-  viewAllText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.accent,
-  },
-  categoriesSliderContent: {
-    paddingBottom: 14,
-    gap: 8,
-  },
-  categoryCard: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 14,
-    borderWidth: 1,
-    minWidth: 84,
-    gap: 6,
-  },
-  categoryIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  categoryCardTitle: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  newArrivalsSection: {
-    marginBottom: 16,
-  },
-  exclusiveDealsBadge: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primaryBorder,
-    borderWidth: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 8,
-  },
-  exclusiveDealsBadgeText: {
-    color: colors.primary,
-    fontSize: 10,
-    fontWeight: '800',
-  },
-  horizontalProductsScroll: {
-    paddingBottom: 4,
-  },
-  catalogFilterHeader: {
-    marginBottom: 8,
-  },
-  discountFilterPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primaryBorder,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 4.5,
-    borderRadius: 14,
-  },
-  discountFilterPillActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  discountFilterPillText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.primary,
-  },
-  discountFilterPillTextActive: {
-    color: colors.white,
-  },
-  sortSliderContent: {
-    gap: 6,
-    paddingVertical: 4,
-  },
-  sortPill: {
-    flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: colors.cardBg,
-    borderColor: colors.border,
-    borderWidth: 1,
+    backgroundColor: c.accentSoft,
     paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingVertical: 6,
     borderRadius: 10,
   },
-  sortPillActive: {
-    backgroundColor: colors.secondary,
-    borderColor: colors.secondary,
+  smartSearchPillText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: c.accentText,
   },
-  sortPillText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: colors.textSecondary,
+  listHeaderWrap: {
+    marginBottom: 4,
   },
-  sortPillTextActive: {
-    color: colors.white,
+  categoryPillsRow: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    gap: 8,
+    alignItems: 'center',
+  },
+  categoryPill: {
+    backgroundColor: c.cardBg,
+    borderWidth: 1,
+    borderColor: c.border,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 999,
+  },
+  categoryPillActive: {
+    backgroundColor: c.primaryCta,
+    borderColor: c.primaryCta,
+  },
+  categoryPillText: {
+    fontSize: 13,
     fontWeight: '700',
+    color: isDark ? c.textSecondary : c.textPrimary,
   },
-  gridContentContainer: {
-    paddingHorizontal: 8,
-    paddingBottom: 104, // Generous padding to prevent floating tab bar overlap
+  categoryPillTextActive: {
+    color: '#F6F4EF',
+    fontWeight: '800',
   },
-  gridColumnWrapper: {
+  dealsPill: {
+    backgroundColor: c.accentSoft,
+    borderWidth: 1,
+    borderColor: c.accentBorder,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 999,
+  },
+  dealsPillActive: {
+    backgroundColor: c.accent,
+    borderColor: c.accent,
+  },
+  dealsPillText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: c.accentText,
+  },
+  dealsPillTextActive: {
+    color: '#FFFFFF',
+  },
+  sectionHeaderRow: {
+    alignItems: 'center',
     justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 6,
+    paddingBottom: 12,
+  },
+  sectionTitle: {
+    fontSize: 17.5,
+    fontWeight: '900',
+    color: c.textPrimary,
+    flex: 1,
+  },
+  sortTriggerPill: {
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: c.cardBg,
+    borderWidth: 1,
+    borderColor: c.border,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+  },
+  sortTriggerText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: c.textPrimary,
   },
   loadingContainer: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  gridContentContainer: {
+    flexGrow: 1,
+  },
+  gridColumnWrapper: {
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+  },
   emptyContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 36,
-    paddingHorizontal: 20,
-    backgroundColor: colors.cardBg,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginVertical: 16,
+    paddingHorizontal: 28,
+    paddingVertical: 48,
   },
   emptyIconCircle: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primaryBorder,
-    borderWidth: 1,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: c.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
+    marginBottom: 14,
   },
   emptyTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: colors.textPrimary,
-    marginBottom: 4,
+    color: c.textPrimary,
+    marginBottom: 6,
     textAlign: 'center',
   },
   emptySubtitle: {
-    fontSize: 12,
-    color: colors.textSecondary,
+    fontSize: 13,
+    color: c.textSecondary,
     textAlign: 'center',
-    lineHeight: 18,
-    maxWidth: 240,
+    lineHeight: 19,
     marginBottom: 16,
   },
   resetFilterButton: {
-    backgroundColor: colors.primary,
-    paddingHorizontal: 18,
-    paddingVertical: 9,
+    backgroundColor: c.primary,
+    paddingHorizontal: 20,
+    paddingVertical: 11,
     borderRadius: 12,
   },
   resetFilterButtonText: {
-    color: colors.white,
-    fontSize: 12,
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  sortModalOverlay: {
+    flex: 1,
+    backgroundColor: isDark ? 'rgba(0,0,0,0.65)' : 'rgba(0,0,0,0.45)',
+    justifyContent: 'flex-end',
+  },
+  sortSheet: {
+    backgroundColor: c.elevatedBg,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 20,
+    paddingBottom: 32,
+  },
+  sortSheetHeader: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: c.border,
+  },
+  sortSheetTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: c.textPrimary,
+  },
+  sortOptionRow: {
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 13,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    marginBottom: 6,
+  },
+  sortOptionRowActive: {
+    backgroundColor: c.primarySoft,
+  },
+  sortOptionText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: c.textPrimary,
+  },
+  sortOptionTextActive: {
+    color: c.primary,
     fontWeight: '800',
   },
 }));

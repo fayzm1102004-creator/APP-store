@@ -1,16 +1,19 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { colors, createThemedStyles } from '../../theme/colors';
+import { useTheme } from '../../context/ThemeContext';
 
 export default function ProfileSectionHeader({
   title = '',
   actionLabel = null,
+  actionIcon = null,
   onActionPress = null,
   icon = null,
 }) {
   const { i18n } = useTranslation();
+  useTheme();
   const isRTL = i18n.language?.startsWith('ar');
 
   return (
@@ -35,8 +38,16 @@ export default function ProfileSectionHeader({
           accessibilityRole="button"
           onPress={onActionPress}
           activeOpacity={0.7}
-          style={styles.actionButton}
+          style={[styles.actionButton, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
         >
+          {actionIcon && (
+            <MaterialCommunityIcons
+              name={actionIcon}
+              size={15}
+              color={colors.accentText}
+              style={isRTL ? { marginLeft: 3 } : { marginRight: 3 }}
+            />
+          )}
           <Text style={styles.actionText}>{actionLabel}</Text>
         </TouchableOpacity>
       )}
@@ -44,13 +55,13 @@ export default function ProfileSectionHeader({
   );
 }
 
-const styles = createThemedStyles(() => ({
+const styles = createThemedStyles((c, isDark) => ({
   headerContainer: {
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    marginTop: 16,
-    marginBottom: 8,
+    paddingHorizontal: 18,
+    marginTop: 18,
+    marginBottom: 10,
   },
   titleGroup: {
     alignItems: 'center',
@@ -63,18 +74,19 @@ const styles = createThemedStyles(() => ({
     marginRight: 6,
   },
   titleText: {
-    fontSize: 14,
+    fontSize: 16.5,
     fontWeight: '800',
-    color: colors.textPrimary,
+    color: c.textPrimary,
     letterSpacing: 0.1,
   },
   actionButton: {
+    alignItems: 'center',
     paddingVertical: 4,
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
   },
   actionText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '700',
-    color: colors.primary,
+    color: isDark ? c.accent : c.accentText,
   },
 }));
