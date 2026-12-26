@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { View, StyleSheet, ActivityIndicator, Linking } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Updates from 'expo-updates';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import './src/locales/i18n'; // Initialize i18next
@@ -79,6 +80,28 @@ function AppContent() {
       })
       .catch(() => {})
       .finally(() => setOnboardingChecked(true));
+  }, []);
+
+  // Silent OTA update check (EAS Update) on standalone builds
+  useEffect(() => {
+    if (__DEV__ || !Updates.isEnabled) return;
+    let active = true;
+    (async () => {
+      try {
+        const update = await Updates.checkForUpdateAsync();
+        if (active && update.isAvailable) {
+          await Updates.fetchUpdateAsync();
+          if (active) {
+            await Updates.reloadAsync();
+          }
+        }
+      } catch {
+        // Offline or update server unreachable — continue with cached bundle
+      }
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleFinishOnboarding = (openLogin = false) => {
