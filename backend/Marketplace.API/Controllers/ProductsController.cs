@@ -255,6 +255,8 @@ public class ProductsController : ControllerBase
     /// <summary>Bulk upload or update products from CSV file.</summary>
     [HttpPost("bulk-upload")]
     [Authorize(Roles = "Seller")]
+    [EnableRateLimiting("upload-policy")]
+    [RequestSizeLimit(5 * 1024 * 1024)]
     [Consumes("multipart/form-data")]
     [ProducesResponseType(typeof(BulkProductUploadReportDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

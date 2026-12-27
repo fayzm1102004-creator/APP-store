@@ -1243,23 +1243,37 @@ public class ShipmentService : IShipmentService
             throw new ForbiddenException("You are not authorized to view the waybill for this shipment");
 
         var order = await _uow.Orders.GetByIdAsync(shipment.OrderId);
+
+        // Enforce strict Buyer ownership check as well (BOLA / IDOR protection, Rule 11)
+        if (!isAdmin && !isSeller && (order == null || order.BuyerId != requestingUserId))
+            throw new ForbiddenException("You are not authorized to view the waybill for this shipment");
+
         var sellerProfile = (await _uow.SellerProfiles.FindAsync(sp => sp.UserId == shipment.SellerId)).FirstOrDefault();
         var items = (await _uow.OrderItems.FindAsync(i => i.ShipmentId == shipmentId)).ToList();
 
         var barcodeSvg = GenerateBarcode128Svg(shipment.TrackingNumber);
-        var inspectionText = shipment.AllowInspection 
-            ? "✓ مسموح بالمعاينة والفحص قبل الاستلام (قانون حماية المستهلك)" 
+        var inspectionText = shipment.AllowInspection
+            ? "✓ مسموح بالمعاينة والفحص قبل الاستلام (قانون حماية المستهلك)"
             : "✗ غير مسموح بالفتح قبل الاستلام";
         var inspectionBadgeClass = shipment.AllowInspection ? "badge-success" : "badge-danger";
 
-        var maskedPhone = MaskPhone(order?.RecipientPhone ?? "");
-        var codFormatted = (shipment.AdjustedCodAmount ?? shipment.CodAmount).ToString("N2");
+        static string Enc(string? value) => System.Net.WebUtility.HtmlEncode(value ?? string.Empty);
+
+        var safeTracking = Enc(shipment.TrackingNumber);
+        var safeDispatchCity = Enc(sellerProfile?.DispatchCity ?? "القاهرة");
+        var safeSellerPhone = Enc(sellerProfile?.ContactPhone ?? "");
+        var safeRecipientName = Enc(order?.RecipientName ?? "العميل");
+        var safeMaskedPhone = Enc(MaskPhone(order?.RecipientPhone ?? ""));
+        var safeGovernorate = Enc(order?.Governorate);
+        var safeCity = Enc(order?.City);
+        var safeStreet = Enc(order?.StreetBuilding);
+        var codFormatted = Enc((shipment.AdjustedCodAmount ?? shipment.CodAmount).ToString("N2"));
 
         var html = $@"<!DOCTYPE html>
 <html lang=""ar"" dir=""rtl"">
 <head>
 <meta charset=""utf-8"">
-<title>بوليصة شحن - {shipment.TrackingNumber}</title>
+<title>بوليصة شحن - {safeTracking}</title>
 <style>
   @page {{ size: 4in 6in; margin: 0; }}
   body {{ font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; padding: 16px; background: #fff; color: #000; box-sizing: border-box; }}
@@ -1282,19 +1296,19 @@ public class ShipmentService : IShipmentService
   <div class=""waybill"">
     <div>
       <div class=""header"">
-        <h1 class=""title"">سوق مصر - بوليصة شحن قياسية</h1>
+        <h1 class=""title"">ايجي شوب - بوليصة شحن قياسية</h1>
       </div>
       <div class=""barcode"">
         {barcodeSvg}
-        <div class=""tracking"">{shipment.TrackingNumber}</div>
+        <div class=""tracking"">{safeTracking}</div>
       </div>
       <div class=""badge {inspectionBadgeClass}"">{inspectionText}</div>
       
       <div class=""section"">
-        <div><span class=""label"">المرسل:</span> {sellerProfile?.DispatchCity ?? "القاهرة"} - {sellerProfile?.ContactPhone ?? ""}</div>
-        <div><span class=""label"">المرسل إليه:</span> {order?.RecipientName ?? "العميل"}</div>
-        <div><span class=""label"">الهاتف:</span> {maskedPhone}</div>
-        <div><span class=""label"">العنوان:</span> {order?.Governorate} - {order?.City} - {order?.StreetBuilding}</div>
+        <div><span class=""label"">المرسل:</span> {safeDispatchCity} - {safeSellerPhone}</div>
+        <div><span class=""label"">المرسل إليه:</span> {safeRecipientName}</div>
+        <div><span class=""label"">الهاتف:</span> {safeMaskedPhone}</div>
+        <div><span class=""label"">العنوان:</span> {safeGovernorate} - {safeCity} - {safeStreet}</div>
         <div><span class=""label"">عدد البنود:</span> {items.Count}</div>
       </div>
     </div>

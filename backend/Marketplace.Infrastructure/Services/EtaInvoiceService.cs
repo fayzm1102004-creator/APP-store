@@ -83,22 +83,54 @@ public class EtaInvoiceService : IEtaInvoiceService
         return MapToDto(invoice, order, sellerName, taxRegNumber);
     }
 
-    public async Task<TaxInvoiceDto?> GetInvoiceByOrderIdAsync(int orderId)
+    public async Task<TaxInvoiceDto?> GetInvoiceByOrderIdAsync(int orderId, int requestingUserId, string userRole)
     {
         var invoice = (await _uow.TaxInvoices.FindAsync(i => i.OrderId == orderId)).FirstOrDefault();
         if (invoice == null) return null;
 
         var order = await _uow.Orders.GetByIdAsync(orderId);
+        await EnsureInvoiceAccessAuthorizedAsync(invoice, order, requestingUserId, userRole);
         return MapToDto(invoice, order);
     }
 
-    public async Task<TaxInvoiceDto?> GetInvoiceByIdAsync(int invoiceId)
+    public async Task<TaxInvoiceDto?> GetInvoiceByIdAsync(int invoiceId, int requestingUserId, string userRole)
     {
         var invoice = await _uow.TaxInvoices.GetByIdAsync(invoiceId);
         if (invoice == null) return null;
 
         var order = await _uow.Orders.GetByIdAsync(invoice.OrderId);
+        await EnsureInvoiceAccessAuthorizedAsync(invoice, order, requestingUserId, userRole);
         return MapToDto(invoice, order);
+    }
+
+    private async Task EnsureInvoiceAccessAuthorizedAsync(TaxInvoice invoice, Order? order, int requestingUserId, string userRole)
+    {
+        if (string.Equals(userRole, "Admin", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (order != null && order.BuyerId == requestingUserId)
+        {
+            return;
+        }
+
+        if (string.Equals(userRole, "Seller", StringComparison.OrdinalIgnoreCase))
+        {
+            if (invoice.SellerId.HasValue && invoice.SellerId.Value == requestingUserId)
+            {
+                return;
+            }
+
+            var sellerShipments = await _uow.Shipments.FindAsync(
+                s => s.OrderId == invoice.OrderId && s.SellerId == requestingUserId);
+            if (sellerShipments.Any())
+            {
+                return;
+            }
+        }
+
+        throw new ForbiddenException("You are not authorized to access this tax invoice.");
     }
 
     /// <summary>

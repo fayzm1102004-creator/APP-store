@@ -631,9 +631,19 @@ app.UseStaticFiles(new StaticFileOptions
 {
     OnPrepareResponse = ctx =>
     {
-        ctx.Context.Response.Headers.Append("Access-Control-Allow-Origin", "*");
-        ctx.Context.Response.Headers.Append("Access-Control-Allow-Headers", "*");
-        ctx.Context.Response.Headers.Append("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS");
+        var reqPath = ctx.Context.Request.Path;
+        var origin = ctx.Context.Request.Headers.Origin.ToString().Trim().TrimEnd('/');
+        if (!string.IsNullOrWhiteSpace(origin) && trustedOrigins.Contains(origin))
+        {
+            ctx.Context.Response.Headers["Access-Control-Allow-Origin"] = origin;
+            ctx.Context.Response.Headers["Vary"] = "Origin";
+            ctx.Context.Response.Headers["Access-Control-Allow-Methods"] = "GET, HEAD, OPTIONS";
+        }
+        else if (reqPath.StartsWithSegments("/uploads", StringComparison.OrdinalIgnoreCase))
+        {
+            ctx.Context.Response.Headers["Access-Control-Allow-Origin"] = "*";
+            ctx.Context.Response.Headers["Access-Control-Allow-Methods"] = "GET, HEAD, OPTIONS";
+        }
     }
 });
 
@@ -644,12 +654,33 @@ app.UseMiddleware<CsrfProtectionMiddleware>();
 // 1) Per client IP (after ForwardedHeaders with ForwardLimit = 1 and KnownProxies validation)
 // 2) Per authenticated UserId (when authenticated)
 // 3) Per normalized target (email lowercase or +20... phone on auth endpoints)
+// Includes periodic & threshold-based stale-entry eviction to prevent unbounded memory growth under DoS.
 var multiKeyCounters = new System.Collections.Concurrent.ConcurrentDictionary<string, (int Count, DateTime WindowStart)>(StringComparer.Ordinal);
+long lastRateLimitPruneTicks = DateTime.UtcNow.Ticks;
+const int MaxRateLimitBuckets = 25_000;
 app.Use(async (context, next) =>
 {
     var isDev = app.Environment.IsDevelopment();
     var window = TimeSpan.FromMinutes(1);
     var now = DateTime.UtcNow;
+
+    // Periodic / threshold eviction of expired buckets (non-blocking, thread-safe)
+    var pruneDue = (now.Ticks - System.Threading.Interlocked.Read(ref lastRateLimitPruneTicks)) >= TimeSpan.FromMinutes(2).Ticks
+                   || multiKeyCounters.Count > MaxRateLimitBuckets;
+    if (pruneDue)
+    {
+        var prev = System.Threading.Interlocked.Read(ref lastRateLimitPruneTicks);
+        if (System.Threading.Interlocked.CompareExchange(ref lastRateLimitPruneTicks, now.Ticks, prev) == prev)
+        {
+            foreach (var kv in multiKeyCounters)
+            {
+                if (now - kv.Value.WindowStart >= window)
+                {
+                    multiKeyCounters.TryRemove(kv.Key, out _);
+                }
+            }
+        }
+    }
 
     bool TryAcquireBucket(string bucketKey, int limit)
     {

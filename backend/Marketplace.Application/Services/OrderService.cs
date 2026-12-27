@@ -267,6 +267,16 @@ public class OrderService : IOrderService
             }
         }
 
+        // Validate raw item quantities BEFORE grouping to block mixed negative/positive quantities and integer overflow
+        if (request.Items.Count > 100)
+            throw new BadRequestException("Cannot include more than 100 items in a single order.");
+
+        foreach (var rawItem in request.Items)
+        {
+            if (rawItem.Quantity <= 0 || rawItem.Quantity > 100)
+                throw new BadRequestException("يجب أن تكون كمية كل منتج بين 1 و 100.");
+        }
+
         // Group duplicate order items by (ProductId, VariantId)
         var consolidatedItems = request.Items
             .GroupBy(i => (i.ProductId, i.VariantId))

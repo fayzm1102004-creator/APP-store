@@ -165,32 +165,59 @@ public class CsrfProtectionMiddleware
 
     private bool IsOriginAllowed(HttpContext context, string origin)
     {
-        // Same-origin check
+        if (!Uri.TryCreate(origin, UriKind.Absolute, out var originUri))
+        {
+            return false;
+        }
+
+        if (!string.Equals(originUri.Scheme, "http", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(originUri.Scheme, "https", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var normalizedOrigin = $"{originUri.Scheme}://{originUri.Authority}".TrimEnd('/');
+
+        // Exact same-origin check (scheme + host + port)
         var host = context.Request.Host.Value;
         var scheme = context.Request.Scheme;
         var selfOrigin = $"{scheme}://{host}".TrimEnd('/');
 
-        if (string.Equals(origin, selfOrigin, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(normalizedOrigin, selfOrigin, StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
 
-        // Allow localhost with same port
-        if (!string.IsNullOrEmpty(host) && origin.Contains(host, StringComparison.OrdinalIgnoreCase))
+        // Behind TLS-terminating reverse proxy: allow exact same Host with https scheme
+        var forwardedProto = context.Request.Headers["X-Forwarded-Proto"].FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(forwardedProto) && !string.IsNullOrEmpty(host))
+        {
+            var forwardedSelfOrigin = $"{forwardedProto.Trim()}://{host}".TrimEnd('/');
+            if (string.Equals(normalizedOrigin, forwardedSelfOrigin, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        // Configured explicit allowlist
+        if (_configuredAllowedOrigins.Contains(normalizedOrigin))
         {
             return true;
         }
 
-        // Configured origins
-        if (_configuredAllowedOrigins.Contains(origin))
+        // Development / Testing defaults (exact host match for localhost / 127.0.0.1 only)
+        if (_env.IsDevelopment() || _env.IsEnvironment("Testing"))
         {
-            return true;
-        }
+            if (DevDefaultOrigins.Contains(normalizedOrigin))
+            {
+                return true;
+            }
 
-        // Development defaults
-        if ((_env.IsDevelopment() || _env.IsEnvironment("Testing")) && DevDefaultOrigins.Contains(origin))
-        {
-            return true;
+            if (string.Equals(originUri.Host, "localhost", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(originUri.Host, "127.0.0.1", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
         }
 
         return false;

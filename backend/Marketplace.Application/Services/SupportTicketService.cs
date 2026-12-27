@@ -23,6 +23,38 @@ public class SupportTicketService : ISupportTicketService
         if (user == null)
             throw new NotFoundException($"User {userId} not found");
 
+        var isAdmin = user.Role == Domain.Enums.UserRole.Admin;
+
+        // Verify caller owns referenced OrderId / ShipmentId to prevent cross-account reference injection
+        if (request.OrderId.HasValue)
+        {
+            var order = await _unitOfWork.Orders.GetByIdAsync(request.OrderId.Value);
+            if (order == null)
+                throw new NotFoundException($"Order {request.OrderId.Value} not found");
+
+            if (!isAdmin && order.BuyerId != userId)
+            {
+                var sellerShipments = await _unitOfWork.Shipments.FindAsync(
+                    s => s.OrderId == order.Id && s.SellerId == userId);
+                if (!sellerShipments.Any())
+                    throw new ForbiddenException("You are not authorized to open a ticket for this order");
+            }
+        }
+
+        if (request.ShipmentId.HasValue)
+        {
+            var shipment = await _unitOfWork.Shipments.GetByIdAsync(request.ShipmentId.Value);
+            if (shipment == null)
+                throw new NotFoundException($"Shipment {request.ShipmentId.Value} not found");
+
+            if (!isAdmin && shipment.SellerId != userId)
+            {
+                var shipOrder = await _unitOfWork.Orders.GetByIdAsync(shipment.OrderId);
+                if (shipOrder == null || shipOrder.BuyerId != userId)
+                    throw new ForbiddenException("You are not authorized to open a ticket for this shipment");
+            }
+        }
+
         var ticket = new SupportTicket
         {
             UserId = userId,
@@ -95,13 +127,28 @@ public class SupportTicketService : ISupportTicketService
 
         var user = await _unitOfWork.Users.GetByIdAsync(userId);
 
+        string? safeAttachmentUrl = null;
+        if (!string.IsNullOrWhiteSpace(request.AttachmentUrl))
+        {
+            var trimmedUrl = request.AttachmentUrl.Trim();
+            var isSafeRelative = trimmedUrl.StartsWith("/api/files/private/", StringComparison.OrdinalIgnoreCase) &&
+                                 !trimmedUrl.Contains("..", StringComparison.Ordinal);
+            var isSafeHttps = Uri.TryCreate(trimmedUrl, UriKind.Absolute, out var parsedUri) &&
+                              string.Equals(parsedUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase);
+
+            if (!isSafeRelative && !isSafeHttps)
+                throw new BadRequestException("Attachment URL must be a valid HTTPS URL or private file path.");
+
+            safeAttachmentUrl = trimmedUrl;
+        }
+
         var msg = new SupportTicketMessage
         {
             TicketId = ticketId,
             SenderId = userId,
             SenderRole = role,
             Message = request.Message,
-            AttachmentUrl = request.AttachmentUrl,
+            AttachmentUrl = safeAttachmentUrl,
             CreatedAt = DateTime.UtcNow
         };
 

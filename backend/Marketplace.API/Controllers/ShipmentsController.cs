@@ -113,6 +113,10 @@ public class ShipmentsController : ControllerBase
         var userId = User.GetUserId();
         var role = User.IsInRole("Admin") ? "Admin" : (User.IsInRole("Seller") ? "Seller" : "Buyer");
         var html = await _shipmentService.GenerateWaybillHtmlAsync(id, userId, role);
+
+        // Strict waybill-only CSP: zero script execution permitted even in defense-in-depth
+        Response.Headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none';";
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
         return Content(html, "text/html; charset=utf-8");
     }
 
