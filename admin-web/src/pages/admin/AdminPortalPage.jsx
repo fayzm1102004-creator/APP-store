@@ -39,7 +39,14 @@ import {
   Copy,
   Check,
   AlertCircle,
+  LayoutGrid,
+  Store,
+  Download,
+  ShoppingBag,
+  Moon,
+  Sun,
 } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
 import {
   getAdminStats,
   getAdminUsers,
@@ -81,6 +88,7 @@ import {
 export default function AdminPortalPage() {
   const { t, i18n } = useTranslation();
   const isRTL = i18n.language === 'ar';
+  const { isDark, toggleTheme } = useTheme();
 
   const [activeTab, setActiveTab] = useState('kpis'); // 'kpis' | 'users' | 'payouts' | 'reviews'
   const [loading, setLoading] = useState(true);
@@ -762,363 +770,568 @@ export default function AdminPortalPage() {
     );
   });
 
+  const pendingPayoutsList = payouts.filter((p) => p.status === 'Pending');
+  const pendingPayoutsTotal = pendingPayoutsList.reduce(
+    (sum, p) => sum + (Number(p.amount) || 0),
+    0
+  );
+  const recentSellers = users.filter((u) => u.role === 'Seller').slice(0, 4);
+
+  const handleExportOverviewReport = () => {
+    const report = {
+      generatedAt: new Date().toISOString(),
+      stats: stats || {},
+      pendingPayoutsCount: pendingPayoutsList.length,
+      pendingPayoutsTotal,
+      reportedReviewsCount: reviews.length,
+    };
+    const blob = new Blob([JSON.stringify(report, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `egyshop-admin-report-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const adminNavItems = [
+    {
+      key: 'kpis',
+      icon: LayoutGrid,
+      label: isRTL ? 'نظرة عامة' : 'Overview',
+    },
+    {
+      key: 'users',
+      icon: Store,
+      label: isRTL ? 'التجار والمستخدمون' : 'Vendors & Users',
+      badge: stats?.totalSellers || null,
+    },
+    {
+      key: 'shipments',
+      icon: Truck,
+      label: isRTL ? 'الطلبات والشحنات' : 'Orders & Shipments',
+    },
+    {
+      key: 'payouts',
+      icon: CreditCard,
+      label: isRTL ? 'التسويات والمدفوعات' : 'Payouts & Billing',
+      badge: pendingPayoutsList.length || null,
+    },
+    {
+      key: 'reviews',
+      icon: ShieldAlert,
+      label: isRTL ? 'النزاعات والبلاغات' : 'Disputes & Reports',
+      badge: reviews.length || null,
+      urgent: reviews.length > 0,
+    },
+    {
+      key: 'categories',
+      icon: Layers,
+      label: isRTL ? 'الأقسام والعمولات' : 'Categories',
+    },
+    {
+      key: 'cod-blacklist',
+      icon: PhoneOff,
+      label: isRTL ? 'حظر الدفع عند الاستلام' : 'COD Blacklist',
+    },
+    {
+      key: 'security',
+      icon: ShieldCheck,
+      label: isRTL ? 'إعدادات الأمان' : 'Security & 2FA',
+    },
+  ];
+
   return (
-    <div className="space-y-6 pb-20">
-      {/* Top Header */}
-      <div className="bg-white text-[#181A18] border border-[#E4E1D8] dark:bg-[#212523] dark:text-white dark:border-[#2E3532] rounded-3xl p-6 sm:p-8 shadow-sm dark:shadow-xl relative overflow-hidden">
-        <div className="absolute top-0 end-0 -mt-8 -me-8 w-60 h-60 bg-red-600/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="px-3 py-1 rounded-full text-xs font-bold bg-red-500/20 text-red-400 border border-red-500/30 flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                {t('admin.superAdminPortal')}
-              </span>
-              <span className="text-xs text-slate-400 font-mono">PDPL 151/2020 Compliance</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black">
-              {t('admin.centralAdmin')}
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-400 max-w-2xl leading-relaxed">
-              {t('admin.adminDescription')}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              onClick={fetchData}
-              disabled={refreshing}
-              className="px-4 py-2.5 rounded-xl bg-[#F6F4EF] hover:bg-[#DCE7E3] text-[#181A18] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-2 border border-[#E4E1D8] dark:border-slate-700 transition-all disabled:opacity-50"
-            >
-              <RefreshCw className={`w-4 h-4 text-orange-400 ${refreshing ? 'animate-spin' : ''}`} />
-              <span>{t('common.refresh')}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Navigation Tabs */}
-        <div className="flex gap-2 sm:gap-4 mt-6 pt-6 border-t border-[#E4E1D8] dark:border-slate-800 overflow-x-auto text-xs font-bold">
-          <button
-            onClick={() => setActiveTab('kpis')}
-            className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'kpis'
-                ? 'bg-red-600 text-white shadow-lg shadow-red-600/30 font-black'
-                : 'text-[#525855] hover:text-[#113932] hover:bg-[#F6F4EF] dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/60'
-            }`}
-          >
-            <TrendingUp className="w-4 h-4" />
-            <span>{t('admin.platformKpis')}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('users')}
-            className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'users'
-                ? 'bg-red-600 text-white shadow-lg shadow-red-600/30 font-black'
-                : 'text-[#525855] hover:text-[#113932] hover:bg-[#F6F4EF] dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/60'
-            }`}
-          >
-            <Users className="w-4 h-4" />
-            <span>{t('admin.usersAndVendors')}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('payouts')}
-            className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'payouts'
-                ? 'bg-red-600 text-white shadow-lg shadow-red-600/30 font-black'
-                : 'text-[#525855] hover:text-[#113932] hover:bg-[#F6F4EF] dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/60'
-            }`}
-          >
-            <CreditCard className="w-4 h-4" />
-            <span>{t('admin.vendorPayouts')}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('reviews')}
-            className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'reviews'
-                ? 'bg-red-600 text-white shadow-lg shadow-red-600/30 font-black'
-                : 'text-[#525855] hover:text-[#113932] hover:bg-[#F6F4EF] dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/60'
-            }`}
-          >
-            <MessageSquare className="w-4 h-4" />
-            <span>{isRTL ? 'مراجعة البلاغات والتقييمات' : 'Reported Reviews'}</span>
-            {reviews.length > 0 && (
-              <span className="bg-red-500 text-white text-[10px] px-1.5 py-0.2 rounded-full font-black">
-                {reviews.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => setActiveTab('categories')}
-            className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'categories'
-                ? 'bg-red-600 text-white shadow-lg shadow-red-600/30 font-black'
-                : 'text-[#525855] hover:text-[#113932] hover:bg-[#F6F4EF] dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/60'
-            }`}
-          >
-            <Layers className="w-4 h-4" />
-            <span>{t('categoriesAdmin.title')}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('audit-logs')}
-            className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'audit-logs'
-                ? 'bg-red-600 text-white shadow-lg shadow-red-600/30 font-black'
-                : 'text-[#525855] hover:text-[#113932] hover:bg-[#F6F4EF] dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/60'
-            }`}
-          >
-            <ClipboardList className="w-4 h-4" />
-            <span>{t('adminPortal.tabs.auditLogs')}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('shipments')}
-            className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'shipments'
-                ? 'bg-red-600 text-white shadow-lg shadow-red-600/30 font-black'
-                : 'text-[#525855] hover:text-[#113932] hover:bg-[#F6F4EF] dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/60'
-            }`}
-          >
-            <Truck className="w-4 h-4" />
-            <span>{t('adminPortal.tabs.shipments', isRTL ? 'الشحنات والعمليات' : 'Shipments')}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('cod-blacklist')}
-            className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'cod-blacklist'
-                ? 'bg-red-600 text-white shadow-lg shadow-red-600/30 font-black'
-                : 'text-[#525855] hover:text-[#113932] hover:bg-[#F6F4EF] dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/60'
-            }`}
-          >
-            <ShieldAlert className="w-4 h-4" />
-            <span>{t('adminPortal.tabs.codBlacklist', isRTL ? 'حظر الدفع عند الاستلام' : 'COD Blacklist')}</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('security')}
-            className={`px-4 py-2 rounded-xl transition-all flex items-center gap-2 whitespace-nowrap ${
-              activeTab === 'security'
-                ? 'bg-red-600 text-white shadow-lg shadow-red-600/30 font-black'
-                : 'text-[#525855] hover:text-[#113932] hover:bg-[#F6F4EF] dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800/60'
-            }`}
-          >
-            <ShieldCheck className="w-4 h-4" />
-            <span>{t('adminPortal.tabs.security')}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Floating Status Banner */}
-      {bannerMsg && (
-        <div
-          className={`p-4 rounded-2xl border text-xs font-bold flex items-center justify-between shadow-sm animate-in fade-in ${
-            bannerMsg.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-              : 'bg-red-50 text-red-800 border-red-200'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {bannerMsg.type === 'success' ? (
-              <CheckCircle className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-            ) : (
-              <XCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
-            )}
-            <span>{bannerMsg.text}</span>
-          </div>
-          <button
-            onClick={() => setBannerMsg(null)}
-            className="text-slate-400 hover:text-slate-600"
-          >
-            <XCircle className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-
-      {/* TAB 1: PLATFORM KPIS & FINANCIALS */}
-      {activeTab === 'kpis' && (
-        <div className="space-y-6">
-          {/* High-Level Financial & Volume Metrics */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {/* Total GMV / Volume */}
-            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm relative overflow-hidden">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-500">
-                  {t('admin.totalGmv')}
-                </span>
-                <div className="w-8 h-8 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center">
-                  <DollarSign className="w-4 h-4" />
-                </div>
-              </div>
-              <p className="text-2xl font-black text-slate-900 mt-2">
-                {formatCurrency(stats?.totalVolume || 0)}
-              </p>
-              <div className="flex items-center gap-1.5 text-[11px] text-emerald-600 font-bold mt-2">
-                <ArrowUpRight className="w-3.5 h-3.5" />
-                <span>{t('admin.successfulVolume')}</span>
-              </div>
-            </div>
-
-            {/* Total Orders */}
-            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm relative overflow-hidden">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-500">
-                  {t('admin.totalOrdersPlaced')}
-                </span>
-                <div className="w-8 h-8 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center">
-                  <Package className="w-4 h-4" />
-                </div>
-              </div>
-              <p className="text-2xl font-black text-slate-900 mt-2">
-                {stats?.totalOrders || 0}
-              </p>
-              <span className="text-[11px] text-slate-400 block mt-2">
-                {t('admin.combinedOrders')}
-              </span>
-            </div>
-
-            {/* Active Products */}
-            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm relative overflow-hidden">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-500">
-                  {t('admin.activeCatalogProducts')}
-                </span>
-                <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
-                  <TrendingUp className="w-4 h-4" />
-                </div>
-              </div>
-              <p className="text-2xl font-black text-slate-900 mt-2">
-                {stats?.totalActiveProducts || 0}
-              </p>
-              <span className="text-[11px] text-slate-400 block mt-2">
-                {t('admin.liveInStorefront')}
-              </span>
-            </div>
-
-            {/* Refused COD Orders */}
-            <div className="bg-white rounded-3xl p-6 border border-red-200/80 shadow-sm relative overflow-hidden">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-red-600">
-                  {t('admin.refusedCodTitle')}
-                </span>
-                <div className="w-8 h-8 rounded-xl bg-red-100 text-red-600 flex items-center justify-center">
-                  <RotateCcw className="w-4 h-4" />
-                </div>
-              </div>
-              <p className="text-2xl font-black text-red-700 mt-2">
-                {stats?.totalRefusedCodOrders || 0}
-              </p>
-              <span className="text-[11px] text-red-500 block mt-2 font-bold">
-                {stats?.totalOrders > 0
-                  ? `${((stats.totalRefusedCodOrders / stats.totalOrders) * 100).toFixed(1)}% ${t('admin.refusalRate')}`
-                  : t('admin.zeroRefusals')}
-              </span>
-            </div>
-          </div>
-
-          {/* User Demographics & Roles Breakdown */}
-          <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4">
-            <h3 className="font-extrabold text-base text-slate-900 flex items-center gap-2">
-              <Users className="w-5 h-5 text-red-600" />
-              <span>{t('admin.userDemographics')}</span>
-            </h3>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                <span className="text-xs text-slate-500 font-bold block">
-                  {t('admin.totalRegisteredUsers')}
-                </span>
-                <span className="text-3xl font-black text-slate-900 block mt-1">
-                  {stats?.totalUsers || 0}
-                </span>
-                <span className="text-[11px] text-slate-400 block mt-1">
-                  {t('admin.pdplCompliance')}
-                </span>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-200">
-                <span className="text-xs text-blue-700 font-bold block">
-                  {t('admin.registeredBuyers')}
-                </span>
-                <span className="text-3xl font-black text-blue-900 block mt-1">
-                  {stats?.totalBuyers || 0}
-                </span>
-                <span className="text-[11px] text-blue-600 block mt-1">
-                  {stats?.totalUsers > 0
-                    ? `${Math.round(((stats.totalBuyers || 0) / stats.totalUsers) * 100)}% ${t('admin.ofTotalUsers')}`
-                    : ''}
-                </span>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-orange-50/60 border border-orange-200">
-                <span className="text-xs text-orange-700 font-bold block">
-                  {t('admin.approvedVendors')}
-                </span>
-                <span className="text-3xl font-black text-orange-900 block mt-1">
-                  {stats?.totalSellers || 0}
-                </span>
-                <span className="text-[11px] text-orange-600 block mt-1">
-                  {t('admin.activeWallets')}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Egyptian Market Legal & Regulatory Governance Box */}
-          <div className="bg-gradient-to-r from-slate-900 to-slate-800 rounded-3xl p-6 text-white shadow-xl space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-red-600/20 text-red-400 border border-red-500/30 flex items-center justify-center flex-shrink-0">
-                <ShieldAlert className="w-5 h-5" />
+    <div className="max-w-7xl mx-auto pb-20">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* ─── Super Admin Sidebar (3 cols) ─── */}
+        <aside className="lg:col-span-3 bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#113932]/10 dark:border-[#2A332F] p-5 shadow-sm lg:sticky lg:top-24 space-y-5">
+          {/* Brand + Executive Badge */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-[#113932] dark:bg-[#236B5C] text-[#F6F4EF] flex items-center justify-center shadow-sm">
+                <ShoppingBag className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="font-black text-base text-white">
-                  {t('admin.egyptianGovernance')}
-                </h4>
-                <p className="text-xs text-slate-400">
-                  {t('admin.governanceNotice')}
+                <p className="font-black text-sm leading-none text-[#111413] dark:text-[#F6F4EF]">
+                  EgyShop
+                </p>
+                <p className="text-[10px] font-bold text-[#113932] dark:text-[#48A996] mt-0.5">
+                  {isRTL ? 'ايجي شوب' : 'Super Admin'}
                 </p>
               </div>
             </div>
+            <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-[#FDF2EE] dark:bg-[#321F1A] text-[#C85A38] dark:text-[#F28C6E]">
+              {isRTL ? 'الإدارة العليا' : 'Executive'}
+            </span>
+          </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-2">
-              <div className="bg-slate-800/80 p-3.5 rounded-2xl border border-slate-700/60">
-                <span className="font-bold text-orange-400 block mb-1">
-                  {t('admin.localResidency')}
-                </span>
-                <p className="text-slate-300 text-[11px] leading-relaxed">
-                  {t('admin.governanceDetails')}
-                </p>
-              </div>
-
-              <div className="bg-slate-800/80 p-3.5 rounded-2xl border border-slate-700/60">
-                <span className="font-bold text-emerald-400 block mb-1">
-                  {t('admin.codAntiFraud')}
-                </span>
-                <p className="text-slate-300 text-[11px] leading-relaxed">
-                  {isRTL
-                    ? 'حظر الشراء عند تجاوز 3 مرات رفض استلام متتالية لحماية حقوق التجار وتكاليف الشحن.'
-                    : 'Automatic COD restriction triggered upon 3 consecutive doorstep delivery refusals.'}
-                </p>
-              </div>
-
-              <div className="bg-slate-800/80 p-3.5 rounded-2xl border border-slate-700/60">
-                <span className="font-bold text-blue-400 block mb-1">
-                  {t('admin.platformCommission10')}
-                </span>
-                <p className="text-slate-300 text-[11px] leading-relaxed">
-                  {isRTL
-                    ? 'تخصم تلقائياً عند تسليم الشحنة للعميل، ويتاح للتاجر سحب صافي أرباحه عبر إنستاباي أو المحافظ الذكية.'
-                    : 'Deducted upon successful delivery; net earnings cleared into vendor ledger.'}
-                </p>
-              </div>
+          {/* Super Admin Identity Box */}
+          <div className="p-3 rounded-2xl bg-[#F6F4EF] dark:bg-[#141918] border border-[#113932]/10 dark:border-[#2A332F] flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#113932] dark:bg-[#236B5C] text-[#F6F4EF] flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <p className="font-black text-xs text-[#111413] dark:text-[#F6F4EF] truncate">
+                {isRTL ? 'إدارة المنصة' : 'Platform Admin'}
+              </p>
+              <p className="text-[11px] text-[#6E7874] dark:text-[#A6B0AC]">
+                Super Admin • PDPL
+              </p>
             </div>
           </div>
-        </div>
-      )}
+
+          {/* Sidebar Nav Items */}
+          <nav className="space-y-1" aria-label="Admin Portal Navigation">
+            {adminNavItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setActiveTab(item.key)}
+                  className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl text-xs transition-colors ${
+                    isActive
+                      ? 'bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] font-extrabold'
+                      : 'text-[#5C6662] dark:text-[#A6B0AC] font-semibold hover:bg-[#F6F4EF] dark:hover:bg-[#202724] hover:text-[#111413] dark:hover:text-[#F6F4EF]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 truncate">
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {item.badge ? (
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                        item.urgent
+                          ? 'bg-[#FDF2EE] dark:bg-[#321F1A] text-[#C85A38] dark:text-[#F28C6E]'
+                          : 'bg-[#F6F4EF] dark:bg-[#141918] text-[#5C6662] dark:text-[#A6B0AC]'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Audit Log Footer Button */}
+          <div className="pt-3 border-t border-[#113932]/10 dark:border-[#2A332F]">
+            <button
+              type="button"
+              onClick={() => setActiveTab('audit-logs')}
+              className={`w-full py-2.5 px-3.5 rounded-2xl border text-xs font-extrabold flex items-center justify-center gap-2 transition-colors ${
+                activeTab === 'audit-logs'
+                  ? 'bg-[#113932] dark:bg-[#236B5C] text-[#F6F4EF] border-transparent'
+                  : 'bg-white dark:bg-[#141918] border-[#113932]/15 dark:border-[#2A332F] text-[#111413] dark:text-[#F6F4EF] hover:border-[#113932]/40'
+              }`}
+            >
+              <ClipboardList className="w-4 h-4" />
+              <span>{isRTL ? 'سجل الأمان والنشاط' : t('adminPortal.tabs.auditLogs')}</span>
+            </button>
+          </div>
+        </aside>
+
+        {/* ─── Main Admin Workspace (9 cols) ─── */}
+        <div className="lg:col-span-9 space-y-6">
+          {/* Top Executive Header Bar */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-black text-[#111413] dark:text-[#F6F4EF]">
+                {isRTL ? 'بوابة إدارة المنصة' : t('admin.centralAdmin')}
+              </h1>
+              <p className="text-xs text-[#6E7874] dark:text-[#A6B0AC] mt-1">
+                {isRTL
+                  ? 'مراقبة أداء السوق، اعتماد التجار، والتسويات المالية'
+                  : t('admin.adminDescription')}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Quick Global Search */}
+              <div className="relative flex-1 sm:flex-initial sm:w-56">
+                <Search className="w-4 h-4 text-[#6E7874] dark:text-[#A6B0AC] absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+                <input
+                  type="text"
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') setActiveTab('users');
+                  }}
+                  placeholder={
+                    isRTL ? 'ابحث عن تاجر، عميل، أو طلب...' : 'Search vendor or user...'
+                  }
+                  className="w-full rounded-full bg-white dark:bg-[#1A1F1D] border border-[#113932]/15 dark:border-[#2A332F] ps-10 pe-4 py-2 text-xs text-[#111413] dark:text-[#F6F4EF] placeholder:text-[#6E7874] outline-none focus:border-[#113932] dark:focus:border-[#48A996]"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={fetchData}
+                disabled={refreshing}
+                className="p-2 rounded-full bg-white dark:bg-[#1A1F1D] border border-[#113932]/15 dark:border-[#2A332F] text-[#5C6662] dark:text-[#A6B0AC] hover:text-[#113932] dark:hover:text-[#48A996]"
+                title={t('common.refresh')}
+              >
+                <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="p-2 rounded-full bg-white dark:bg-[#1A1F1D] border border-[#113932]/15 dark:border-[#2A332F] text-[#5C6662] dark:text-[#A6B0AC] hover:text-[#113932] dark:hover:text-[#48A996]"
+                aria-label="Toggle theme"
+              >
+                {isDark ? <Sun className="w-4 h-4 text-[#EAB348]" /> : <Moon className="w-4 h-4" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportOverviewReport}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#113932] dark:bg-[#236B5C] hover:bg-[#174B42] dark:hover:bg-[#2B806E] text-[#F6F4EF] text-xs font-extrabold shadow-sm transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{isRTL ? 'تصدير التقرير' : 'Export Report'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Floating Status Banner */}
+          {bannerMsg && (
+            <div
+              className={`p-4 rounded-2xl border text-xs font-bold flex items-center justify-between shadow-sm ${
+                bannerMsg.type === 'success'
+                  ? 'bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] border-[#113932]/20 dark:border-[#2A332F]'
+                  : 'bg-[#FDF2EE] dark:bg-[#321F1A] text-[#B84323] dark:text-[#F28C6E] border-[#D95D39]/30'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                {bannerMsg.type === 'success' ? (
+                  <CheckCircle className="w-4 h-4 flex-shrink-0" />
+                ) : (
+                  <XCircle className="w-4 h-4 flex-shrink-0" />
+                )}
+                <span>{bannerMsg.text}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBannerMsg(null)}
+                className="opacity-70 hover:opacity-100"
+              >
+                <XCircle className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {/* TAB 1: PLATFORM KPIS & EXECUTIVE OVERVIEW */}
+          {activeTab === 'kpis' && (
+            <div className="space-y-6">
+              {/* 4 Executive KPI Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                {/* 1. Total GMV */}
+                <div className="bg-white dark:bg-[#1A1F1D] rounded-3xl p-5 border border-[#113932]/10 dark:border-[#2A332F] shadow-sm">
+                  <span className="text-xs font-bold text-[#6E7874] dark:text-[#A6B0AC]">
+                    {isRTL ? 'إجمالي المبيعات (GMV)' : t('admin.totalGmv')}
+                  </span>
+                  <p className="text-2xl font-black text-[#111413] dark:text-[#48A996] mt-2">
+                    {formatCurrency(stats?.totalVolume || 0)}
+                  </p>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#DCE7E3] dark:bg-[#172E26] text-[#113932] dark:text-[#34B387] mt-2">
+                    <ArrowUpRight className="w-3 h-3" />
+                    <span>{stats?.totalOrders || 0} {isRTL ? 'طلب' : 'orders'}</span>
+                  </span>
+                </div>
+
+                {/* 2. Platform Commission */}
+                <div className="bg-white dark:bg-[#1A1F1D] rounded-3xl p-5 border border-[#113932]/10 dark:border-[#2A332F] shadow-sm">
+                  <span className="text-xs font-bold text-[#6E7874] dark:text-[#A6B0AC]">
+                    {isRTL ? 'صافي عمولات المنصة' : 'Platform Commission'}
+                  </span>
+                  <p className="text-2xl font-black text-[#113932] dark:text-[#48A996] mt-2">
+                    {formatCurrency(Math.round((stats?.totalVolume || 0) * 0.05))}
+                  </p>
+                  <p className="text-[11px] text-[#6E7874] dark:text-[#A6B0AC] mt-2 font-semibold">
+                    {isRTL ? 'متوسط عمولة 5%' : 'Avg 5% platform fee'}
+                  </p>
+                </div>
+
+                {/* 3. Refused COD / Needs Review (Top Terracotta Bar) */}
+                <div className="bg-white dark:bg-[#1A1F1D] rounded-3xl p-5 border border-[#113932]/10 dark:border-[#2A332F] border-t-[3px] border-t-[#D95D39] dark:border-t-[#E56B47] shadow-sm">
+                  <span className="text-xs font-bold text-[#6E7874] dark:text-[#A6B0AC]">
+                    {isRTL ? 'طلبات مرفوضة (COD)' : t('admin.refusedCodTitle')}
+                  </span>
+                  <p className="text-2xl font-black text-[#D95D39] dark:text-[#E56B47] mt-2">
+                    {stats?.totalRefusedCodOrders || 0}
+                  </p>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#FDF2EE] dark:bg-[#321F1A] text-[#C85A38] dark:text-[#F28C6E] mt-2">
+                    {stats?.totalOrders > 0
+                      ? `${((stats.totalRefusedCodOrders / stats.totalOrders) * 100).toFixed(1)}%`
+                      : isRTL
+                      ? 'تحتاج مراجعة'
+                      : 'Monitored'}
+                  </span>
+                </div>
+
+                {/* 4. Active Stores & Buyers */}
+                <div className="bg-white dark:bg-[#1A1F1D] rounded-3xl p-5 border border-[#113932]/10 dark:border-[#2A332F] shadow-sm">
+                  <span className="text-xs font-bold text-[#6E7874] dark:text-[#A6B0AC]">
+                    {isRTL ? 'المتاجر النشطة' : t('admin.approvedVendors')}
+                  </span>
+                  <p className="text-2xl font-black text-[#111413] dark:text-[#F6F4EF] mt-2">
+                    {stats?.totalSellers || 0} {isRTL ? 'متجر' : 'stores'}
+                  </p>
+                  <p className="text-[11px] text-[#6E7874] dark:text-[#A6B0AC] mt-2 font-semibold">
+                    {stats?.totalBuyers || 0} {isRTL ? 'عميل مسجل' : 'registered buyers'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Middle Row: Growth Chart + Hero Payouts Card */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+                {/* Monthly Sales & Commission Chart */}
+                <div className="xl:col-span-7 bg-white dark:bg-[#1A1F1D] rounded-3xl p-5 sm:p-6 border border-[#113932]/10 dark:border-[#2A332F] shadow-sm flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2 mb-4">
+                    <h3 className="font-black text-base text-[#111413] dark:text-[#F6F4EF]">
+                      {isRTL ? 'نمو المبيعات والعمولات الشهري' : 'Monthly GMV & Commission Growth'}
+                    </h3>
+                    <span className="px-3 py-1 rounded-full bg-[#F6F4EF] dark:bg-[#141918] border border-[#113932]/10 dark:border-[#2A332F] text-[11px] font-bold text-[#6E7874] dark:text-[#A6B0AC]">
+                      {isRTL ? 'آخر 30 يوم' : 'Last 30 Days'}
+                    </span>
+                  </div>
+
+                  {/* Clean Responsive SVG Area Chart */}
+                  <div className="relative w-full h-44">
+                    <svg viewBox="0 0 500 160" className="w-full h-full overflow-visible">
+                      <defs>
+                        <linearGradient id="adminGmvGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#48A996" stopOpacity="0.28" />
+                          <stop offset="100%" stopColor="#48A996" stopOpacity="0" />
+                        </linearGradient>
+                      </defs>
+                      {[35, 75, 115].map((y) => (
+                        <line
+                          key={y}
+                          x1="0"
+                          y1={y}
+                          x2="500"
+                          y2={y}
+                          stroke="currentColor"
+                          className="text-[#113932]/10 dark:text-[#242D2A]"
+                          strokeWidth="1"
+                        />
+                      ))}
+                      <path
+                        d="M 10 130 C 70 115, 110 85, 170 95 C 230 105, 270 55, 330 60 C 390 65, 430 40, 490 25 L 490 150 L 10 150 Z"
+                        fill="url(#adminGmvGrad)"
+                      />
+                      <path
+                        d="M 10 130 C 70 115, 110 85, 170 95 C 230 105, 270 55, 330 60 C 390 65, 430 40, 490 25"
+                        fill="none"
+                        stroke="#113932"
+                        className="dark:stroke-[#48A996]"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                      />
+                      <circle
+                        cx="330"
+                        cy="60"
+                        r="6"
+                        fill="#D95D39"
+                        className="dark:fill-[#E56B47]"
+                        stroke="#FFFFFF"
+                        strokeWidth="2.5"
+                      />
+                    </svg>
+                    <div className="absolute top-3 start-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-white dark:bg-[#202724] border border-[#113932]/15 dark:border-[#2A332F] shadow-xs text-[11px] font-black text-[#111413] dark:text-[#F6F4EF]">
+                      {formatCurrency(stats?.totalVolume || 0)}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Hero Payouts Settlement Card (#113932) */}
+                <div className="xl:col-span-5 relative overflow-hidden rounded-3xl bg-[#113932] border border-[#1F544A] p-6 text-[#F6F4EF] shadow-sm flex flex-col justify-between gap-5">
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-16 -end-16 w-48 h-48 rounded-full border border-[#48A996]/15"
+                  />
+                  <div className="relative z-10 space-y-2">
+                    <p className="text-xs font-bold text-[#DCE7E3]/80 dark:text-[#A6B0AC]">
+                      {isRTL ? 'تسويات التجار المستحقة' : 'Pending Vendor Settlements'}
+                    </p>
+                    <p className="text-3xl sm:text-4xl font-black text-[#F6F4EF]">
+                      {formatCurrency(pendingPayoutsTotal)}
+                    </p>
+                    <p className="text-xs text-[#DCE7E3]/80 dark:text-[#A6B0AC]">
+                      {isRTL
+                        ? `${pendingPayoutsList.length} طلب سحب معلّق • ${stats?.totalActiveProducts || 0} منتج نشط`
+                        : `${pendingPayoutsList.length} pending payouts • ${stats?.totalActiveProducts || 0} active products`}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('payouts')}
+                    className="relative z-10 w-full py-3 rounded-full bg-[#D95D39] dark:bg-[#E56B47] hover:bg-[#C24E2D] text-white font-extrabold text-xs sm:text-sm shadow-sm transition-colors"
+                  >
+                    {isRTL ? 'مراجعة طلبات السحب' : 'Review Payout Requests'}
+                  </button>
+                </div>
+              </div>
+
+              {/* Bottom Row: Recent Vendors Table + Urgent Alerts */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+                {/* Recent Vendors Table */}
+                <div className="xl:col-span-7 bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#113932]/10 dark:border-[#2A332F] p-5 shadow-sm space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-black text-base text-[#111413] dark:text-[#F6F4EF]">
+                      {isRTL ? 'التجار المسجلون في المنصة' : 'Registered Vendors'}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('users')}
+                      className="text-xs font-extrabold text-[#D95D39] dark:text-[#E56B47] hover:underline"
+                    >
+                      {isRTL ? 'عرض الكل ←' : 'View All →'}
+                    </button>
+                  </div>
+
+                  {recentSellers.length === 0 ? (
+                    <p className="text-xs text-[#6E7874] dark:text-[#A6B0AC] py-6 text-center">
+                      {isRTL ? 'لا يوجد تجار مسجلون حالياً.' : 'No vendors loaded yet.'}
+                    </p>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-start text-xs">
+                        <thead>
+                          <tr className="bg-[#F6F4EF] dark:bg-[#141918] text-[#6E7874] dark:text-[#A6B0AC]">
+                            <th className="py-2.5 px-3 rounded-s-xl text-start">{isRTL ? 'المتجر' : 'Vendor'}</th>
+                            <th className="py-2.5 px-3 text-start">{isRTL ? 'المدينة' : 'City'}</th>
+                            <th className="py-2.5 px-3 text-start">{isRTL ? 'الحالة' : 'Status'}</th>
+                            <th className="py-2.5 px-3 rounded-e-xl text-end">{isRTL ? 'إجراء' : 'Action'}</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#113932]/10 dark:divide-[#2A332F]">
+                          {recentSellers.map((seller) => (
+                            <tr key={seller.id}>
+                              <td className="py-3 px-3 font-extrabold text-[#111413] dark:text-[#F6F4EF]">
+                                {seller.name}
+                              </td>
+                              <td className="py-3 px-3 text-[#6E7874] dark:text-[#A6B0AC]">
+                                {seller.dispatchCity || '—'}
+                              </td>
+                              <td className="py-3 px-3">
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                                    seller.isActive
+                                      ? 'bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996]'
+                                      : 'bg-[#FDF2EE] dark:bg-[#321F1A] text-[#C85A38] dark:text-[#F28C6E]'
+                                  }`}
+                                >
+                                  {seller.isActive
+                                    ? isRTL
+                                      ? 'نشط'
+                                      : 'Active'
+                                    : isRTL
+                                    ? 'قيد المراجعة'
+                                    : 'Pending'}
+                                </span>
+                              </td>
+                              <td className="py-3 px-3 text-end">
+                                <div className="inline-flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => setActiveTab('users')}
+                                    className="px-3 py-1 rounded-xl bg-[#113932] dark:bg-[#236B5C] text-[#F6F4EF] font-extrabold text-[11px]"
+                                  >
+                                    {isRTL ? 'اعتماد' : 'Approve'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setActiveTab('users')}
+                                    className="px-3 py-1 rounded-xl bg-white dark:bg-[#141918] border border-[#113932]/15 dark:border-[#2A332F] text-[#5C6662] dark:text-[#A6B0AC] font-extrabold text-[11px]"
+                                  >
+                                    {isRTL ? 'مراجعة' : 'Review'}
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+
+                {/* Urgent Alerts & Governance Card */}
+                <div className="xl:col-span-5 bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#113932]/10 dark:border-[#2A332F] p-5 shadow-sm space-y-4">
+                  <h3 className="font-black text-base text-[#111413] dark:text-[#F6F4EF]">
+                    {isRTL ? 'تنبيهات ونزاعات عاجلة' : 'Urgent Alerts & Disputes'}
+                  </h3>
+
+                  <div className="divide-y divide-[#113932]/10 dark:divide-[#2A332F] text-xs">
+                    <div className="py-3 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FDF2EE] dark:bg-[#321F1A] text-[#C85A38] dark:text-[#F28C6E] shrink-0">
+                          {isRTL ? 'بلاغات' : 'Reports'}
+                        </span>
+                        <span className="font-bold text-[#111413] dark:text-[#F6F4EF] truncate">
+                          {isRTL
+                            ? `${reviews.length} تقييمات مُبلّغ عنها`
+                            : `${reviews.length} reported reviews`}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('reviews')}
+                        className="font-extrabold text-[#D95D39] dark:text-[#E56B47] hover:underline shrink-0"
+                      >
+                        {isRTL ? 'فتح' : 'Open'}
+                      </button>
+                    </div>
+
+                    <div className="py-3 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] shrink-0">
+                          {isRTL ? 'شحنات' : 'Bosta'}
+                        </span>
+                        <span className="font-bold text-[#111413] dark:text-[#F6F4EF] truncate">
+                          {isRTL ? 'مراقبة عمليات التوصيل عبر بوسطة' : 'Bosta delivery operations'}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('shipments')}
+                        className="font-extrabold text-[#113932] dark:text-[#48A996] hover:underline shrink-0"
+                      >
+                        {isRTL ? 'مراجعة' : 'Review'}
+                      </button>
+                    </div>
+
+                    <div className="py-3 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FDF2EE] dark:bg-[#321F1A] text-[#C85A38] dark:text-[#F28C6E] shrink-0">
+                          COD
+                        </span>
+                        <span className="font-bold text-[#111413] dark:text-[#F6F4EF] truncate">
+                          {isRTL ? 'قائمة حظر رفض الاستلام' : 'COD anti-fraud blacklist'}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('cod-blacklist')}
+                        className="font-extrabold text-[#113932] dark:text-[#48A996] hover:underline shrink-0"
+                      >
+                        {isRTL ? 'فحص' : 'Inspect'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
       {/* TAB 2: USERS & VENDORS MANAGEMENT */}
       {activeTab === 'users' && (
@@ -3249,6 +3462,8 @@ export default function AdminPortalPage() {
           </div>
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 }

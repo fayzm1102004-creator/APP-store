@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { KeyRound, Mail, Phone, ArrowLeft, ArrowRight, AlertCircle, Loader2 } from 'lucide-react';
+import {
+  KeyRound,
+  AlertCircle,
+  Loader2,
+  ShieldCheck,
+} from 'lucide-react';
 import { forgotPassword as forgotPasswordApi } from '../api/authApi';
 import { isValidEgyptianPhone, normalizeEgyptianPhone } from '../utils/egyptianPhone';
 import Auth3DStage from '../components/auth/Auth3DStage';
@@ -25,7 +30,6 @@ export default function ForgotPasswordPage() {
       return;
     }
 
-    // Normalize if Egyptian phone format
     let normalized = raw;
     if (isValidEgyptianPhone(raw)) {
       normalized = normalizeEgyptianPhone(raw);
@@ -57,61 +61,59 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <Auth3DStage maxWidthClass="max-w-md">
-      <div className="luxury-card-face relative p-6 sm:p-8 space-y-6">
-        <div className="glare-overlay" aria-hidden="true" />
-        {/* Header */}
-        <div className="relative z-10 text-center space-y-2">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#113932] to-[#0C2924] text-[#F6F4EF] border border-[#D95D39] flex items-center justify-center mx-auto shadow-lg shadow-[#113932]/25">
-            <KeyRound className="w-7 h-7" />
+    <Auth3DStage maxWidthClass="max-w-5xl">
+      <div className="bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#113932]/10 dark:border-[#2A332F] p-6 sm:p-8 shadow-sm max-w-md w-full mx-auto space-y-6">
+        {/* Soft-Sage Key Emblem with Terracotta Accent */}
+        <div className="text-center space-y-2.5">
+          <div className="relative w-16 h-16 mx-auto flex items-center justify-center">
+            <div className="w-16 h-16 rounded-full bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] flex items-center justify-center">
+              <KeyRound className="w-7 h-7" />
+            </div>
+            <span className="w-2.5 h-2.5 bg-[#D95D39] dark:bg-[#E56B47] rotate-45 rounded-[2px] absolute top-1 end-0.5" />
           </div>
-          <h1 className="text-2xl font-black text-[#181A18]">
-            {t('auth.forgotPasswordTitle')}
+
+          <h1 className="text-2xl font-black text-[#111413] dark:text-[#F6F4EF]">
+            {isRTL ? 'نسيت كلمة المرور؟' : t('auth.forgotPasswordTitle')}
           </h1>
-          <p className="text-xs text-[#181A18]/70 max-w-xs mx-auto leading-relaxed font-medium">
-            {t('auth.forgotPasswordSubtitle')}
+          <p className="text-xs text-[#6E7874] dark:text-[#A6B0AC] max-w-xs mx-auto leading-relaxed font-medium">
+            {isRTL
+              ? 'أدخل بريدك الإلكتروني أو رقم موبايلك وسنرسل لك رمز استعادة آمن'
+              : t('auth.forgotPasswordSubtitle')}
           </p>
         </div>
 
         {error && (
-          <div role="alert" className="relative z-10 bg-[#FDECEC] border border-[#113932]/35 text-[#0C2924] rounded-xl p-3 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-[#C43E3E] flex-shrink-0" />
-            <span className="font-semibold">{error}</span>
+          <div
+            role="alert"
+            className="bg-[#FDF2EE] dark:bg-[#321F1A] border border-[#D95D39]/30 text-[#B84323] dark:text-[#F28C6E] rounded-2xl p-3 text-xs flex items-center gap-2 font-bold"
+          >
+            <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            <span>{error}</span>
           </div>
         )}
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="relative z-10 space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-[#181A18] mb-1.5">
+            <label className="block text-xs font-bold text-[#111413] dark:text-[#F6F4EF] mb-1.5">
               {t('auth.emailOrPhone')}
             </label>
-            <div className="relative">
-              <div className="absolute top-1/2 -translate-y-1/2 start-3.5 text-[#181A18]/50 pointer-events-none">
-                <Mail className="w-4 h-4" />
-              </div>
-              <input
-                type="text"
-                required
-                autoFocus
-                dir="ltr"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder={t('auth.emailOrPhonePlaceholder')}
-                className="luxury-input w-full h-11 ps-10 pe-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-start"
-              />
-            </div>
-            <span className="text-[11px] text-[#181A18]/60 mt-1.5 block">
-              {isRTL
-                ? 'مثال: user@example.com أو 01012345678'
-                : 'e.g. user@example.com or 01012345678'}
-            </span>
+            <input
+              type="text"
+              required
+              autoFocus
+              dir="ltr"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder={t('auth.emailOrPhonePlaceholder')}
+              className="w-full h-11 px-4 rounded-2xl bg-[#F6F4EF] dark:bg-[#141918] border border-[#113932]/15 dark:border-[#2A332F] text-xs sm:text-sm font-semibold text-[#111413] dark:text-[#F6F4EF] placeholder:text-[#6E7874] outline-none focus:border-[#113932] dark:focus:border-[#48A996] transition-colors text-left"
+            />
           </div>
 
           <button
             type="submit"
             disabled={loading || !identifier.trim()}
-            className="btn-crimson-3d btn-gold-sheen w-full h-11 py-2.5 px-4 font-extrabold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 disabled:opacity-50 disabled:pointer-events-none cursor-pointer"
+            className="w-full h-11 px-5 rounded-full bg-[#113932] dark:bg-[#236B5C] hover:bg-[#174B42] dark:hover:bg-[#2B806E] text-[#F6F4EF] font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
           >
             {loading ? (
               <>
@@ -119,23 +121,30 @@ export default function ForgotPasswordPage() {
                 <span>{t('common.loading')}</span>
               </>
             ) : (
-              <>
-                <span>{t('auth.sendResetCode')}</span>
-                {isRTL ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
-              </>
+              <span>{isRTL ? 'إرسال رمز الاستعادة' : t('auth.sendResetCode')}</span>
             )}
           </button>
         </form>
 
         {/* Back to Login */}
-        <div className="relative z-10 text-center text-xs text-[#181A18]/70 border-t border-[#181A18]/10 pt-4">
+        <div className="text-center text-xs text-[#6E7874] dark:text-[#A6B0AC]">
+          <span>{isRTL ? 'تذكّرت كلمة المرور؟ ' : 'Remembered your password? '}</span>
           <Link
             to="/login"
-            className="font-extrabold text-[#113932] hover:text-[#0C2924] hover:underline transition-colors inline-flex items-center gap-1.5"
+            className="font-extrabold text-[#D95D39] dark:text-[#E56B47] hover:underline"
           >
-            {isRTL ? <ArrowRight className="w-3.5 h-3.5" /> : <ArrowLeft className="w-3.5 h-3.5" />}
-            <span>{t('auth.backToLogin')}</span>
+            {isRTL ? 'تسجيل الدخول' : t('auth.login')}
           </Link>
+        </div>
+
+        {/* Expiry Trust Footer */}
+        <div className="pt-4 border-t border-[#113932]/10 dark:border-[#2A332F] flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[#6E7874] dark:text-[#A6B0AC]">
+          <ShieldCheck className="w-3.5 h-3.5 text-[#113932] dark:text-[#48A996]" />
+          <span>
+            {isRTL
+              ? 'الرمز صالح لمدة 10 دقائق فقط'
+              : 'Verification code is valid for 10 minutes only'}
+          </span>
         </div>
       </div>
     </Auth3DStage>

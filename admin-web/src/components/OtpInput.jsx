@@ -127,12 +127,12 @@ export default function OtpInput({
             onBlur={() => setFocusedIndex(null)}
             className={`w-11 h-14 sm:w-12 sm:h-16 text-center text-xl sm:text-2xl font-black font-mono rounded-2xl border-2 transition-all outline-none ${
               disabled
-                ? 'bg-[#DCE7E3] border-[#E4E1D8] text-slate-400 cursor-not-allowed opacity-60'
+                ? 'bg-[#DCE7E3] dark:bg-[#141918] border-[#E4E1D8] dark:border-[#2A332F] text-[#6E7874] cursor-not-allowed opacity-60'
                 : isFocused
-                ? 'bg-white border-[#113932] shadow-md shadow-[#113932]/20 ring-2 ring-[#113932]/20 text-[#113932] scale-105'
+                ? 'bg-white dark:bg-[#202724] border-[#113932] dark:border-[#48A996] shadow-sm ring-2 ring-[#113932]/15 dark:ring-[#48A996]/25 text-[#113932] dark:text-[#F6F4EF] scale-105'
                 : isFilled
-                ? 'bg-[#DCE7E3] border-[#113932]/50 text-[#113932]'
-                : 'bg-[#F6F4EF] border-[#E4E1D8] text-[#181A18] hover:border-[#113932]/30'
+                ? 'bg-[#F6F4EF] dark:bg-[#141918] border-[#113932]/40 dark:border-[#2F4A43] text-[#111413] dark:text-[#F6F4EF]'
+                : 'bg-[#F6F4EF] dark:bg-[#141918] border-[#113932]/15 dark:border-[#2A332F] text-[#111413] dark:text-[#F6F4EF] hover:border-[#113932]/35 dark:hover:border-[#48A996]/50'
             }`}
             autoComplete={index === 0 ? 'one-time-code' : 'off'}
           />

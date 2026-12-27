@@ -6,8 +6,6 @@ import {
   CheckCircle2,
   AlertCircle,
   RotateCcw,
-  ArrowLeft,
-  ArrowRight,
   Loader2,
   Mail,
 } from 'lucide-react';
@@ -53,7 +51,6 @@ export default function VerifyPage() {
 
   const isSubmittingRef = useRef(false);
 
-  // 60-second countdown timer
   useEffect(() => {
     if (countdown <= 0) return;
     const timer = setInterval(() => {
@@ -135,35 +132,48 @@ export default function VerifyPage() {
     }
   };
 
+  const formattedTimer = `00:${String(countdown).padStart(2, '0')}`;
+
   return (
-    <Auth3DStage maxWidthClass="max-w-md">
-      <div className="luxury-card-face relative p-6 sm:p-8 space-y-6">
-        <div className="glare-overlay" aria-hidden="true" />
-        {/* Header */}
-        <div className="relative z-10 text-center space-y-2">
-          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#113932] to-[#0C2924] text-[#F6F4EF] border border-[#D95D39] flex items-center justify-center mx-auto shadow-lg shadow-[#113932]/25">
+    <Auth3DStage maxWidthClass="max-w-5xl">
+      <div className="bg-white dark:bg-[#1A1F1D] rounded-3xl border border-[#113932]/10 dark:border-[#2A332F] p-6 sm:p-8 shadow-sm max-w-md w-full mx-auto space-y-6">
+        {/* Soft-Sage Shield Emblem */}
+        <div className="text-center space-y-2.5">
+          <div className="w-16 h-16 rounded-full bg-[#DCE7E3] dark:bg-[#1B2D29] text-[#113932] dark:text-[#48A996] flex items-center justify-center mx-auto">
             <ShieldCheck className="w-7 h-7" />
           </div>
-          <h1 className="text-2xl font-black text-[#181A18]">
-            {t('auth.verifyTitle')}
+
+          <h1 className="text-2xl font-black text-[#111413] dark:text-[#F6F4EF]">
+            {isRTL ? 'التحقق من الهوية' : t('auth.verifyTitle')}
           </h1>
-          <p className="text-xs text-[#181A18]/70 max-w-xs mx-auto leading-relaxed font-medium">
-            {t('auth.verifySubtitle', {
-              target: maskedTarget ? `\u2066${maskedTarget}\u2069` : t('auth.emailOrPhone'),
-            })}
-          </p>
+
+          <div className="text-xs text-[#6E7874] dark:text-[#A6B0AC] max-w-xs mx-auto leading-relaxed">
+            <p>
+              {isRTL
+                ? 'أدخل الرمز المكوّن من 6 أرقام المرسل إلى'
+                : 'Enter the 6-digit verification code sent to'}
+            </p>
+            {maskedTarget && (
+              <p dir="ltr" className="font-extrabold text-[#111413] dark:text-[#F6F4EF] mt-1">
+                {maskedTarget}
+              </p>
+            )}
+          </div>
         </div>
 
         {error && (
-          <div role="alert" className="relative z-10 bg-[#FDECEC] border border-[#113932]/35 text-[#0C2924] rounded-xl p-3 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-[#C43E3E] flex-shrink-0" />
-            <span className="font-semibold">{error}</span>
+          <div
+            role="alert"
+            className="bg-[#FDF2EE] dark:bg-[#321F1A] border border-[#D95D39]/30 text-[#B84323] dark:text-[#F28C6E] rounded-2xl p-3 text-xs flex items-center gap-2 font-bold"
+          >
+            <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            <span>{error}</span>
           </div>
         )}
 
         {success && (
-          <div className="relative z-10 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl p-3 text-xs flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+          <div className="bg-[#DCE7E3] dark:bg-[#1B2D29] border border-[#113932]/20 dark:border-[#2A332F] text-[#113932] dark:text-[#48A996] rounded-2xl p-3 text-xs flex items-center gap-2 font-bold">
+            <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
             <span>{success}</span>
           </div>
         )}
@@ -174,15 +184,15 @@ export default function VerifyPage() {
             e.preventDefault();
             handleVerify();
           }}
-          className="relative z-10 space-y-4"
+          className="space-y-4"
         >
           {isTargetMaskedOrMissing && (
             <div>
-              <label className="block text-xs font-bold text-[#181A18] mb-1.5">
+              <label className="block text-xs font-bold text-[#111413] dark:text-[#F6F4EF] mb-1.5">
                 {t('auth.emailOrPhone')}
               </label>
               <div className="relative">
-                <div className="absolute top-1/2 -translate-y-1/2 start-3.5 text-[#181A18]/50 pointer-events-none">
+                <div className="absolute top-1/2 -translate-y-1/2 start-3.5 text-[#6E7874] pointer-events-none">
                   <Mail className="w-4 h-4" />
                 </div>
                 <input
@@ -192,42 +202,39 @@ export default function VerifyPage() {
                   value={manualTarget}
                   onChange={(e) => setManualTarget(e.target.value)}
                   placeholder={t('auth.emailOrPhonePlaceholder')}
-                  className="luxury-input w-full h-11 ps-10 pe-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-start"
+                  className="w-full h-11 ps-10 pe-4 rounded-2xl bg-[#F6F4EF] dark:bg-[#141918] border border-[#113932]/15 dark:border-[#2A332F] text-xs sm:text-sm font-semibold text-[#111413] dark:text-[#F6F4EF] outline-none focus:border-[#113932] dark:focus:border-[#48A996] text-left"
                 />
               </div>
             </div>
           )}
 
-          <div>
-            <label className="block text-xs font-bold text-[#181A18] text-center mb-1.5">
-              {t('auth.enterVerificationCode')}
-            </label>
-            <OtpInput
-              length={6}
-              value={code}
-              onChange={setCode}
-              onComplete={(val) => handleVerify(val)}
-              disabled={loading}
-              autoFocus={!isTargetMaskedOrMissing}
-            />
-          </div>
+          <OtpInput
+            length={6}
+            value={code}
+            onChange={setCode}
+            onComplete={(val) => handleVerify(val)}
+            disabled={loading}
+            autoFocus={!isTargetMaskedOrMissing}
+          />
 
-          {/* Resend Code Section */}
-          <div className="flex items-center justify-between text-xs pt-1 pb-2 border-b border-[#181A18]/10">
-            <span className="text-[#181A18]/70">{t('auth.didNotReceiveCode')}</span>
+          {/* Countdown Timer */}
+          <div className="text-center text-xs text-[#6E7874] dark:text-[#A6B0AC]">
             {countdown > 0 ? (
-              <span className="font-semibold text-[#181A18]/50 font-mono">
-                {t('auth.resendCodeIn', { seconds: countdown })}
+              <span>
+                {isRTL ? 'إعادة إرسال الرمز خلال ' : 'Resend code in '}
+                <span className="font-mono font-extrabold text-[#D95D39] dark:text-[#E56B47]">
+                  {formattedTimer}
+                </span>
               </span>
             ) : (
               <button
                 type="button"
                 disabled={resending}
                 onClick={handleResend}
-                className="font-bold text-[#113932] hover:text-[#0C2924] flex items-center gap-1 disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 font-extrabold text-[#D95D39] dark:text-[#E56B47] hover:underline disabled:opacity-50"
               >
                 <RotateCcw className={`w-3.5 h-3.5 ${resending ? 'animate-spin' : ''}`} />
-                <span>{t('auth.resendCode')}</span>
+                <span>{isRTL ? 'إعادة إرسال الرمز الآن' : t('auth.resendCode')}</span>
               </button>
             )}
           </div>
@@ -235,7 +242,7 @@ export default function VerifyPage() {
           <button
             type="submit"
             disabled={loading || code.trim().length !== 6}
-            className="btn-crimson-3d btn-gold-sheen w-full h-11 py-2.5 px-4 font-extrabold text-xs sm:text-sm rounded-xl flex items-center justify-center gap-2 disabled:opacity-50 disabled:pointer-events-none mt-2 cursor-pointer"
+            className="w-full h-11 px-5 rounded-full bg-[#113932] dark:bg-[#236B5C] hover:bg-[#174B42] dark:hover:bg-[#2B806E] text-[#F6F4EF] font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
           >
             {loading ? (
               <>
@@ -243,24 +250,18 @@ export default function VerifyPage() {
                 <span>{t('common.loading')}</span>
               </>
             ) : (
-              <span>{t('auth.verifyButton')}</span>
+              <span>{isRTL ? 'تأكيد ومتابعة' : t('auth.verifyButton')}</span>
             )}
           </button>
         </form>
 
-        {/* Change identifier / back */}
-        <div className="relative z-10 flex items-center justify-between text-xs text-[#181A18]/70 border-t border-[#181A18]/10 pt-4">
-          <Link
-            to="/register"
-            className="hover:text-[#181A18] font-semibold transition-colors"
-          >
-            {t('auth.changeIdentifier')}
-          </Link>
+        {/* Bottom Helper Link */}
+        <div className="text-center text-xs text-[#6E7874] dark:text-[#A6B0AC] pt-2 border-t border-[#113932]/10 dark:border-[#2A332F]">
           <Link
             to="/login"
-            className="font-extrabold text-[#113932] hover:text-[#0C2924] hover:underline"
+            className="font-extrabold text-[#D95D39] dark:text-[#E56B47] hover:underline"
           >
-            {t('auth.backToLogin')}
+            {isRTL ? 'العودة لتسجيل الدخول' : t('auth.backToLogin')}
           </Link>
         </div>
       </div>
