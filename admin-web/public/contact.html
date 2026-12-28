@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تواصل معنا — Egy-Shop | Contact Us</title>
+  <style>
+    :root {
+      --primary: #113932;
+      --primary-dark: #0C2924;
+      --accent: #D95D39;
+      --bg: #F6F4EF;
+      --card: #FFFFFF;
+      --text: #181A18;
+      --muted: #5A6460;
+      --border: #DCE7E3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #FFFFFF;
+      padding: 32px 20px;
+      border-bottom: 4px solid var(--accent);
+    }
+    .container { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+    .header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    h1 { margin: 0; font-size: 1.7rem; }
+    .subtitle { margin: 6px 0 0; opacity: 0.9; font-size: 0.95rem; }
+    .lang-btn {
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 8px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    main { padding: 28px 0 56px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 16px rgba(17, 57, 50, 0.05);
+    }
+    h2 { color: var(--primary); margin-top: 0; font-size: 1.2rem; border-bottom: 2px solid var(--border); padding-bottom: 8px; }
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .info-box {
+      background: #F6F4EF;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .info-label { font-size: 0.84rem; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+    .info-value { font-size: 1.02rem; font-weight: 800; color: var(--primary-dark); word-break: break-word; }
+    .info-value a { color: var(--primary); text-decoration: none; }
+    .info-value a:hover { text-decoration: underline; }
+    .btn {
+      display: inline-block;
+      margin-top: 12px;
+      background: var(--accent);
+      color: #FFFFFF;
+      text-decoration: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+    .secondary-link {
+      display: inline-block;
+      margin-top: 12px;
+      margin-inline-start: 14px;
+      color: var(--primary);
+      font-weight: 700;
+    }
+    footer { text-align: center; color: var(--muted); font-size: 0.88rem; padding: 20px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="header-row">
+        <div>
+          <h1>تواصل معنا وبيانات النشاط — Egy-Shop</h1>
+          <p class="subtitle">Contact Us &amp; Business Information — Egy-Shop (سوق مصر)</p>
+        </div>
+        <a class="lang-btn" href="/" style="text-decoration:none;">العودة للمتجر / Back to Store</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <h2>بيانات التواصل الرسمية في مصر (Official Contact Details in Egypt)</h2>
+      <p>
+        منصة <strong>Egy-Shop (سوق مصر)</strong> للتجارة الإلكترونية متعددة التجار داخل جمهورية مصر العربية.
+        لأي استفسار حول الطلبات، الأسعار، الشحن، أو الاسترجاع خلال 14 يوماً، يمكنك التواصل معنا مباشرة عبر القنوات التالية:
+      </p>
+
+      <div class="info-grid">
+        <div class="info-box">
+          <div class="info-label">العنوان في مصر / Address in Egypt</div>
+          <div class="info-value">محافظة قنا، مركز أبو تشت، جمهورية مصر العربية</div>
+          <div style="font-size:0.86rem;color:#5A6460;margin-top:4px;" dir="ltr">Abu Tesht, Qena Governorate, Egypt</div>
+        </div>
+
+        <div class="info-box">
+          <div class="info-label">رقم الهاتف وواتساب / Phone &amp; WhatsApp</div>
+          <div class="info-value" dir="ltr"><a href="tel:+201029698766">+201029698766</a></div>
+          <div style="font-size:0.86rem;color:#5A6460;margin-top:4px;" dir="ltr">01029698766</div>
+        </div>
+
+        <div class="info-box">
+          <div class="info-label">البريد الإلكتروني / Email</div>
+          <div class="info-value" dir="ltr"><a href="mailto:fayzm1102004@gmail.com">fayzm1102004@gmail.com</a></div>
+        </div>
+      </div>
+
+      <a class="btn" href="/">تصفح المنتجات والأسعار (ج.م)</a>
+      <a class="secondary-link" href="https://app-store-production-9fa6c1b1.up.railway.app/privacy">سياسة الخصوصية (Privacy Policy)</a>
+      <a class="secondary-link" href="https://app-store-production-9fa6c1b1.up.railway.app/delete-account">حذف الحساب (Delete Account)</a>
+    </div>
+
+    <div class="card">
+      <h2>معلومات الخدمة والأسعار والشحن</h2>
+      <ul>
+        <li><strong>العملة:</strong> جميع أسعار المنتجات معروضة بوضوح بالجنيه المصري (EGP / ج.م) على صفحات المتجر والمنتجات.</li>
+        <li><strong>ساعات خدمة العملاء:</strong> يومياً من الساعة 9 صباحاً حتى 10 مساءً بتوقيت القاهرة.</li>
+        <li><strong>الشحن والتوصيل:</strong> التوصيل متاح لجميع محافظات مصر عبر شركات الشحن المعتمدة.</li>
+        <li><strong>سياسة الاسترجاع والاستبدال:</strong> يحق للعميل طلب الاسترجاع خلال 14 يوماً من تاريخ الاستلام وفقاً لقانون حماية المستهلك المصري رقم 181 لسنة 2018.</li>
+      </ul>
+    </div>
+  </main>
+
+  <footer>
+    &copy; 2026 Egy-Shop (سوق مصر) — محافظة قنا، مركز أبو تشت، مصر | +201029698766 | fayzm1102004@gmail.com
+  </footer>
+</body>
+</html>

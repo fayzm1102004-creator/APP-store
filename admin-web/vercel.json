@@ -9,7 +9,11 @@
       "destination": "https://app-store-production-9fa6c1b1.up.railway.app/uploads/:path*"
     },
     {
-      "source": "/((?!api/|uploads/|assets/).*)",
+      "source": "/contact",
+      "destination": "/contact.html"
+    },
+    {
+      "source": "/((?!api/|uploads/|assets/|contact\\.html).*)",
       "destination": "/index.html"
     }
   ],

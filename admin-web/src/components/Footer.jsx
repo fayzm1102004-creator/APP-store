@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ShieldCheck, Truck, RefreshCw, PhoneCall, ShoppingBag } from 'lucide-react';
+import { ShieldCheck, Truck, RefreshCw, PhoneCall, ShoppingBag, MapPin, Mail } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { isShoppingAllowedForRole } from '../utils/roleRouting';
 
@@ -175,11 +175,40 @@ export default function Footer() {
 
         <div>
           <h5 className="font-bold text-[#181A18] dark:text-[#F6F4EF] text-sm mb-3">
-            {isRTL ? 'الخصوصية والأمان' : 'Privacy & Security'}
+            {isRTL ? 'تواصل معنا والخصوصية' : 'Contact & Privacy'}
           </h5>
-          <ul className="space-y-2 text-xs">
+          <ul className="space-y-2.5 text-xs">
+            <li className="flex items-start gap-2">
+              <MapPin className="w-3.5 h-3.5 mt-0.5 text-[#113932] dark:text-[#48A996] flex-shrink-0" />
+              <span>
+                {isRTL
+                  ? 'محافظة قنا، مركز أبو تشت، مصر'
+                  : 'Abu Tesht, Qena Governorate, Egypt'}
+              </span>
+            </li>
+            <li className="flex items-center gap-2">
+              <PhoneCall className="w-3.5 h-3.5 text-[#113932] dark:text-[#48A996] flex-shrink-0" />
+              <a href="tel:+201029698766" dir="ltr" className="hover:text-[#113932] dark:hover:text-[#48A996] transition-colors font-semibold">
+                +201029698766
+              </a>
+            </li>
+            <li className="flex items-center gap-2">
+              <Mail className="w-3.5 h-3.5 text-[#113932] dark:text-[#48A996] flex-shrink-0" />
+              <a href="mailto:fayzm1102004@gmail.com" dir="ltr" className="hover:text-[#113932] dark:hover:text-[#48A996] transition-colors break-all">
+                fayzm1102004@gmail.com
+              </a>
+            </li>
+            <li>
+              <a href="/contact" className="hover:text-[#113932] dark:hover:text-[#48A996] transition-colors font-semibold">
+                {isRTL ? 'صفحة التواصل وبيانات النشاط' : 'Contact & Business Info'}
+              </a>
+            </li>
+            <li>
+              <a href="https://app-store-production-9fa6c1b1.up.railway.app/privacy" target="_blank" rel="noopener noreferrer" className="hover:text-[#113932] dark:hover:text-[#48A996] transition-colors">
+                {isRTL ? 'سياسة الخصوصية' : 'Privacy Policy'}
+              </a>
+            </li>
             <li><Link to="/profile" className="hover:text-[#113932] dark:hover:text-[#48A996] transition-colors">{t('profile.deleteAccount')}</Link></li>
-            <li><span className="text-[#6E7874]">{isRTL ? 'ترخيص سجل تجاري وبطاقة ضريبية' : 'Commercial Registry & Tax ID Registered'}</span></li>
           </ul>
         </div>
       </div>

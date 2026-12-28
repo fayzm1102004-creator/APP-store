@@ -62,9 +62,27 @@ function StorefrontRoute({ children }) {
   return children;
 }
 
+function shouldShowInitialSplash() {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  if (navigator.webdriver) return false;
+  const ua = (navigator.userAgent || '').toLowerCase();
+  if (/bot|crawl|spider|headless|lighthouse|puppeteer|playwright|xpay|facebookexternalhit|whatsapp/.test(ua)) {
+    return false;
+  }
+  try {
+    if (window.sessionStorage.getItem('egyshop_splash_seen') === '1') {
+      return false;
+    }
+    window.sessionStorage.setItem('egyshop_splash_seen', '1');
+  } catch {
+    // Ignore sessionStorage restrictions
+  }
+  return true;
+}
+
 export default function App() {
   const location = useLocation();
-  const [showSplash, setShowSplash] = React.useState(true);
+  const [showSplash, setShowSplash] = React.useState(shouldShowInitialSplash);
   const isAuthPage = ['/login', '/register', '/forgot-password', '/reset-password', '/verify'].includes(location.pathname);
 
   return (
