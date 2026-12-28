@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Marketplace.Application.Common;
 using Marketplace.Application.Exceptions;
 using Marketplace.Application.Interfaces;
 using Marketplace.Domain.Entities;
@@ -483,6 +484,7 @@ public class ImageUploadService : IImageUploadService
             return;
         }
 
+        var storageSettings = StorageUrlHelper.FromConfiguration(_configuration);
         var uploadsFolder = Path.GetFullPath(GetUploadsFolderPath());
 
         foreach (var rawUrl in urlsToCheck)
@@ -493,24 +495,33 @@ public class ImageUploadService : IImageUploadService
             }
 
             var trimmed = rawUrl.Trim();
-            var match = RelativeUploadUrlRegex.Match(trimmed);
-            if (!match.Success)
+            if (!StorageUrlHelper.TryExtractValidPublicUploadFileName(
+                    trimmed,
+                    storageSettings,
+                    expectedSubFolder: null,
+                    out var fileName,
+                    out var isRemoteUrl))
             {
                 throw new BadRequestException(
-                    $"Invalid image URL '{trimmed}'. Every image URL must be a relative path '/uploads/<guid>.<ext>' (external URLs are not allowed).");
+                    $"Invalid image URL '{trimmed}'. Every image URL must come from the server upload endpoint.");
             }
 
-            var fileName = match.Groups["file"].Value;
-            var physicalPath = Path.GetFullPath(Path.Combine(uploadsFolder, fileName));
-
-            // Defense-in-depth against path traversal
-            if (!physicalPath.StartsWith(uploadsFolder, StringComparison.OrdinalIgnoreCase) || !File.Exists(physicalPath))
+            if (!isRemoteUrl)
             {
-                throw new BadRequestException($"Image file '{trimmed}' does not exist on the server.");
+                var physicalPath = Path.GetFullPath(Path.Combine(uploadsFolder, fileName));
+
+                // Defense-in-depth against path traversal for locally stored files
+                if (!physicalPath.StartsWith(uploadsFolder, StringComparison.OrdinalIgnoreCase) || !File.Exists(physicalPath))
+                {
+                    throw new BadRequestException($"Image file '{trimmed}' does not exist on the server.");
+                }
             }
 
-            var ownership = (await _uow.UploadedFiles.FindAsync(
-                f => f.RelativeUrl == trimmed || f.FileName == fileName)).FirstOrDefault();
+            var ownership = isRemoteUrl
+                ? (await _uow.UploadedFiles.FindAsync(
+                    f => f.RelativeUrl == trimmed && f.FileName == fileName)).FirstOrDefault()
+                : (await _uow.UploadedFiles.FindAsync(
+                    f => f.RelativeUrl == trimmed || f.FileName == fileName)).FirstOrDefault();
 
             if (ownership == null)
             {
@@ -519,7 +530,7 @@ public class ImageUploadService : IImageUploadService
 
             if (ownership.UploaderId != sellerId)
             {
-                throw new BadRequestException($"Image '{trimmed}' belongs to another seller and cannot be used.");
+                throw new ForbiddenException($"Image '{trimmed}' belongs to another seller and cannot be used.");
             }
         }
     }
@@ -539,6 +550,7 @@ public class ImageUploadService : IImageUploadService
             throw new BadRequestException($"لا يمكن إرفاق أكثر من {maxPhotos} صور في التقييم الواحد.");
         }
 
+        var storageSettings = StorageUrlHelper.FromConfiguration(_configuration);
         var reviewUploadsFolder = Path.GetFullPath(Path.Combine(GetUploadsFolderPath(), "reviews"));
 
         foreach (var rawUrl in imageUrls)
@@ -549,23 +561,32 @@ public class ImageUploadService : IImageUploadService
             }
 
             var trimmed = rawUrl.Trim();
-            var match = RelativeReviewUploadUrlRegex.Match(trimmed);
-            if (!match.Success)
+            if (!StorageUrlHelper.TryExtractValidPublicUploadFileName(
+                    trimmed,
+                    storageSettings,
+                    expectedSubFolder: "reviews",
+                    out var fileName,
+                    out var isRemoteUrl))
             {
                 throw new BadRequestException(
-                    $"رابط صورة التقييم '{trimmed}' غير صالح. يجب أن يكون مساراً نسبياً '/uploads/reviews/<guid>.<ext>'.");
+                    $"رابط صورة التقييم '{trimmed}' غير صالح. يجب أن يكون مرفوعاً عبر نقطة رفع صور التقييمات.");
             }
 
-            var fileName = match.Groups["file"].Value;
-            var physicalPath = Path.GetFullPath(Path.Combine(reviewUploadsFolder, fileName));
-
-            if (!physicalPath.StartsWith(reviewUploadsFolder, StringComparison.OrdinalIgnoreCase) || !File.Exists(physicalPath))
+            if (!isRemoteUrl)
             {
-                throw new BadRequestException($"ملف صورة التقييم '{trimmed}' غير موجود على الخادم.");
+                var physicalPath = Path.GetFullPath(Path.Combine(reviewUploadsFolder, fileName));
+
+                if (!physicalPath.StartsWith(reviewUploadsFolder, StringComparison.OrdinalIgnoreCase) || !File.Exists(physicalPath))
+                {
+                    throw new BadRequestException($"ملف صورة التقييم '{trimmed}' غير موجود على الخادم.");
+                }
             }
 
-            var ownership = (await _uow.UploadedFiles.FindAsync(
-                f => f.RelativeUrl == trimmed)).FirstOrDefault();
+            var ownership = isRemoteUrl
+                ? (await _uow.UploadedFiles.FindAsync(
+                    f => f.RelativeUrl == trimmed && f.FileName == fileName)).FirstOrDefault()
+                : (await _uow.UploadedFiles.FindAsync(
+                    f => f.RelativeUrl == trimmed)).FirstOrDefault();
 
             if (ownership == null)
             {
@@ -574,7 +595,7 @@ public class ImageUploadService : IImageUploadService
 
             if (ownership.UploaderId != buyerId)
             {
-                throw new BadRequestException($"الصورة '{trimmed}' تخص مستخدماً آخر ولا يمكن استخدامها.");
+                throw new ForbiddenException($"الصورة '{trimmed}' تخص مستخدماً آخر ولا يمكن استخدامها.");
             }
         }
     }

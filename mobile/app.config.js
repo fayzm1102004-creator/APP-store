@@ -1,13 +1,35 @@
+const isEasProductionBuild = process.env.EAS_BUILD_PROFILE === 'production';
+
 const isProduction =
   process.env.NODE_ENV === 'production' ||
   process.env.APP_ENV === 'production' ||
-  process.env.EAS_BUILD_PROFILE === 'production';
+  isEasProductionBuild;
 
 const allowCleartext =
   process.env.ALLOW_CLEARTEXT === '1' ||
   process.env.EXPO_PUBLIC_ALLOW_CLEARTEXT === '1';
 
-// ─── Production Build Guard (Security MOB-013) ───────────────
+const MAPS_KEY_PLACEHOLDER = 'YOUR_ANDROID_GOOGLE_MAPS_API_KEY';
+const googleMapsApiKeyAndroid =
+  (process.env.GOOGLE_MAPS_API_KEY_ANDROID || '').trim() || MAPS_KEY_PLACEHOLDER;
+
+const DEFAULT_PUBLIC_HOST = 'https://app-store-production-9fa6c1b1.up.railway.app';
+
+const privacyPolicyUrl =
+  (process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL || '').trim() ||
+  `${DEFAULT_PUBLIC_HOST}/privacy`;
+const termsUrl =
+  (process.env.EXPO_PUBLIC_TERMS_URL || '').trim() ||
+  `${DEFAULT_PUBLIC_HOST}/privacy`;
+const accountDeletionUrl =
+  (process.env.EXPO_PUBLIC_ACCOUNT_DELETION_URL || '').trim() ||
+  `${DEFAULT_PUBLIC_HOST}/delete-account`;
+const supportEmail =
+  (process.env.EXPO_PUBLIC_SUPPORT_EMAIL || '').trim() || 'fayzm1102004@gmail.com';
+const supportPhone =
+  (process.env.EXPO_PUBLIC_SUPPORT_PHONE || '').trim() || '+201029698766';
+
+// ─── Production Build Guard (Security MOB-013 & Play Store Readiness) ──
 if (isProduction) {
   if (allowCleartext) {
     throw new Error(
@@ -18,6 +40,24 @@ if (isProduction) {
   if (apiUrl && !apiUrl.startsWith('https://')) {
     throw new Error(
       `[SECURITY VIOLATION] Insecure production API URL '${apiUrl}'. Production builds must use HTTPS exclusively (MOB-013).`
+    );
+  }
+}
+
+if (isEasProductionBuild) {
+  if (!googleMapsApiKeyAndroid || googleMapsApiKeyAndroid === MAPS_KEY_PLACEHOLDER) {
+    throw new Error(
+      '[PLAY STORE READINESS] GOOGLE_MAPS_API_KEY_ANDROID must be configured in EAS environment variables before building a production release.'
+    );
+  }
+  if (!privacyPolicyUrl.startsWith('https://')) {
+    throw new Error(
+      `[PLAY STORE READINESS] EXPO_PUBLIC_PRIVACY_POLICY_URL must use HTTPS in production (got '${privacyPolicyUrl}').`
+    );
+  }
+  if (!accountDeletionUrl.startsWith('https://')) {
+    throw new Error(
+      `[PLAY STORE READINESS] EXPO_PUBLIC_ACCOUNT_DELETION_URL must use HTTPS in production (got '${accountDeletionUrl}').`
     );
   }
 }
@@ -76,7 +116,7 @@ module.exports = {
       ],
       config: {
         googleMaps: {
-          apiKey: process.env.GOOGLE_MAPS_API_KEY_ANDROID || 'YOUR_ANDROID_GOOGLE_MAPS_API_KEY',
+          apiKey: googleMapsApiKeyAndroid,
         },
       },
       blockedPermissions: [
@@ -87,6 +127,7 @@ module.exports = {
         'android.permission.READ_MEDIA_VIDEO',
         'android.permission.READ_MEDIA_AUDIO',
         'android.permission.ACCESS_BACKGROUND_LOCATION',
+        ...(isProduction ? ['android.permission.SYSTEM_ALERT_WINDOW'] : []),
       ],
       adaptiveIcon: {
         backgroundColor: '#123830',
@@ -133,7 +174,11 @@ module.exports = {
     ],
     extra: {
       supportsRTL: true,
-      privacyPolicyUrl: 'https://marketplace.eg/privacy',
+      privacyPolicyUrl,
+      termsUrl,
+      accountDeletionUrl,
+      supportEmail,
+      supportPhone,
       eas: {
         projectId: '29c03258-b731-4ab9-870f-ea3571f77f3f',
       },

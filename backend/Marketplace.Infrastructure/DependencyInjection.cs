@@ -34,11 +34,14 @@ public static class DependencyInjection
         services.Configure<Marketplace.Application.Common.StorageSettings>(
             configuration.GetSection(Marketplace.Application.Common.StorageSettings.SectionName));
         services.AddSingleton<Marketplace.Infrastructure.Storage.LocalFileStorageProvider>();
-        services.AddSingleton<Marketplace.Infrastructure.Storage.S3CompatibleStorageProvider>();
-        services.AddSingleton<IFileStorageProvider>(sp =>
+        services.AddHttpClient<Marketplace.Infrastructure.Storage.S3CompatibleStorageProvider>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
+        services.AddTransient<IFileStorageProvider>(sp =>
         {
             var storageProvider = configuration["Storage:Provider"] ?? "Local";
-            if (string.Equals(storageProvider, "S3", StringComparison.OrdinalIgnoreCase))
+            if (Marketplace.Application.Common.StorageUrlHelper.IsS3Provider(storageProvider))
             {
                 return sp.GetRequiredService<Marketplace.Infrastructure.Storage.S3CompatibleStorageProvider>();
             }

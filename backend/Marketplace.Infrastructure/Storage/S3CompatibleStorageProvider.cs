@@ -311,6 +311,7 @@ public class S3CompatibleStorageProvider : IFileStorageProvider
                 keys.Add($"uploads/{safeFileName}");
                 keys.Add($"uploads/products/{safeFileName}");
                 keys.Add($"uploads/reviews/{safeFileName}");
+                keys.Add($"uploads/campaigns/{safeFileName}");
             }
         }
 

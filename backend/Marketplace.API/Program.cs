@@ -815,8 +815,25 @@ var getHealthResponse = async (Marketplace.Infrastructure.Data.AppDbContext dbCo
 app.MapGet("/health", getHealthResponse).AllowAnonymous();
 app.MapGet("/api/health", getHealthResponse).AllowAnonymous();
 
-// SPA Fallback: Map fallback to index.html for non-API / non-health requests if present in wwwroot (WEB-012)
+// Public legal & Google Play compliance pages (Privacy Policy & Account Deletion)
 var wwwrootFolder = app.Environment.WebRootPath ?? Path.Combine(AppContext.BaseDirectory, "wwwroot");
+
+IResult ServeLegalHtmlPage(string fileName)
+{
+    var fullPath = Path.Combine(wwwrootFolder, fileName);
+    if (!File.Exists(fullPath))
+    {
+        return Results.NotFound(new { error = "Legal page not found." });
+    }
+    return Results.File(fullPath, "text/html; charset=utf-8");
+}
+
+app.MapGet("/privacy", () => ServeLegalHtmlPage("privacy-policy.html")).AllowAnonymous();
+app.MapGet("/privacy-policy", () => ServeLegalHtmlPage("privacy-policy.html")).AllowAnonymous();
+app.MapGet("/delete-account", () => ServeLegalHtmlPage("delete-account.html")).AllowAnonymous();
+app.MapGet("/account-deletion", () => ServeLegalHtmlPage("delete-account.html")).AllowAnonymous();
+
+// SPA Fallback: Map fallback to index.html for non-API / non-health requests if present in wwwroot (WEB-012)
 var indexHtmlFile = Path.Combine(wwwrootFolder, "index.html");
 if (File.Exists(indexHtmlFile))
 {

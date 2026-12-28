@@ -23,6 +23,10 @@ const BLOCKED_PERMISSIONS = [
   'android.permission.ACCESS_BACKGROUND_LOCATION',
 ];
 
+const PRODUCTION_ONLY_BLOCKED_PERMISSIONS = [
+  'android.permission.SYSTEM_ALERT_WINDOW',
+];
+
 const DATA_EXTRACTION_RULES_XML = `<?xml version="1.0" encoding="utf-8"?>
 <!-- Security Reference: MOB-012 Android 12+ (API 31+) Data Extraction Rules -->
 <data-extraction-rules>
@@ -163,7 +167,11 @@ function withSecurityManifest(config) {
     }
 
     // 5. Enforce tools:node="remove" for each blocked permission
-    for (const perm of BLOCKED_PERMISSIONS) {
+    const effectiveBlockedPermissions = isProduction
+      ? [...BLOCKED_PERMISSIONS, ...PRODUCTION_ONLY_BLOCKED_PERMISSIONS]
+      : BLOCKED_PERMISSIONS;
+
+    for (const perm of effectiveBlockedPermissions) {
       manifest['uses-permission'] = manifest['uses-permission'].filter(
         (p) => p.$ && p.$['android:name'] !== perm
       );

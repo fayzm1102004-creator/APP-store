@@ -9,6 +9,9 @@ export function buildWhatsAppLink(phone, message = '') {
   let clean = String(phone).replace(/\D/g, '');
   if (clean.startsWith('0020')) {
     clean = clean.slice(2);
+  }
+  if (clean.startsWith('2001') && clean.length === 13) {
+    clean = '20' + clean.slice(3);
   } else if (clean.startsWith('01')) {
     clean = '2' + clean;
   } else if (!clean.startsWith('20') && clean.length === 10) {

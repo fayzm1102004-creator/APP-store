@@ -1,6 +1,8 @@
 using FluentValidation;
+using Marketplace.Application.Common;
 using Marketplace.Application.DTOs.Returns;
 using Marketplace.Application.Validators.Products;
+using Microsoft.Extensions.Configuration;
 
 namespace Marketplace.Application.Validators.Returns;
 
@@ -10,8 +12,10 @@ public class CreateReturnRequestValidator : AbstractValidator<CreateReturnReques
         @"^/api/files/private/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.(jpg|jpeg|png|webp)$",
         System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
-    public CreateReturnRequestValidator()
+    public CreateReturnRequestValidator(IConfiguration? configuration = null)
     {
+        var storageSettings = StorageUrlHelper.FromConfiguration(configuration);
+
         RuleFor(x => x.OrderItemId)
             .GreaterThan(0).WithMessage("OrderItemId is required.");
 
@@ -23,17 +27,21 @@ public class CreateReturnRequestValidator : AbstractValidator<CreateReturnReques
             .MaximumLength(500).WithMessage("Return reason must not exceed 500 characters.");
 
         RuleFor(x => x.DefectImageUrl)
-            .Must(IsValidDefectImageUrl)
+            .Must(url => IsValidDefectImageUrl(url, storageSettings))
             .When(x => !string.IsNullOrWhiteSpace(x.DefectImageUrl))
-            .WithMessage("DefectImageUrl must be a valid private file path '/api/files/private/<guid>.<ext>' or '/uploads/<guid>.<ext>'.");
+            .WithMessage("DefectImageUrl must be a valid uploaded private or storage file path.");
     }
 
     public static bool IsValidDefectImageUrl(string? url)
+        => IsValidDefectImageUrl(url, storageSettings: null);
+
+    public static bool IsValidDefectImageUrl(string? url, StorageSettings? storageSettings)
     {
         if (string.IsNullOrWhiteSpace(url)) return false;
         var trimmed = url.Trim();
         if (trimmed.Contains("..")) return false;
-        return PrivateUploadUrlRegex.IsMatch(trimmed) || CreateProductRequestValidator.IsValidImageUrl(trimmed);
+        return PrivateUploadUrlRegex.IsMatch(trimmed)
+            || CreateProductRequestValidator.IsValidImageUrl(trimmed, storageSettings);
     }
 }
 
@@ -62,14 +70,16 @@ public class ConfirmReturnReceivedRequestValidator : AbstractValidator<ConfirmRe
 
 public class DisputeReturnRequestValidator : AbstractValidator<DisputeReturnRequest>
 {
-    public DisputeReturnRequestValidator()
+    public DisputeReturnRequestValidator(IConfiguration? configuration = null)
     {
+        var storageSettings = StorageUrlHelper.FromConfiguration(configuration);
+
         RuleFor(x => x.Reason)
             .NotEmpty().WithMessage("Dispute reason is required.")
             .MaximumLength(500).WithMessage("Dispute reason must not exceed 500 characters.");
 
         RuleForEach(x => x.EvidenceUrls)
-            .Must(CreateReturnRequestValidator.IsValidDefectImageUrl)
+            .Must(url => CreateReturnRequestValidator.IsValidDefectImageUrl(url, storageSettings))
             .When(x => x.EvidenceUrls != null && x.EvidenceUrls.Count > 0)
             .WithMessage("Dispute evidence URL must be a valid upload URL.");
     }

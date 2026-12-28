@@ -1,6 +1,6 @@
+using Marketplace.Application.Common;
 using Marketplace.Application.DTOs.Dashboard;
 using Marketplace.Application.DTOs.Search;
-using System.Text.RegularExpressions;
 using FluentValidation;
 using Marketplace.Application.DTOs.Products;
 using Marketplace.Application.Interfaces;
@@ -10,7 +10,7 @@ namespace Marketplace.Application.Validators.Products;
 
 public class CreateProductVariantRequestValidator : AbstractValidator<CreateProductVariantRequest>
 {
-    public CreateProductVariantRequestValidator()
+    public CreateProductVariantRequestValidator(StorageSettings? storageSettings = null)
     {
         RuleFor(x => x.Stock)
             .GreaterThanOrEqualTo(0)
@@ -22,21 +22,18 @@ public class CreateProductVariantRequestValidator : AbstractValidator<CreateProd
             .WithMessage("PriceOverride must be greater than 0 when provided.");
 
         RuleFor(x => x.ImageUrl)
-            .Must(CreateProductRequestValidator.IsValidImageUrl)
+            .Must(url => CreateProductRequestValidator.IsValidImageUrl(url, storageSettings))
             .When(x => !string.IsNullOrWhiteSpace(x.ImageUrl))
-            .WithMessage("Variant ImageUrl must be a relative path '/uploads/<guid>.<ext>' (external URLs are not allowed).");
+            .WithMessage("Variant ImageUrl must be a valid uploaded image URL (external URLs outside configured storage are not allowed).");
     }
 }
 
 public class CreateProductRequestValidator : AbstractValidator<CreateProductRequest>
 {
-    private static readonly Regex RelativeUploadRegex = new(
-        @"^/uploads/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.(jpg|jpeg|png|webp)$",
-        RegexOptions.Compiled | RegexOptions.CultureInvariant);
-
     public CreateProductRequestValidator(IUnitOfWork uow, IConfiguration configuration)
     {
         var maxImages = configuration.GetValue<int>("Products:MaxImagesPerProduct", 8);
+        var storageSettings = StorageUrlHelper.FromConfiguration(configuration);
 
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200);
         RuleFor(x => x.Description).NotEmpty().MaximumLength(2000);
@@ -69,25 +66,28 @@ public class CreateProductRequestValidator : AbstractValidator<CreateProductRequ
             .Must(list => list == null || list.Count <= maxImages)
             .WithMessage($"A product cannot have more than {maxImages} images.");
         RuleForEach(x => x.ImageUrls)
-            .Must(IsValidImageUrl)
-            .WithMessage("Each ImageUrl must be a relative path '/uploads/<guid>.<ext>' (external URLs are not allowed).");
+            .Must(url => IsValidImageUrl(url, storageSettings))
+            .WithMessage("Each ImageUrl must be a valid uploaded image URL (external URLs outside configured storage are not allowed).");
         RuleFor(x => x.CategoryId)
             .GreaterThan(0).WithMessage("CategoryId is required.")
             .MustAsync(async (catId, ct) => (await uow.Categories.GetByIdAsync(catId)) != null)
             .WithMessage("Category does not exist.");
 
         RuleForEach(x => x.Variants)
-            .SetValidator(new CreateProductVariantRequestValidator())
+            .SetValidator(new CreateProductVariantRequestValidator(storageSettings))
             .When(x => x.Variants != null && x.Variants.Any());
     }
 
     public static bool IsValidImageUrl(string? url)
-    {
-        if (string.IsNullOrWhiteSpace(url)) return false;
-        var trimmed = url.Trim();
-        if (trimmed.Contains("..")) return false;
-        return RelativeUploadRegex.IsMatch(trimmed);
-    }
+        => IsValidImageUrl(url, storageSettings: null);
+
+    public static bool IsValidImageUrl(string? url, StorageSettings? storageSettings)
+        => StorageUrlHelper.TryExtractValidPublicUploadFileName(
+            url,
+            storageSettings,
+            expectedSubFolder: null,
+            out _,
+            out _);
 }
 
 public class UpdateProductRequestValidator : AbstractValidator<UpdateProductRequest>
@@ -95,6 +95,7 @@ public class UpdateProductRequestValidator : AbstractValidator<UpdateProductRequ
     public UpdateProductRequestValidator(IUnitOfWork uow, IConfiguration configuration)
     {
         var maxImages = configuration.GetValue<int>("Products:MaxImagesPerProduct", 8);
+        var storageSettings = StorageUrlHelper.FromConfiguration(configuration);
 
         RuleFor(x => x.Name).NotEmpty().MaximumLength(200);
         RuleFor(x => x.Description).NotEmpty().MaximumLength(2000);
@@ -127,15 +128,15 @@ public class UpdateProductRequestValidator : AbstractValidator<UpdateProductRequ
             .Must(list => list == null || list.Count <= maxImages)
             .WithMessage($"A product cannot have more than {maxImages} images.");
         RuleForEach(x => x.ImageUrls)
-            .Must(CreateProductRequestValidator.IsValidImageUrl)
-            .WithMessage("Each ImageUrl must be a relative path '/uploads/<guid>.<ext>' (external URLs are not allowed).");
+            .Must(url => CreateProductRequestValidator.IsValidImageUrl(url, storageSettings))
+            .WithMessage("Each ImageUrl must be a valid uploaded image URL (external URLs outside configured storage are not allowed).");
         RuleFor(x => x.CategoryId)
             .GreaterThan(0).WithMessage("CategoryId is required.")
             .MustAsync(async (catId, ct) => (await uow.Categories.GetByIdAsync(catId)) != null)
             .WithMessage("Category does not exist.");
 
         RuleForEach(x => x.Variants)
-            .SetValidator(new CreateProductVariantRequestValidator())
+            .SetValidator(new CreateProductVariantRequestValidator(storageSettings))
             .When(x => x.Variants != null && x.Variants.Any());
     }
 

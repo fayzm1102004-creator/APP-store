@@ -6,6 +6,7 @@ android/
 ios/
 reports/
 tests/
+play-store/
 *.log
 *.apk
 *.aab

@@ -17,8 +17,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import Constants from 'expo-constants';
-import * as WebBrowser from 'expo-web-browser';
+import { getPrivacyPolicyUrl, openPolicyUrl } from '../../utils/appLinks';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthContext } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -972,10 +971,7 @@ const RegisterScreen = ({ navigation }) => {
                   accessibilityRole="link"
                   accessibilityLabel={t('auth.agreeTerms')}
                   onPress={() => {
-                    const url =
-                      Constants.expoConfig?.extra?.privacyPolicyUrl ||
-                      'https://egyptianmarketplace.eg/privacy';
-                    WebBrowser.openBrowserAsync(url).catch((err) => console.warn(err));
+                    openPolicyUrl(getPrivacyPolicyUrl()).catch((err) => console.warn(err));
                   }}
                 >
                   <Text style={styles.termsText}>{t('auth.agreeTerms')}</Text>

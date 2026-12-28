@@ -33,6 +33,7 @@ export default function AccountSettingsSection({
   onOpenSupportWhatsApp,
   onOpenHelpCenter,
   // PDPL & Auth
+  onOpenPrivacyPolicy,
   onExportData,
   exportingData = false,
   onDeleteAccount,
@@ -356,6 +357,35 @@ export default function AccountSettingsSection({
               }
             />
           </>
+        )}
+
+        {/* Privacy Policy & Terms (Google Play & PDPL 151/2020) */}
+        {onOpenPrivacyPolicy && (
+          <AccountQuickAction
+            icon="shield-lock-outline"
+            title={t('auth.viewPrivacyPolicy', 'عرض سياسة الخصوصية والشروط')}
+            subtitle={t('profile.dataPrivacySubtitle', 'متوافق تماماً مع القانون المصري رقم 151 لسنة 2020')}
+            iconColor={colors.primary}
+            iconBgColor={colors.primarySoft}
+            onPress={onOpenPrivacyPolicy}
+          />
+        )}
+
+        {/* Export Personal Data (PDPL 151/2020) */}
+        {onExportData && (
+          <AccountQuickAction
+            icon="database-export-outline"
+            title={t('profile.exportData', 'تحميل نسخة من بياناتي الشخصية (JSON)')}
+            subtitle={t('profile.privacyCenterDesc', 'تصدير البيانات وحذف الحساب وفق القانون 151')}
+            iconColor={colors.blue}
+            iconBgColor={colors.blueSoft}
+            onPress={onExportData}
+            rightElement={
+              exportingData ? (
+                <ActivityIndicator size="small" color={colors.blue} />
+              ) : null
+            }
+          />
         )}
 
         {/* Sign Out */}

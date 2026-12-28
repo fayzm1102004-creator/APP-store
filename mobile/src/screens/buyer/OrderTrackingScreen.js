@@ -21,10 +21,11 @@ import StoreLoader from '../../components/common/StoreLoader';
 import { formatCurrency } from '../../utils/currency';
 import { getImageUrl } from '../../utils/imageUrl';
 import { openWhatsApp } from '../../utils/whatsapp';
+import { getSupportPhone } from '../../utils/appLinks';
 import { colors, createThemedStyles } from '../../theme/colors';
 import { useTheme } from '../../context/ThemeContext';
 
-const SUPPORT_PHONE = '01000000000';
+const SUPPORT_PHONE = getSupportPhone();
 
 const formatShortTime = (dateStr, isRTL) => {
   if (!dateStr) return '';

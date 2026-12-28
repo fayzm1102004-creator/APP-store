@@ -16,11 +16,12 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { openWhatsApp } from '../../utils/whatsapp';
+import { getSupportEmail, getSupportPhone } from '../../utils/appLinks';
 import { colors, createThemedStyles } from '../../theme/colors';
 import { useTheme } from '../../context/ThemeContext';
 
-const SUPPORT_PHONE = '01000000000';
-const SUPPORT_EMAIL = 'support@marketplace.com';
+const SUPPORT_PHONE = getSupportPhone();
+const SUPPORT_EMAIL = getSupportEmail();
 
 export default function HelpCenterScreen({ navigation }) {
   const { isDark } = useTheme();

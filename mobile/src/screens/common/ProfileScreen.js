@@ -47,6 +47,12 @@ import { isValidEgyptianPhone } from '../../utils/egyptianPhone';
 import { formatCurrency } from '../../utils/currency';
 import BrandLogo from '../../components/common/BrandLogo';
 import { openWhatsApp } from '../../utils/whatsapp';
+import {
+  getPrivacyPolicyUrl,
+  getSupportEmail,
+  getSupportPhone,
+  openPolicyUrl,
+} from '../../utils/appLinks';
 import { colors, createThemedStyles } from '../../theme/colors';
 import { useTheme } from '../../context/ThemeContext';
 import StoreLoader from '../../components/common/StoreLoader';
@@ -697,8 +703,13 @@ export default function ProfileScreen({ navigation }) {
     ]);
   };
 
+  const handleOpenPrivacyPolicy = () => {
+    openPolicyUrl(getPrivacyPolicyUrl()).catch((err) => console.warn(err));
+  };
+
   const handleSupportWhatsApp = async () => {
-    const defaultSupportPhone = '01000000000';
+    const defaultSupportPhone = getSupportPhone();
+    const supportEmail = getSupportEmail();
     const message = isRTL
       ? `مرحباً، أود الاستفسار بخصوص حسابي في سوق مصر (${profile?.email || ''})`
       : `Hello, I have an inquiry regarding my Egypt Shop account (${profile?.email || ''})`;
@@ -707,8 +718,8 @@ export default function ProfileScreen({ navigation }) {
       Alert.alert(
         t('profile.customerSupport', 'خدمة العملاء (واتساب)'),
         isRTL
-          ? 'تواصل معنا مباشرة عبر البريد support@marketplace.com أو عبر واتساب: 01000000000'
-          : 'Contact us directly at support@marketplace.com or on WhatsApp: +201000000000'
+          ? `تواصل معنا مباشرة عبر البريد ${supportEmail} أو عبر واتساب: ${defaultSupportPhone}`
+          : `Contact us directly at ${supportEmail} or on WhatsApp: ${defaultSupportPhone}`
       );
     }
   };
@@ -984,6 +995,7 @@ export default function ProfileScreen({ navigation }) {
             onLanguageChange={handleLanguageChange}
             onOpenSupportWhatsApp={handleSupportWhatsApp}
             onOpenHelpCenter={() => navigation?.navigate('HelpCenter')}
+            onOpenPrivacyPolicy={handleOpenPrivacyPolicy}
             onExportData={handleExportData}
             exportingData={exportingData}
             onDeleteAccount={() => setDeleteAccountModalVisible(true)}

@@ -19,7 +19,11 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://app-store-production-9fa6c1b1.up.railway.app/api"
+        "EXPO_PUBLIC_API_URL": "https://app-store-production-9fa6c1b1.up.railway.app/api",
+        "EXPO_PUBLIC_PRIVACY_POLICY_URL": "https://app-store-production-9fa6c1b1.up.railway.app/privacy",
+        "EXPO_PUBLIC_ACCOUNT_DELETION_URL": "https://app-store-production-9fa6c1b1.up.railway.app/delete-account",
+        "EXPO_PUBLIC_SUPPORT_EMAIL": "fayzm1102004@gmail.com",
+        "EXPO_PUBLIC_SUPPORT_PHONE": "+201029698766"
       }
     },
     "production": {
@@ -28,11 +32,20 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://app-store-production-9fa6c1b1.up.railway.app/api"
+        "EXPO_PUBLIC_API_URL": "https://app-store-production-9fa6c1b1.up.railway.app/api",
+        "EXPO_PUBLIC_PRIVACY_POLICY_URL": "https://app-store-production-9fa6c1b1.up.railway.app/privacy",
+        "EXPO_PUBLIC_ACCOUNT_DELETION_URL": "https://app-store-production-9fa6c1b1.up.railway.app/delete-account",
+        "EXPO_PUBLIC_SUPPORT_EMAIL": "fayzm1102004@gmail.com",
+        "EXPO_PUBLIC_SUPPORT_PHONE": "+201029698766"
       }
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "android": {
+        "track": "internal",
+        "releaseStatus": "draft"
+      }
+    }
   }
 }

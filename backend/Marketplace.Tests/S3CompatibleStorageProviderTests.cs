@@ -1,11 +1,19 @@
 using System.Net;
 using System.Text;
 using Marketplace.Application.Common;
+using Marketplace.Application.Exceptions;
+using Marketplace.Application.Interfaces;
+using Marketplace.Application.Validators.Products;
+using Marketplace.Application.Validators.Returns;
+using Marketplace.Infrastructure;
 using Marketplace.Infrastructure.Storage;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using SkiaSharp;
 using Xunit;
 
 namespace Marketplace.Tests;
@@ -184,6 +192,196 @@ public sealed class S3CompatibleStorageProviderTests : IDisposable
         Assert.Equal("private-evidence", await reader.ReadToEndAsync());
         Assert.True(deleted);
         Assert.Equal([HttpMethod.Head, HttpMethod.Get, HttpMethod.Delete], methods);
+    }
+
+    [Fact]
+    public void StorageUrlHelper_IsS3Provider_AcceptsS3AndR2AliasesOnly()
+    {
+        Assert.True(StorageUrlHelper.IsS3Provider("S3"));
+        Assert.True(StorageUrlHelper.IsS3Provider("s3"));
+        Assert.True(StorageUrlHelper.IsS3Provider("R2"));
+        Assert.True(StorageUrlHelper.IsS3Provider("CloudflareR2"));
+        Assert.False(StorageUrlHelper.IsS3Provider("Local"));
+        Assert.False(StorageUrlHelper.IsS3Provider(""));
+        Assert.False(StorageUrlHelper.IsS3Provider(null));
+    }
+
+    [Fact]
+    public void ProductAndReturnValidators_WhenR2Configured_AcceptConfiguredR2UrlsAndRejectSpoofedExternalUrls()
+    {
+        var r2Settings = new StorageSettings
+        {
+            Provider = "S3",
+            S3ServiceUrl = "https://account123.r2.cloudflarestorage.com",
+            S3PublicBaseUrl = "https://pub-abc123.r2.dev",
+            S3BucketName = "egyshop-media"
+        };
+
+        var guid = Guid.NewGuid().ToString("D");
+
+        // Valid configured R2 URLs & local fallback paths
+        Assert.True(CreateProductRequestValidator.IsValidImageUrl($"https://pub-abc123.r2.dev/uploads/{guid}.webp", r2Settings));
+        Assert.True(CreateProductRequestValidator.IsValidImageUrl($"https://pub-abc123.r2.dev/uploads/products/{guid}.jpg", r2Settings));
+        Assert.True(CreateProductRequestValidator.IsValidImageUrl($"/uploads/{guid}.jpg", r2Settings));
+        Assert.True(CreateReturnRequestValidator.IsValidDefectImageUrl($"/api/files/private/{guid}.webp", r2Settings));
+        Assert.True(CreateReturnRequestValidator.IsValidDefectImageUrl($"https://pub-abc123.r2.dev/uploads/{guid}.jpg", r2Settings));
+
+        // Spoofed / arbitrary external / insecure URLs MUST be rejected
+        Assert.False(CreateProductRequestValidator.IsValidImageUrl($"https://pub-abc123.r2.dev.evil.com/uploads/{guid}.jpg", r2Settings));
+        Assert.False(CreateProductRequestValidator.IsValidImageUrl($"https://attacker.com/uploads/{guid}.jpg", r2Settings));
+        Assert.False(CreateProductRequestValidator.IsValidImageUrl($"http://pub-abc123.r2.dev/uploads/{guid}.jpg", r2Settings));
+        Assert.False(CreateProductRequestValidator.IsValidImageUrl($"https://pub-abc123.r2.dev/uploads/{guid}.jpg?sig=1", r2Settings));
+        Assert.False(CreateProductRequestValidator.IsValidImageUrl($"https://pub-abc123.r2.dev/uploads/../{guid}.jpg", r2Settings));
+        Assert.False(CreateProductRequestValidator.IsValidImageUrl($"https://pub-abc123.r2.dev/uploads/{guid}.jpg", storageSettings: null));
+    }
+
+    [Fact]
+    public async Task ImageUploadService_WithCloudflareR2_UploadsAndValidatesSellerProductImageWithoutLocalFile()
+    {
+        using var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK));
+        using var httpClient = new HttpClient(handler);
+
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Storage:Provider"] = "S3",
+                ["Storage:S3ServiceUrl"] = "https://account123.r2.cloudflarestorage.com",
+                ["Storage:S3PublicBaseUrl"] = "https://pub-abc123.r2.dev",
+                ["Storage:S3BucketName"] = "egyshop-media",
+                ["Storage:S3AccessKey"] = "AKIAEXAMPLEACCESSKEY",
+                ["Storage:S3SecretKey"] = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+                ["Storage:S3Region"] = "auto",
+                ["Products:MaxImagesPerProduct"] = "8"
+            })
+            .Build();
+
+        var storageSettings = Options.Create(StorageUrlHelper.FromConfiguration(config)!);
+        var env = new FakeWebHostEnvironment(_tempRoot);
+        var localFallback = new LocalFileStorageProvider(env, storageSettings, NullLogger<LocalFileStorageProvider>.Instance);
+        var s3Provider = new S3CompatibleStorageProvider(httpClient, storageSettings, localFallback, NullLogger<S3CompatibleStorageProvider>.Instance);
+        var fakeUow = new FakeUnitOfWork();
+        var uploadService = new ImageUploadService(fakeUow, env, config, s3Provider);
+
+        var jpegBytes = CreateTestImageBytes(200, 200, SKEncodedImageFormat.Jpeg);
+        await using var stream = new MemoryStream(jpegBytes);
+        var uploaded = await uploadService.ProcessAndSaveImageAsync(
+            uploaderId: 10,
+            fileStream: stream,
+            originalFileName: "product.jpg",
+            fileLength: jpegBytes.Length,
+            subFolder: null,
+            clientContentType: "image/jpeg");
+
+        Assert.StartsWith("https://pub-abc123.r2.dev/uploads/", uploaded.Url, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(_tempRoot, "wwwroot", "uploads", uploaded.FileName)));
+
+        // Owning seller passes validation without local disk file
+        await uploadService.ValidateSellerOwnedImagesAsync(10, new[] { uploaded.Url });
+
+        // Different seller is rejected with 403 Forbidden (Rule 11)
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            uploadService.ValidateSellerOwnedImagesAsync(99, new[] { uploaded.Url }));
+
+        // Forged R2 URL (never uploaded via server) is rejected
+        var forgedUrl = $"https://pub-abc123.r2.dev/uploads/{Guid.NewGuid():D}.jpg";
+        await Assert.ThrowsAsync<BadRequestException>(() =>
+            uploadService.ValidateSellerOwnedImagesAsync(10, new[] { forgedUrl }));
+    }
+
+    [Fact]
+    public async Task ImageUploadService_WithCloudflareR2_UploadsAndValidatesBuyerReviewImageWithoutLocalFile()
+    {
+        using var handler = new StubHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK));
+        using var httpClient = new HttpClient(handler);
+
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Storage:Provider"] = "R2",
+                ["Storage:S3ServiceUrl"] = "https://account123.r2.cloudflarestorage.com",
+                ["Storage:S3PublicBaseUrl"] = "https://pub-abc123.r2.dev",
+                ["Storage:S3BucketName"] = "egyshop-media",
+                ["Storage:S3AccessKey"] = "AKIAEXAMPLEACCESSKEY",
+                ["Storage:S3SecretKey"] = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+                ["Storage:S3Region"] = "auto"
+            })
+            .Build();
+
+        var storageSettings = Options.Create(StorageUrlHelper.FromConfiguration(config)!);
+        var env = new FakeWebHostEnvironment(_tempRoot);
+        var localFallback = new LocalFileStorageProvider(env, storageSettings, NullLogger<LocalFileStorageProvider>.Instance);
+        var s3Provider = new S3CompatibleStorageProvider(httpClient, storageSettings, localFallback, NullLogger<S3CompatibleStorageProvider>.Instance);
+        var fakeUow = new FakeUnitOfWork();
+        var uploadService = new ImageUploadService(fakeUow, env, config, s3Provider);
+
+        var pngBytes = CreateTestImageBytes(150, 150, SKEncodedImageFormat.Png);
+        await using var stream = new MemoryStream(pngBytes);
+        var uploaded = await uploadService.ProcessAndSaveImageAsync(
+            uploaderId: 22,
+            fileStream: stream,
+            originalFileName: "review.png",
+            fileLength: pngBytes.Length,
+            subFolder: "reviews",
+            clientContentType: "image/png");
+
+        Assert.StartsWith("https://pub-abc123.r2.dev/uploads/reviews/", uploaded.Url, StringComparison.Ordinal);
+
+        // Owning buyer passes validation without local disk file
+        await uploadService.ValidateReviewImagesAsync(22, new[] { uploaded.Url });
+
+        // Different buyer is rejected with 403 Forbidden (Rule 11)
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            uploadService.ValidateReviewImagesAsync(88, new[] { uploaded.Url }));
+    }
+
+    [Theory]
+    [InlineData("S3", typeof(S3CompatibleStorageProvider))]
+    [InlineData("R2", typeof(S3CompatibleStorageProvider))]
+    [InlineData("CloudflareR2", typeof(S3CompatibleStorageProvider))]
+    [InlineData("Local", typeof(LocalFileStorageProvider))]
+    public void AddInfrastructure_ResolvesExpectedFileStorageProviderViaHttpClientFactory(string providerSetting, Type expectedType)
+    {
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:DefaultConnection"] = "Host=localhost;Database=unused_di_check;Username=u;Password=p",
+                ["Storage:Provider"] = providerSetting,
+                ["Storage:S3ServiceUrl"] = "https://account123.r2.cloudflarestorage.com",
+                ["Storage:S3PublicBaseUrl"] = "https://pub-abc123.r2.dev",
+                ["Storage:S3BucketName"] = "egyshop-media",
+                ["Storage:S3AccessKey"] = "AKIAEXAMPLEACCESSKEY",
+                ["Storage:S3SecretKey"] = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+                ["Storage:S3Region"] = "auto"
+            })
+            .Build();
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IConfiguration>(config);
+        services.AddSingleton<IWebHostEnvironment>(new FakeWebHostEnvironment(_tempRoot));
+        services.AddInfrastructure(config);
+
+        using var sp = services.BuildServiceProvider();
+        var resolved1 = sp.GetRequiredService<IFileStorageProvider>();
+        var resolved2 = sp.GetRequiredService<IFileStorageProvider>();
+
+        Assert.IsType(expectedType, resolved1);
+        if (expectedType == typeof(S3CompatibleStorageProvider))
+        {
+            Assert.NotSame(resolved1, resolved2);
+        }
+    }
+
+    private static byte[] CreateTestImageBytes(int width, int height, SKEncodedImageFormat format)
+    {
+        using var bitmap = new SKBitmap(width, height);
+        using (var canvas = new SKCanvas(bitmap))
+        {
+            canvas.Clear(SKColors.Teal);
+        }
+        using var image = SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(format, 90);
+        return data.ToArray();
     }
 
     private sealed class StubHttpMessageHandler(Func<HttpRequestMessage, HttpResponseMessage> responder) : HttpMessageHandler
