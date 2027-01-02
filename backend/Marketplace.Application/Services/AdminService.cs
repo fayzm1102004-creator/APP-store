@@ -4,16 +4,19 @@ using Marketplace.Application.Interfaces;
 using Marketplace.Domain.Entities;
 using Marketplace.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace Marketplace.Application.Services;
 
 public class AdminService : IAdminService
 {
     private readonly IUnitOfWork _uow;
+    private readonly IConfiguration? _configuration;
 
-    public AdminService(IUnitOfWork uow)
+    public AdminService(IUnitOfWork uow, IConfiguration? configuration = null)
     {
         _uow = uow;
+        _configuration = configuration;
     }
 
     public async Task<IEnumerable<AdminUserResponse>> GetUsersAsync(string? role = null, bool? isActive = null)
@@ -120,6 +123,31 @@ public class AdminService : IAdminService
         var totalBuyers = await _uow.Users.Query().CountAsync(u => u.Role == UserRole.Buyer);
         var totalSellers = await _uow.Users.Query().CountAsync(u => u.Role == UserRole.Seller);
 
+        var commissionRate = _configuration?.GetValue<decimal>("Marketplace:CommissionRate", 0.10m) ?? 0.10m;
+        var monthStartUtc = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        var totalCommissionRaw = await _uow.WalletTransactions.Query()
+            .Where(t => t.Type == WalletTransactionType.Commission)
+            .SumAsync(t => (decimal?)t.Amount) ?? 0m;
+        var totalPlatformCommission = Math.Abs(totalCommissionRaw);
+
+        var monthlyCommissionRaw = await _uow.WalletTransactions.Query()
+            .Where(t => t.Type == WalletTransactionType.Commission && t.CreatedAt >= monthStartUtc)
+            .SumAsync(t => (decimal?)t.Amount) ?? 0m;
+        var monthlyPlatformCommission = Math.Abs(monthlyCommissionRaw);
+
+        var unsettledCodQuery = _uow.Shipments.Query()
+            .Where(s => s.Status == ShipmentStatus.Delivered && s.CodAmount > 0 && !s.IsCodSettled);
+        var unsettledCodTotal = await unsettledCodQuery.SumAsync(s => (decimal?)s.CodAmount) ?? 0m;
+        var unsettledCodCount = await unsettledCodQuery.CountAsync();
+        var flaggedCodCount = await _uow.Shipments.Query()
+            .CountAsync(s => s.FlaggedForReview && !s.IsCodSettled);
+
+        var totalSellerAvailableBalance = await _uow.VendorWallets.Query()
+            .SumAsync(w => (decimal?)w.Balance) ?? 0m;
+        var totalSellerPendingBalance = await _uow.VendorWallets.Query()
+            .SumAsync(w => (decimal?)w.PendingBalance) ?? 0m;
+
         return new AdminStatsResponse
         {
             TotalOrders = totalOrders,
@@ -128,7 +156,15 @@ public class AdminService : IAdminService
             TotalRefusedCodOrders = totalRefusedCod,
             TotalUsers = totalUsers,
             TotalBuyers = totalBuyers,
-            TotalSellers = totalSellers
+            TotalSellers = totalSellers,
+            CommissionRate = commissionRate,
+            TotalPlatformCommission = totalPlatformCommission,
+            MonthlyPlatformCommission = monthlyPlatformCommission,
+            UnsettledCodTotal = unsettledCodTotal,
+            UnsettledCodCount = unsettledCodCount,
+            FlaggedCodCount = flaggedCodCount,
+            TotalSellerAvailableBalance = totalSellerAvailableBalance,
+            TotalSellerPendingBalance = totalSellerPendingBalance
         };
     }
 

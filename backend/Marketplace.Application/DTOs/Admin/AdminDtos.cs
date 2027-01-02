@@ -30,4 +30,14 @@ public class AdminStatsResponse
     public int TotalUsers { get; set; }
     public int TotalBuyers { get; set; }
     public int TotalSellers { get; set; }
+
+    // Platform Commission & COD Remittance Finance Summary
+    public decimal CommissionRate { get; set; }
+    public decimal TotalPlatformCommission { get; set; }
+    public decimal MonthlyPlatformCommission { get; set; }
+    public decimal UnsettledCodTotal { get; set; }
+    public int UnsettledCodCount { get; set; }
+    public int FlaggedCodCount { get; set; }
+    public decimal TotalSellerAvailableBalance { get; set; }
+    public decimal TotalSellerPendingBalance { get; set; }
 }

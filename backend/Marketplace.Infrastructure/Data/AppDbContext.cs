@@ -635,6 +635,12 @@ public class AppDbContext : DbContext
 
             entity.Property(s => s.SettledByAdminId);
 
+            entity.Property(s => s.CommissionRate)
+                .HasPrecision(5, 4);
+
+            entity.Property(s => s.CommissionAmount)
+                .HasPrecision(18, 2);
+
             entity.Property(s => s.FlaggedForReview)
                 .IsRequired()
                 .HasDefaultValue(false);

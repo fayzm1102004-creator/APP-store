@@ -22,6 +22,8 @@ public class Shipment
     public string? SettlementReference { get; set; }
     public int? SettledByAdminId { get; set; }
     public bool FlaggedForReview { get; set; } = false;
+    public decimal? CommissionRate { get; set; }
+    public decimal? CommissionAmount { get; set; }
     public string? BuildingNumber { get; set; }
     public string? Floor { get; set; }
     public string? Apartment { get; set; }

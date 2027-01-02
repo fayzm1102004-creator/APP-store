@@ -387,7 +387,8 @@ public class ReturnService : IReturnService
             var returnShipment = await _uow.Shipments.GetByIdAsync(returnReq.ShipmentId);
             bool isPostSettlement = returnShipment != null && (returnShipment.IsCodSettled || returnShipment.CodSettledAt != null);
 
-            decimal commissionRate = _configuration.GetValue<decimal>("Marketplace:CommissionRate", 0.10m);
+            decimal commissionRate = returnShipment?.CommissionRate
+                ?? _configuration.GetValue<decimal>("Marketplace:CommissionRate", 0.10m);
             decimal sellerDeduction = Math.Round(returnReq.RefundAmount * (1m - commissionRate), 2);
 
             // Anti-overdraft guard: refund cannot make seller Balance negative without an explicit AdminOverride

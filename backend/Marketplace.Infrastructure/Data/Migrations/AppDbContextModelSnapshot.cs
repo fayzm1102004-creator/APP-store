@@ -1853,6 +1853,14 @@ namespace Marketplace.Infrastructure.Data.Migrations
                     b.Property<DateTime?>("CodSettledAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<decimal?>("CommissionAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<decimal?>("CommissionRate")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("numeric(5,4)");
+
                     b.Property<string>("CourierName")
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");

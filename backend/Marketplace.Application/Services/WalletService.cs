@@ -416,6 +416,12 @@ public class WalletService : IWalletService
             decimal commissionAmount = Math.Round(itemsSubtotal * commissionRate, 2);
             decimal netEarnings = itemsSubtotal - commissionAmount;
 
+            // Snapshot commission rate and amount on the shipment so future rate changes
+            // never corrupt historical return calculations or accounting reports.
+            shipment.CommissionRate = commissionRate;
+            shipment.CommissionAmount = commissionAmount;
+            _uow.Shipments.Update(shipment);
+
             var wallet = await GetOrCreateWalletAsync(shipment.SellerId);
 
             // COD Escrow Hold Protection:

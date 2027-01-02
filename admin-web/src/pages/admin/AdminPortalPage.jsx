@@ -61,7 +61,14 @@ import {
   addToCodBlacklist,
   removeFromCodBlacklist,
 } from '../../api/adminApi';
-import { syncBostaShipment, downloadBostaAwb, cancelBostaShipment, createBostaReturnPickup } from '../../api/adminApi';
+import {
+  syncBostaShipment,
+  downloadBostaAwb,
+  cancelBostaShipment,
+  createBostaReturnPickup,
+  settleAdminCod,
+  updateAdminShipmentStatus,
+} from '../../api/adminApi';
 import BostaControlCard from '../../components/admin/BostaControlCard';
 import {
   getTwoFactorStatus,
@@ -616,6 +623,110 @@ export default function AdminPortalPage() {
     }
   };
 
+  // Shipment Management & COD Settlement Modal Handlers
+  const handleOpenShipmentModal = (shipment) => {
+    setSelectedShipment(shipment);
+    setNewShipmentStatus(shipment.status || 'Created');
+    setShipmentTrackingNumber(shipment.trackingNumber || '');
+    setShipmentReturnReason(shipment.returnReason || '');
+    const canSettle = shipment.status === 'Delivered' && Number(shipment.codAmount) > 0 && !shipment.isCodSettled;
+    setShipmentSettleCod(canSettle);
+    setShipmentReceivedAmount(shipment.codAmount != null ? String(shipment.codAmount) : '');
+    setShipmentSettlementRef(shipment.settlementReference || '');
+    setShipmentAdminNotes('');
+    setStepUpPassword('');
+    setStepUpTotp('');
+    setStepUpError(null);
+    setShowShipmentModal(true);
+  };
+
+  const handleSubmitShipmentModal = async (e) => {
+    e.preventDefault();
+    if (shipmentActionLoading || !selectedShipment) return;
+    setStepUpError(null);
+
+    const statusChanged = newShipmentStatus && newShipmentStatus !== selectedShipment.status;
+
+    if (shipmentSettleCod) {
+      const receivedNum = parseFloat(shipmentReceivedAmount);
+      if (isNaN(receivedNum) || receivedNum <= 0) {
+        setStepUpError(t('codSettlement.validationAmount'));
+        return;
+      }
+      if (!shipmentSettlementRef.trim() || shipmentSettlementRef.trim().length < 5) {
+        setStepUpError(t('codSettlement.validationRef'));
+        return;
+      }
+      if (!stepUpPassword.trim() || !stepUpTotp.trim()) {
+        setStepUpError(t('codSettlement.validationStepUp'));
+        return;
+      }
+    }
+
+    setShipmentActionLoading(true);
+    try {
+      if (statusChanged) {
+        await updateAdminShipmentStatus(selectedShipment.id, {
+          status: newShipmentStatus,
+          trackingNumber: shipmentTrackingNumber.trim() || undefined,
+          returnReason: newShipmentStatus === 'Returned' ? (shipmentReturnReason || 'RefusedByBuyer') : undefined,
+        });
+      }
+
+      if (shipmentSettleCod) {
+        const challengeRes = await stepUpChallenge({
+          password: stepUpPassword,
+          totpCode: stepUpTotp.trim(),
+          scope: 'shipment:settle-cod',
+          targetEntity: String(selectedShipment.id),
+        });
+        const stepUpToken = challengeRes.data?.stepUpToken;
+
+        const settleRes = await settleAdminCod(
+          selectedShipment.id,
+          {
+            password: stepUpPassword,
+            totpCode: stepUpTotp.trim(),
+            settlementReference: shipmentSettlementRef.trim(),
+            receivedAmount: parseFloat(shipmentReceivedAmount),
+            notes: shipmentAdminNotes.trim() || undefined,
+          },
+          stepUpToken ? { headers: { 'X-Step-Up-Token': stepUpToken } } : {}
+        );
+
+        if (settleRes.data?.flaggedForReview) {
+          setBannerMsg({
+            type: 'error',
+            text: settleRes.data?.message || t('codSettlement.flaggedWarning', { id: selectedShipment.id }),
+          });
+        } else {
+          setBannerMsg({
+            type: 'success',
+            text: settleRes.data?.message || t('codSettlement.settledSuccess', { id: selectedShipment.id }),
+          });
+        }
+      } else if (statusChanged) {
+        setBannerMsg({
+          type: 'success',
+          text: t('codSettlement.statusUpdated', { id: selectedShipment.id }),
+        });
+      }
+
+      setShowShipmentModal(false);
+      setSelectedShipment(null);
+      setStepUpPassword('');
+      setStepUpTotp('');
+      setStepUpError(null);
+      await Promise.all([fetchShipments(shipmentPage), getAdminStats().then((r) => setStats(r.data)).catch(() => {})]);
+    } catch (err) {
+      const msg = err?.response?.data?.message || err?.response?.data?.error || t('common.error');
+      setStepUpError(msg);
+      setBannerMsg({ type: 'error', text: msg });
+    } finally {
+      setShipmentActionLoading(false);
+    }
+  };
+
   // Bosta Live Shipment Control Handlers
   const [bostaBusyId, setBostaBusyId] = useState(null);
 
@@ -1045,16 +1156,18 @@ export default function AdminPortalPage() {
                   </span>
                 </div>
 
-                {/* 2. Platform Commission */}
+                {/* 2. Platform Commission (Real DB Ledger) */}
                 <div className="bg-white dark:bg-[#1A1F1D] rounded-3xl p-5 border border-[#113932]/10 dark:border-[#2A332F] shadow-sm">
                   <span className="text-xs font-bold text-[#6E7874] dark:text-[#A6B0AC]">
-                    {isRTL ? 'صافي عمولات المنصة' : 'Platform Commission'}
+                    {t('platformFinance.commissionTitle')}
                   </span>
                   <p className="text-2xl font-black text-[#113932] dark:text-[#48A996] mt-2">
-                    {formatCurrency(Math.round((stats?.totalVolume || 0) * 0.05))}
+                    {formatCurrency(stats?.totalPlatformCommission || 0)}
                   </p>
                   <p className="text-[11px] text-[#6E7874] dark:text-[#A6B0AC] mt-2 font-semibold">
-                    {isRTL ? 'متوسط عمولة 5%' : 'Avg 5% platform fee'}
+                    {t('platformFinance.commissionRateNote', {
+                      rate: Math.round(((stats?.commissionRate ?? 0.1) * 100) * 10) / 10,
+                    })}
                   </p>
                 </div>
 
@@ -1085,6 +1198,62 @@ export default function AdminPortalPage() {
                   </p>
                   <p className="text-[11px] text-[#6E7874] dark:text-[#A6B0AC] mt-2 font-semibold">
                     {stats?.totalBuyers || 0} {isRTL ? 'عميل مسجل' : 'registered buyers'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Platform Commission & COD Remittance Finance Strip */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                <div className="bg-white dark:bg-[#1A1F1D] rounded-3xl p-5 border border-emerald-500/20 dark:border-emerald-500/20 shadow-sm">
+                  <span className="text-xs font-bold text-[#6E7874] dark:text-[#A6B0AC]">
+                    {t('platformFinance.monthlyCommission')}
+                  </span>
+                  <p className="text-xl font-black text-emerald-700 dark:text-emerald-400 mt-1.5">
+                    {formatCurrency(stats?.monthlyPlatformCommission || 0)}
+                  </p>
+                  <p className="text-[11px] text-[#6E7874] dark:text-[#A6B0AC] mt-1 font-semibold">
+                    {t('platformFinance.monthlyCommissionSub')}
+                  </p>
+                </div>
+
+                <div className="bg-white dark:bg-[#1A1F1D] rounded-3xl p-5 border border-amber-500/25 dark:border-amber-500/25 shadow-sm">
+                  <span className="text-xs font-bold text-[#6E7874] dark:text-[#A6B0AC]">
+                    {t('platformFinance.unsettledCod')}
+                  </span>
+                  <p className="text-xl font-black text-amber-700 dark:text-amber-400 mt-1.5">
+                    {formatCurrency(stats?.unsettledCodTotal || 0)}
+                  </p>
+                  <p className="text-[11px] text-[#6E7874] dark:text-[#A6B0AC] mt-1 font-semibold">
+                    {t('platformFinance.unsettledCodCount', { count: stats?.unsettledCodCount || 0 })}
+                  </p>
+                  {(stats?.flaggedCodCount || 0) > 0 && (
+                    <p className="text-[11px] text-rose-600 dark:text-rose-400 mt-0.5 font-bold">
+                      {t('platformFinance.flaggedCount', { count: stats.flaggedCodCount })}
+                    </p>
+                  )}
+                </div>
+
+                <div className="bg-white dark:bg-[#1A1F1D] rounded-3xl p-5 border border-[#113932]/10 dark:border-[#2A332F] shadow-sm">
+                  <span className="text-xs font-bold text-[#6E7874] dark:text-[#A6B0AC]">
+                    {t('platformFinance.sellerAvailable')}
+                  </span>
+                  <p className="text-xl font-black text-[#111413] dark:text-[#F6F4EF] mt-1.5">
+                    {formatCurrency(stats?.totalSellerAvailableBalance || 0)}
+                  </p>
+                  <p className="text-[11px] text-[#6E7874] dark:text-[#A6B0AC] mt-1 font-semibold">
+                    {t('platformFinance.sellerAvailableSub')}
+                  </p>
+                </div>
+
+                <div className="bg-white dark:bg-[#1A1F1D] rounded-3xl p-5 border border-[#113932]/10 dark:border-[#2A332F] shadow-sm">
+                  <span className="text-xs font-bold text-[#6E7874] dark:text-[#A6B0AC]">
+                    {t('platformFinance.sellerPending')}
+                  </span>
+                  <p className="text-xl font-black text-[#111413] dark:text-[#F6F4EF] mt-1.5">
+                    {formatCurrency(stats?.totalSellerPendingBalance || 0)}
+                  </p>
+                  <p className="text-[11px] text-[#6E7874] dark:text-[#A6B0AC] mt-1 font-semibold">
+                    {t('platformFinance.sellerPendingSub')}
                   </p>
                 </div>
               </div>
@@ -2641,11 +2810,23 @@ export default function AdminPortalPage() {
                           <div className="text-[10px] text-slate-500 mt-0.5">
                             {isRTL ? 'الشحن:' : 'Delivery:'} {formatCurrency(s.deliveryCost)}
                           </div>
-                          <div className="mt-1">
+                          <div className="mt-1 space-y-1">
                             {s.isCodSettled ? (
-                              <span className="inline-flex items-center gap-1 text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
-                                <CheckCircle className="w-3 h-3" />
-                                {isRTL ? 'تمت التسوية' : 'Settled'}
+                              <>
+                                <span className="inline-flex items-center gap-1 text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
+                                  <CheckCircle className="w-3 h-3" />
+                                  {t('codSettlement.alreadySettledBadge')}
+                                </span>
+                                {s.settlementReference && (
+                                  <div className="text-[10px] font-mono text-slate-500">
+                                    {t('codSettlement.refShort')} {s.settlementReference}
+                                  </div>
+                                )}
+                              </>
+                            ) : s.flaggedForReview ? (
+                              <span className="inline-flex items-center gap-1 text-[10px] bg-rose-100 text-rose-800 font-bold px-2 py-0.5 rounded-full">
+                                <AlertTriangle className="w-3 h-3" />
+                                {t('codSettlement.flaggedBadge')}
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">
@@ -3456,6 +3637,244 @@ export default function AdminPortalPage() {
                   }`}
                 >
                   {processLoading ? t('common.loading') : t('admin.submitDecision')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 3: MANAGE SHIPMENT & COD SETTLEMENT */}
+      {showShipmentModal && selectedShipment && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-slate-200 space-y-4 text-start" role="dialog" aria-modal="true">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+                  <Truck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-black text-sm text-slate-900">
+                    {t('codSettlement.modalTitle')}
+                  </h3>
+                  <span className="text-[11px] text-slate-500 font-semibold">
+                    {t('codSettlement.shipmentLabel', { id: selectedShipment.id, orderId: selectedShipment.orderId })}
+                  </span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowShipmentModal(false)}
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                aria-label={t('common.cancel')}
+              >
+                <XCircle className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Shipment Financial Summary */}
+            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+              <div className="flex justify-between">
+                <span className="text-slate-500">{t('codSettlement.expectedCod')}</span>
+                <span className="font-black text-emerald-700">{formatCurrency(selectedShipment.codAmount || 0)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">{t('codSettlement.deliveryCost')}</span>
+                <span className="font-bold text-slate-800">{formatCurrency(selectedShipment.deliveryCost || 0)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">{t('codSettlement.currentStatus')}</span>
+                <span className="font-bold text-slate-900">{selectedShipment.status}</span>
+              </div>
+            </div>
+
+            {stepUpError && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+                {stepUpError}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmitShipmentModal} className="space-y-4">
+              {/* Status Update Controls */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    {t('codSettlement.updateStatusLabel')}
+                  </label>
+                  <select
+                    value={newShipmentStatus}
+                    onChange={(e) => setNewShipmentStatus(e.target.value)}
+                    disabled={selectedShipment.status === 'Delivered'}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white disabled:bg-slate-100"
+                  >
+                    <option value="Created">Created</option>
+                    <option value="HandedToCarrier">HandedToCarrier</option>
+                    <option value="InTransit">InTransit</option>
+                    <option value="ReadyForPickup">ReadyForPickup</option>
+                    <option value="Delivered">Delivered</option>
+                    <option value="Returned">Returned</option>
+                    <option value="Cancelled">Cancelled</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    {t('codSettlement.trackingLabel')}
+                  </label>
+                  <input
+                    type="text"
+                    value={shipmentTrackingNumber}
+                    onChange={(e) => setShipmentTrackingNumber(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono"
+                  />
+                </div>
+              </div>
+
+              {newShipmentStatus === 'Returned' && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    {t('codSettlement.returnReasonLabel')}
+                  </label>
+                  <select
+                    value={shipmentReturnReason || 'RefusedByBuyer'}
+                    onChange={(e) => setShipmentReturnReason(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white"
+                  >
+                    <option value="RefusedByBuyer">RefusedByBuyer</option>
+                    <option value="UnreachableBuyer">UnreachableBuyer</option>
+                    <option value="DamagedInTransit">DamagedInTransit</option>
+                    <option value="WrongAddress">WrongAddress</option>
+                  </select>
+                </div>
+              )}
+
+              {/* COD Remittance Settlement Section */}
+              {Number(selectedShipment.codAmount) > 0 && !selectedShipment.isCodSettled && (newShipmentStatus === 'Delivered' || selectedShipment.status === 'Delivered') && (
+                <div className="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/50 space-y-3">
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={shipmentSettleCod}
+                      onChange={(e) => setShipmentSettleCod(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 accent-emerald-700 rounded"
+                    />
+                    <div>
+                      <div className="text-xs font-black text-emerald-900">
+                        {t('codSettlement.settleToggle')}
+                      </div>
+                      <p className="text-[11px] text-emerald-800/80 mt-0.5">
+                        {t('codSettlement.settleHint')}
+                      </p>
+                    </div>
+                  </label>
+
+                  {shipmentSettleCod && (
+                    <div className="space-y-3 pt-2 border-t border-emerald-200/70">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 mb-1">
+                            {t('codSettlement.receivedAmountLabel')}
+                          </label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0.01"
+                            required
+                            value={shipmentReceivedAmount}
+                            onChange={(e) => setShipmentReceivedAmount(e.target.value)}
+                            placeholder={t('codSettlement.receivedAmountPlaceholder')}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 mb-1">
+                            {t('codSettlement.referenceLabel')}
+                          </label>
+                          <input
+                            type="text"
+                            minLength={5}
+                            required
+                            value={shipmentSettlementRef}
+                            onChange={(e) => setShipmentSettlementRef(e.target.value)}
+                            placeholder={t('codSettlement.referencePlaceholder')}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono bg-white"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          {t('codSettlement.notesLabel')}
+                        </label>
+                        <input
+                          type="text"
+                          value={shipmentAdminNotes}
+                          onChange={(e) => setShipmentAdminNotes(e.target.value)}
+                          placeholder={t('codSettlement.notesPlaceholder')}
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 bg-white"
+                        />
+                      </div>
+
+                      {/* Step-Up Verification Inputs */}
+                      <div className="p-3 rounded-xl bg-white border border-slate-200 space-y-2.5">
+                        <div className="flex items-center gap-1.5 text-xs font-black text-slate-800">
+                          <Shield className="w-3.5 h-3.5 text-emerald-700" />
+                          <span>{t('codSettlement.stepUpTitle')}</span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                              {t('codSettlement.passwordLabel')}
+                            </label>
+                            <input
+                              type="password"
+                              required
+                              autoComplete="current-password"
+                              value={stepUpPassword}
+                              onChange={(e) => setStepUpPassword(e.target.value)}
+                              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                              {t('codSettlement.totpLabel')}
+                            </label>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={6}
+                              required
+                              value={stepUpTotp}
+                              onChange={(e) => setStepUpTotp(e.target.value)}
+                              placeholder={t('codSettlement.totpPlaceholder')}
+                              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 font-mono"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setShowShipmentModal(false)}
+                  className="px-4 py-2 bg-slate-100 text-slate-700 text-xs font-bold rounded-xl"
+                >
+                  {t('common.cancel')}
+                </button>
+                <button
+                  type="submit"
+                  disabled={shipmentActionLoading}
+                  className="px-5 py-2 bg-[#113932] hover:bg-[#0C2924] text-white text-xs font-bold rounded-xl shadow-md disabled:opacity-50"
+                >
+                  {shipmentActionLoading
+                    ? t('common.loading')
+                    : shipmentSettleCod
+                    ? t('codSettlement.submitSettleBtn')
+                    : t('codSettlement.submitBtn')}
                 </button>
               </div>
             </form>

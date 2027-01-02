@@ -21,8 +21,8 @@ export const getAdminPayouts = (status = null) =>
 export const processAdminPayout = (id, data, options = {}) =>
   client.post(`/admin/wallet/payouts/${id}/process`, data, options);
 
-export const settleAdminCod = (shipmentId, notes = null) =>
-  client.post(`/admin/shipments/${shipmentId}/settle-cod`, { notes });
+export const settleAdminCod = (shipmentId, data, options = {}) =>
+  client.post(`/admin/shipments/${shipmentId}/settle-cod`, data, options);
 
 export const getAdminShipments = (params = {}) => {
   const cleanParams = {};

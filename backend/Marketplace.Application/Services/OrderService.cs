@@ -388,6 +388,7 @@ public class OrderService : IOrderService
 
             // Group items by seller -> 1 Shipment per seller
             var sellerGroups = loadedItems.GroupBy(x => x.Product.SellerId);
+            var pendingCarrierShipments = new List<(Shipment Shipment, CreateCarrierShipmentRequest Request)>();
 
             foreach (var group in sellerGroups)
             {
@@ -419,29 +420,15 @@ public class OrderService : IOrderService
                 int parcelWeightGrams = group.Sum(x => Math.Max(1, x.Product.WeightGrams) * x.Quantity);
                 decimal parcelItemsSubtotal = group.Sum(x => x.UnitPrice * x.Quantity);
 
-                var carrierShipment = await _deliveryProvider.CreateShipmentAsync(new CreateCarrierShipmentRequest
+                var tariff = await _deliveryProvider.CalculateTariffAsync(new DeliveryTariffRequest
                 {
-                    SellerId = sellerId,
                     FromCity = dispatchCity,
                     ToCity = destinationCity,
                     DeliveryMethod = deliveryMethod,
-                    PickupPointId = pickupPointId,
-                    TotalWeightGrams = parcelWeightGrams,
-                    RecipientName = request.RecipientName,
-                    RecipientPhone = request.RecipientPhone,
-                    AddressFirstLine = addressLine ?? destinationStreetBuilding,
-                    BuildingNumber = request.BuildingNumber,
-                    Floor = request.Floor,
-                    Apartment = request.Apartment,
-                    CodAmount = paymentMethod == PaymentMethod.OnReceipt ? parcelItemsSubtotal : 0m,
-                    ItemsCount = group.Sum(x => x.Quantity),
-                    Description = string.Join(", ", group.Select(x => x.Product.Name).Take(3)),
-                    AllowToOpenPackage = true,
-                    PickupAddressFirstLine = profile?.DispatchAddress,
-                    SellerContactPhone = profile?.ContactPhone
+                    TotalWeightGrams = parcelWeightGrams
                 });
 
-                decimal deliveryCost = carrierShipment.DeliveryCost;
+                decimal deliveryCost = tariff.Cost;
 
                 if (_shippingDistanceService != null && destLat.HasValue && destLng.HasValue)
                 {
@@ -460,7 +447,7 @@ public class OrderService : IOrderService
                     }
                     catch
                     {
-                        // Fall back cleanly to carrier shipment delivery cost
+                        // Fall back cleanly to carrier tariff delivery cost
                     }
                 }
 
@@ -477,12 +464,12 @@ public class OrderService : IOrderService
                 {
                     Order = order,
                     SellerId = sellerId,
-                    Status = carrierShipment.Status,
-                    TrackingNumber = carrierShipment.TrackingNumber,
+                    Status = ShipmentStatus.Created,
+                    TrackingNumber = string.Empty,
                     DeliveryCost = deliveryCost,
                     CodAmount = shipmentCodAmount,
-                    EtaMinDays = carrierShipment.EtaMinDays,
-                    EtaMaxDays = carrierShipment.EtaMaxDays,
+                    EtaMinDays = tariff.EtaMinDays,
+                    EtaMaxDays = tariff.EtaMaxDays,
                     BuildingNumber = buildingNumber,
                     Floor = floor,
                     Apartment = apartment,
@@ -493,6 +480,30 @@ public class OrderService : IOrderService
                     CreatedAt = DateTime.UtcNow,
                     Items = new List<OrderItem>()
                 };
+
+                var carrierRequest = new CreateCarrierShipmentRequest
+                {
+                    SellerId = sellerId,
+                    FromCity = dispatchCity,
+                    ToCity = destinationCity,
+                    DeliveryMethod = deliveryMethod,
+                    PickupPointId = pickupPointId,
+                    TotalWeightGrams = parcelWeightGrams,
+                    RecipientName = request.RecipientName,
+                    RecipientPhone = request.RecipientPhone,
+                    AddressFirstLine = addressLine ?? destinationStreetBuilding,
+                    BuildingNumber = request.BuildingNumber,
+                    Floor = request.Floor,
+                    Apartment = request.Apartment,
+                    CodAmount = shipmentCodAmount,
+                    ItemsCount = group.Sum(x => x.Quantity),
+                    Description = string.Join(", ", group.Select(x => x.Product.Name).Take(3)),
+                    AllowToOpenPackage = true,
+                    PickupAddressFirstLine = profile?.DispatchAddress,
+                    SellerContactPhone = profile?.ContactPhone
+                };
+
+                pendingCarrierShipments.Add((shipment, carrierRequest));
 
                 foreach (var (product, variant, quantity, unitPrice, variantSummary) in group)
                 {
@@ -660,6 +671,22 @@ public class OrderService : IOrderService
                         }
                     }
                 }
+            }
+
+            // Create carrier shipments AFTER coupons & buyer wallet deductions so the carrier receives
+            // the final authoritative COD amount (items + shipping - coupon - wallet) and no orphan
+            // shipments are created if validation fails.
+            foreach (var (shipment, carrierRequest) in pendingCarrierShipments)
+            {
+                carrierRequest.CodAmount = paymentMethod == PaymentMethod.OnReceipt
+                    ? Math.Round(shipment.CodAmount, 2)
+                    : 0m;
+
+                var carrierShipment = await _deliveryProvider.CreateShipmentAsync(carrierRequest);
+                shipment.TrackingNumber = carrierShipment.TrackingNumber;
+                shipment.Status = carrierShipment.Status;
+                shipment.EtaMinDays = carrierShipment.EtaMinDays;
+                shipment.EtaMaxDays = carrierShipment.EtaMaxDays;
             }
 
             // Authoritative total
